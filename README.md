@@ -2,7 +2,7 @@
 
 homemade video game art for a game called People Space 2 This repo is private and must stay that way.
 
-All images are PNGs, scaled up 3× or 4× with no smoothing. No ROMs or original `.bin` files are stored here.
+All images are PNGs, scaled up 3× or 4× with no smoothing. 
 
 ## assets/
 
