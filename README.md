@@ -60,11 +60,11 @@ the e
 - Language variants of the library graph and radar portraits (English versions are included).
 - Assembled maps other than towns (overworlds, dungeons): `tools/maps.py` can render them by name, e.g. `MotaOverworld`, `ShureF1`.
 
-## t2/
-Handoff for making 3D models with Tripo multiview: `t2/CHATGPT-HANDOFF.md` tells ChatGPT how to render four
+## tripo/
+Handoff for making 3D models with Tripo multiview: `tripo/CHATGPT-HANDOFF.md` tells ChatGPT how to render four
 matching views (front, left, right, back) of each of 164 objects (party, NPCs, enemies, props) in the game's style
-with more detail. `t2/r/` holds each object's reference crops, `t2/objects.csv` the list.
-Generated views go in `t2/v/` (not committed: big files).
+with more detail. `tripo/refs/` holds each object's reference crops, `tripo/objects.csv` the list.
+Generated views go in `tripo/views/` (not committed: big files).
 
 ## t/
 
@@ -76,4 +76,4 @@ as the first argument.
 - `nis.py`: s decompression (map tilesets).
 - `ps2lib.py`: reads `ps2.asm` (labels, data, mapping tables) and draws sprite frames, plane grids and sheets.
 - `portraits_all.py`, `battle.py`, `walk.py`, `enemies.py`, `effects.py`, `objects.py`, `tilesets.py`, `maps.py` (pass map names, e.g. `Po,Arima`), `screens.py`, `ending.py`:
-  one per group above. `tripo_refs.py` rebuilds `t2/r/` and `t2/objects.csv`. `portrait.py` and `contact.py` are small helpers.
+  one per group above. `tripo_refs.py` rebuilds `tripo/refs/` and `tripo/objects.csv`. `portrait.py` and `contact.py` are small helpers.
