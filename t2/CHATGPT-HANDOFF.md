@@ -26,7 +26,7 @@ Pixel sprites are tiny, so read them as a description of the design, not as exac
 | Group | Files | How to use them |
 |---|---|---|
 | `party` (8) | Numeric PNG files such as `1.png`, `2.png` | Portrait = the face and hair. Battle sprites are seen **from behind** and give the true body proportions and pose. Map sprites give the costume from all four sides (they are stocky only because they are tiny). Use the `references` column in `objects.csv` for the exact file order. |
-| `npcs` (13) | Numeric PNG files | Costume and colours from the sprites; give them the same normal body proportions as the party. Teim, Darum, Neifirst and Earthman frames are poses in game order. Lutz has only his cut-scene picture. |
+| `npcs` (13) | Numeric PNG files | Costume and colours from the sprites; give them the same normal body proportions as the part frames are poses in game orderhas only his cut-scene picture. |
 | `enemies` (126) | Numeric PNG files | Seen **only from the front**. Design the sides and back so they agree with the front (anatomy, armour, wings, tails). Use the idle pose. |
 | `props` (17) | Numeric PNG files | Map props are seen from above at an angle; weapon frames are swing animations. Show each prop on its own, upright, at rest. |
 
@@ -78,7 +78,7 @@ objects such as vehicles and four-legged monsters / 3072 x 3072 for compact obje
 2048 px on the short side. Sharp and in focus everywhere, with fine surface detail visible at full size.
 ```
 
-**Resolution:** earlier ChatGPT views for the Bantha, Diala, Gaarkhan, Gideon and Jyn figures came out at
+**Resolution:** earlier ChatGPT views 
 3072 x 2560, so this size is available. If an image comes back smaller (e.g. 1024 or 1536 px), ask for it again at
 the size above before accepting it. Don't upscale small images with another tool: Tripo needs real detail, not
 enlarged pixels.
@@ -110,11 +110,3 @@ The four views go into Tripo Studio, Model, HD Model, multiview (cube icon): Fro
 following the tripo-figure workflow (Ultra mesh quality, 8K texture, Remove Lighting on, PBR on, Polycount
 1,000,000). Set each model to Private. Uploads must be under 20 MB each; convert to JPEG quality 97 if needed.
 
-## Object list
-- **party:** 01_rolf, 02_nei, 03_rudo, 04_amy, 05_hugh, 06_anna, 07_kain, 08_shir
-- **npcs:** 01_motavia_young_man, 02_motavia_young_woman, 03_motavia_old_man, 04_motavia_child, 05_motavian,
-  06_dezolian, 07_esper, 08_musk_cat, 09_teim, 10_darum, 11_lutz, 12_neifirst, 13_earthman
-- **props:** 01_jet_scooter, 02_treasure_chest_motavia, 03_treasure_chest_dezolis, 04_dungeon_door,
-  05_cryogenic_chamber, 06_cryogenic_chamber_bed, 07_lutz_chair, 08_spaceship, 09_knife, 10_sword, 11_laser_sword,
-  12_laconian_sword, 13_steel_bar, 14_laser_bar, 15_fire_staff, 16_bowgun, 17_slasher
-- **enemies:** 001 to 126, in the game's enemy order; see `objects.csv` for names, families and which are recolours.
