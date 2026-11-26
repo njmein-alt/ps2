@@ -2,21 +2,21 @@
 
 homemade video game art for a game called People Space 2 This repo is private and must stay that way.
 
-All images are PNGs, scaled up 3× or 4× with no smoothing. No ROMs or original `.bin` files are stored here.
+All images are PNGs, scaled up 3× or 4× with no smoothing. 
 
 ## assets/
 
 ### party/
 - `battle_sprites/<name>_battle.png`: each party member's battle body, every frame left to right
   (idle, casting, gun / 2nd cast, attack swing). Seen from behind, as in battle.
-- `walking_sprites/party_walking_all_directions.png`: map walking sprites. Rows: Rolf, Nei, Rudo, Amy, Hugh, Anna, Kain, Shir.
+- `walking_sprites/party_walking_all_directions.png`: map walking sprites. 
   Columns: 3 frames each facing down, up, left, right.
 
 ### portraits/
 Cut-scene and shop portraits, laid out with the game's own window tile maps.
 - `party/`: the 8 party members.
-- `npc/`: librarian, shopkeepers, doctors, save/teleport staff, governor, Ustvestia, the Dezolian (4 colour versions, named by who uses them).
-- `places/`: Central Tower outside (3 palettes; 2 and 3 seem unused), spaceship on the tower roof, library graph, Gaira radar.
+- `npc/`: librarian, shopkeepers, doctors, save/teleport staff, governor, , the  (4 colour versions, named by who uses them).
+- `places/`:  Tower outside (3 palettes; 2 and 3 seem unused), spaceship on the tower roof, library graph,  radar.
 
 ### enemies/
 One folder per art family; recolours share a folder. Files are numbered in the game's enemy-data order
@@ -27,14 +27,14 @@ and use the in-game names (e.g. `ant/001_fire_ant.png`).
 
 ### battle_effects/
 - `weapons/`: knife, sword, laser and Laconian swords, bars, fire staff, bowgun, laser shot, pulse cannon, Nei's shot, slasher (thrown and hit).
-- `techniques/`: cast and hit effects for Foi, Gra, Zan, Tsu, Gaj, Shift, Sak, Deban, Megid, Gen, Eijia.
+- `techniques/`: cast and hit effects for
 - `enemy_attacks/`: Fanbite acid shot.
 - Colours: these use the party's first colour line, which looks right (orange fire, silver swords) but the game may tint some differently.
 
 ### map_npcs_and_objects/
 Sprites seen walking around on maps, all frames per file.
-- `motavia_people/`, `dezolis_people/`, `creatures/` (musk cat, Darum, Teim), `story/` (Espers, Lutz, cryogenic chamber, Neifirst,
-  Mother Brain scene, Earthman, corpse), `objects/` (doors, chests, pouring water), `vehicles/` (jet scooter), `effects/` (explosion).
+- `motavia_people/`, `dezolis_people/`, `creatures/` (k cat, um, im), `story/` (s,z, cryogenic chamber, st,
+   scene, Earthman, corpse), `ojects/` (doors, chests, pouring water), `vehicles/` (jet scooter), `effects/` (explosion).
 - Each uses the palette of one map it appears on; colours on other maps can differ.
 
 ### map_tilesets/
@@ -49,11 +49,11 @@ Whole maps assembled exactly as the game builds them (tileset + block table + ba
 
 ### screens/
 Full screens rebuilt from their tile maps: `title/` (title screen, background only, game over), `logos/sega_logo.png`,
-`backgrounds/battle_background.png`, `cutscenes/` (Lutz, Tyler's spaceship with 5 monitor frames), `ending/` (background and each character's ending picture).
+`backgrounds/battle_background.png`, `cutscenes/` ( spaceship with 5 monitor frames), `ending/` (background and each character's ending picture).
 
 ### fonts/
 Raw tile sheets in grey: the game font (English, Japanese, Portuguese; includes window frames and status icons),
-the ending credits font, and the title copyright text.
+the e
 
 ## Not included
 - Japanese-version map tilesets (`map/art/compressed/*_ja.bin`): same art, older compression.
@@ -72,8 +72,8 @@ Python 3 scripts that rebuilt these images. No extra packages needed. Run each f
 disassembly's `ps2.asm`, `ps2.constants.asm` and the art/palette/mapping `.bin` folders, passing the tools folder
 as the first argument.
 
-- `ps2art.py`: PS2's own graphics compression, Mega Drive palettes, PNG writing.
-- `nemesis.py`: Nemesis decompression (map tilesets).
+- `ps2art.py`: PS2's own graphics compression, e palettes, PNG writing.
+- `nis.py`: s decompression (map tilesets).
 - `ps2lib.py`: reads `ps2.asm` (labels, data, mapping tables) and draws sprite frames, plane grids and sheets.
-- `portraits_all.py`, `battle.py`, `walk.py`, `enemies.py`, `effects.py`, `objects.py`, `tilesets.py`, `maps.py` (pass map names, e.g. `Paseo,Arima`), `screens.py`, `ending.py`:
+- `portraits_all.py`, `battle.py`, `walk.py`, `enemies.py`, `effects.py`, `objects.py`, `tilesets.py`, `maps.py` (pass map names, e.g. `Po,Arima`), `screens.py`, `ending.py`:
   one per group above. `tripo_refs.py` rebuilds `t2/r/` and `t2/objects.csv`. `portrait.py` and `contact.py` are small helpers.
