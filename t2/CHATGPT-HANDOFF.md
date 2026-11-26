@@ -25,10 +25,10 @@ Pixel sprites are tiny, so read them as a description of the design, not as exac
 
 | Group | Files | How to use them |
 |---|---|---|
-| `party` (8) | Numeric PNG files such as `1.png`, `2.png` | Portrait = the face and hair. Battle sprites are seen **from behind** and give the true body proportions and pose. Map sprites give the costume from all four sides (they are stocky only because they are tiny). Use the `references` column in `objects.csv` for the exact file order. |
-| `npcs` (13) | Numeric PNG files | Costume and colours from the sprites; give them the same normal body proportions as the party. Teim, Darum, Neifirst and Earthman frames are poses in game order. Lutz has only his cut-scene picture. |
-| `enemies` (126) | Numeric PNG files | Seen **only from the front**. Design the sides and back so they agree with the front (anatomy, armour, wings, tails). Use the idle pose. |
-| `props` (17) | Numeric PNG files | Map props are seen from above at an angle; weapon frames are swing animations. Show each prop on its own, upright, at rest. |
+| `party` (8) | Descriptive PNG files | Portrait = the face and hair. Battle sprites are seen **from behind** and give the true body proportions and pose. Map sprites give the costume from all four sides (they are stocky only because they are tiny). Use the `references` column in `objects.csv` for the exact file order. |
+| `npcs` (13) | Descriptive PNG files | Costume and colours from the sprites; give them the same normal body proportions as the party. Teim, Darum, Neifirst and Earthman frames are poses in game order. Lutz has only his cut-scene picture. |
+| `enemies` (126) | Descriptive PNG files | Seen **only from the front**. Design the sides and back so they agree with the front (anatomy, armour, wings, tails). Use the idle pose. |
+| `props` (17) | Descriptive PNG files | Map props are seen from above at an angle; weapon frames are swing animations. Show each prop on its own, upright, at rest. |
 
 **Recolours:** many enemies share one sculpt in different colours (`objects.csv` notes say "Same sculpt as …").
 Make the first one of each family, then for the others attach its four accepted views plus the recolour's own
