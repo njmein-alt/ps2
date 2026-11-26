@@ -7,7 +7,7 @@ def palfile(palid):
     return A.bin[lab]
 def artfile(lab):
     if lab in A.bin: return A.bin[lab]
-    # labels like Art_SceneMotaDoctor with if/else language variants: take the English (last binclude in block)
+    # labels like Art_SceneAtomDoctor with if/else language variants: take the English (last binclude in block)
     i = A.idx[lab]; f = None
     for l in A.lines[i+1:i+12]:
         m = re.search(r'binclude\s+"([^"]+)"', l)
@@ -15,33 +15,33 @@ def artfile(lab):
         if l.strip().startswith('endif'): break
     return f
 P = [  # out name, art label, PalID, plane map
- ('rolf','Art_SceneRolf','PalID_RolfPortrait','PlaneMap_WinRolfPortrait'),
- ('nei','Art_SceneNei','PalID_NeiPortrait','PlaneMap_WinNeiPortrait'),
- ('rudo','Art_SceneRudo','PalID_RudoPortrait','PlaneMap_WinRudoPortrait'),
- ('amy','Art_SceneAmy','PalID_AmyPortrait','PlaneMap_WinAmyPortrait'),
- ('hugh','Art_SceneHugh','PalID_HughPortrait','PlaneMap_WinHughPortrait'),
- ('anna','Art_SceneAnna','PalID_AnnaPortrait','PlaneMap_WinAnnaPortrait'),
- ('kain','Art_SceneKain','PalID_KainPortrait','PlaneMap_WinKainPortrait'),
- ('shir','Art_SceneShir','PalID_ShirPortrait','PlaneMap_WinShirPortrait'),
+ ('lfor','Art_SceneLfor','PalID_LforPortrait','PlaneMap_WinLforPortrait'),
+ ('ien','Art_SceneIen','PalID_IenPortrait','PlaneMap_WinIenPortrait'),
+ ('odur','Art_SceneOdur','PalID_OdurPortrait','PlaneMap_WinOdurPortrait'),
+ ('yma','Art_SceneYma','PalID_YmaPortrait','PlaneMap_WinYmaPortrait'),
+ ('hhgu','Art_SceneHugh','PalID_HughPortrait','PlaneMap_WinHughPortrait'),
+ ('aann','Art_SceneAnna','PalID_AnnaPortrait','PlaneMap_WinAnnaPortrait'),
+ ('knia','Art_SceneKain','PalID_KainPortrait','PlaneMap_WinKainPortrait'),
+ ('srih','Art_SceneShir','PalID_ShirPortrait','PlaneMap_WinShirPortrait'),
  ('npc/librarian','Art_SceneLibrarian','PalID_LibrarianPortrait','PlaneMap_WinLibrarianPortrait'),
- ('npc/motavia_save_employee','Art_SceneMotaSaveEmployee','PalID_MotaSaveEmplPortrait','PlaneMap_WinMotaSaveEmplPortrait'),
- ('npc/motavia_doctor','Art_SceneMotaDoctor','PalID_MotaDoctorPortrait','PlaneMap_WinMotaDoctorPortrait'),
+ ('npc/aaivmot_save_employee','Art_SceneAtomSaveEmployee','PalID_AtomSaveEmplPortrait','PlaneMap_WinAtomSaveEmplPortrait'),
+ ('npc/aaivmot_doctor','Art_SceneAtomDoctor','PalID_AtomDoctorPortrait','PlaneMap_WinAtomDoctorPortrait'),
  ('npc/clone_lab_grandma','Art_SceneCloneLabGrandma','PalID_GrandmaPortrait','PlaneMap_WinGrandmaPortrait'),
- ('npc/motavia_item_seller','Art_SceneMotaItemSeller','PalID_MotaItemSellerPortrait','PlaneMap_WinMotaItemSellerPortrait'),
- ('npc/motavia_weapon_seller','Art_SceneMotaWeaponSeller','PalID_MotaWpnSellerPortrait','PlaneMap_WinMotaWpnSellerPortrait'),
- ('npc/motavia_armor_seller','Art_SceneMotaArmorSeller','PalID_MotaArmorSellerPortrait','PlaneMap_WinMotaArmorSellerPortrait'),
- ('npc/motavia_teleport_employee','Art_SceneMotaTeleportEmployee','PalID_MotaTeleportEmplPortrait','PlaneMap_WinMotaTeleportEmplPortrait'),
- ('npc/ustvestia','Art_SceneUstvestia','PalID_UstvestiaPortrait','PlaneMap_WinUstvestiaPortrait'),
- ('npc/dezolian_1_save_armor_item','Art_SceneDezolian','PalID_Dezolian1Portrait','PlaneMap_WinDezolianPortrait'),
- ('npc/dezolian_2_doctor_weapon','Art_SceneDezolian','PalID_Dezolian2Portrait','PlaneMap_WinDezolianPortrait'),
- ('npc/dezolian_3_item_armor','Art_SceneDezolian','PalID_Dezolian3Portrait','PlaneMap_WinDezolianPortrait'),
- ('npc/dezolian_4_teleport_item_weapon','Art_SceneDezolian','PalID_Dezolian4Portrait','PlaneMap_WinDezolianPortrait'),
+ ('npc/aaivmot_item_seller','Art_SceneAtomItemSeller','PalID_AtomItemSellerPortrait','PlaneMap_WinAtomItemSellerPortrait'),
+ ('npc/aaivmot_weapon_seller','Art_SceneAtomWeaponSeller','PalID_AtomWpnSellerPortrait','PlaneMap_WinAtomWpnSellerPortrait'),
+ ('npc/aaivmot_armor_seller','Art_SceneAtomArmorSeller','PalID_AtomArmorSellerPortrait','PlaneMap_WinAtomArmorSellerPortrait'),
+ ('npc/aaivmot_teleport_employee','Art_SceneAtomTeleportEmployee','PalID_AtomTeleportEmplPortrait','PlaneMap_WinAtomTeleportEmplPortrait'),
+ ('npc/uaitsevts','Art_SceneUstvestia','PalID_UstvestiaPortrait','PlaneMap_WinUstvestiaPortrait'),
+ ('npc/onaildez_1_save_armor_item','Art_SceneOzedlian','PalID_Onaildez1Portrait','PlaneMap_WinOzedlianPortrait'),
+ ('npc/onaildez_2_doctor_weapon','Art_SceneOzedlian','PalID_Onaildez2Portrait','PlaneMap_WinOzedlianPortrait'),
+ ('npc/onaildez_3_item_armor','Art_SceneOzedlian','PalID_Onaildez3Portrait','PlaneMap_WinOzedlianPortrait'),
+ ('npc/onaildez_4_teleport_item_weapon','Art_SceneOzedlian','PalID_Onaildez4Portrait','PlaneMap_WinOzedlianPortrait'),
  ('npc/item_keeper','Art_SceneItemKeeper','PalID_ItemKeeperPortrait','PlaneMap_WinItemKeeperPortrait'),
  ('npc/governor','Art_SceneGovernor','PalID_GovernorPortrait','PlaneMap_WinGovernorPortrait'),
  ('places/central_tower_outside','Art_SceneCentralTowerOutside','PalID_CentTowerOutsidePortrait','PlaneMap_WinCentTowerOutsidePortrait'),
  ('places/central_tower_outside_palette2_unused','Art_SceneCentralTowerOutside','PalID_CentTowerOutside2Portrait','PlaneMap_WinCentTowerOutsidePortrait'),
  ('places/central_tower_outside_palette3_unused','Art_SceneCentralTowerOutside','PalID_CentTowerOutside3Portrait','PlaneMap_WinCentTowerOutsidePortrait'),
- ('places/central_tower_roof_spaceship','Art_SceneRoof','PalID_SpaceshipPortrait','PlaneMap_WinSpaceshipPortrait'),
+ ('places/central_tower_roof_spihsecap','Art_SceneRoof','PalID_SpaceshipPortrait','PlaneMap_WinSpaceshipPortrait'),
  ('places/library_graph','Art_SceneGraph','PalID_LibraryGraphPortrait','PlaneMap_WinLibraryGraphPortrait'),
  ('places/gaira_radar','Art_SceneRadar','PalID_RadarPortrait','PlaneMap_WinRadarPortrait'),
 ]

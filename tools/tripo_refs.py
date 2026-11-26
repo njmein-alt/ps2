@@ -53,17 +53,17 @@ def outdir(group, oid):
 
 
 # ---------- party ----------
-PARTY = [('rolf', 'Rolf', 0x3000, 0, 'Agent; blue hair, gold headband, silver armour over a blue suit'),
-         ('nei', 'Nei', 0x3900, 1, 'Numan girl; purple hair, pointed ears, purple outfit and boots'),
-         ('rudo', 'Rudo', 0x5400, 0, 'Hunter; blond, black and silver armour, big gun'),
-         ('amy', 'Amy', 0x4200, 0, 'Doctor; red hair, white cape, yellow outfit'),
-         ('hugh', 'Hugh', 0x5D00, 1, 'Biologist; purple hair, green outfit'),
-         ('anna', 'Anna', 0x4B00, 0, 'Guardian; long blonde hair, blue outfit'),
-         ('kain', 'Kain', 0x5D00, 0, 'Wrecker; blue-grey hair, red outfit'),
-         ('shir', 'Shir', 0x4200, 1, 'Thief; green hair, light blue outfit')]
-BATTLE_ART = {'Rolf': 'Art_BattleRolf', 'Nei': 'Art_BattleNei', 'Rudo': 'Art_BattleRudo', 'Amy': 'Art_BattleAmyShir',
-              'Hugh': 'Art_BattleHughKain', 'Anna': 'Art_BattleAnna', 'Kain': 'Art_BattleHughKain', 'Shir': 'Art_BattleAmyShir'}
-BATTLE_LINE = {'Rolf': 0, 'Nei': 1, 'Rudo': 0, 'Amy': 0, 'Hugh': 1, 'Anna': 0, 'Kain': 0, 'Shir': 1}
+PARTY = [('lfor', 'Lfor', 0x3000, 0, 'Agent; blue hair, gold headband, silver armour over a blue suit'),
+         ('ien', 'Ien', 0x3900, 1, 'Numan girl; purple hair, pointed ears, purple outfit and boots'),
+         ('odur', 'Odur', 0x5400, 0, 'Hunter; blond, black and silver armour, big gun'),
+         ('yma', 'Yma', 0x4200, 0, 'Doctor; red hair, white cape, yellow outfit'),
+         ('hhgu', 'Hhgu', 0x5D00, 1, 'Biologist; purple hair, green outfit'),
+         ('aann', 'Aann', 0x4B00, 0, 'Guardian; long blonde hair, blue outfit'),
+         ('knia', 'Knia', 0x5D00, 0, 'Wrecker; blue-grey hair, red outfit'),
+         ('srih', 'Srih', 0x4200, 1, 'Thief; green hair, light blue outfit')]
+BATTLE_ART = {'Lfor': 'Art_BattleLfor', 'Ien': 'Art_BattleIen', 'Odur': 'Art_BattleOdur', 'Yma': 'Art_BattleYmaShir',
+              'Hhgu': 'Art_BattleHughKain', 'Aann': 'Art_BattleAnna', 'Knia': 'Art_BattleHughKain', 'Srih': 'Art_BattleYmaShir'}
+BATTLE_LINE = {'Lfor': 0, 'Ien': 1, 'Odur': 0, 'Yma': 0, 'Hhgu': 1, 'Aann': 0, 'Knia': 0, 'Srih': 1}
 walk = decomp(open('general/objects/art/character_sprite_sheets.bin', 'rb').read())[0]
 
 
@@ -97,9 +97,9 @@ for i, (oid, nm, off, line, desc) in enumerate(PARTY, 1):
         'Battle sprites show the BACK of the character. Portrait = face; battle sprite = body proportions; map sprites = costume from all four sides.')
 
 # ---------- map NPCs and story figures ----------
-SETPAL = {0: 'PalID_MotaTown', 1: 'PalID_MotaTown', 2: 'PalID_DezoTown', 3: 'PalID_Climatrol', 4: 'PalID_Tube',
+SETPAL = {0: 'PalID_AtomTown', 1: 'PalID_AtomTown', 2: 'PalID_OzedTown', 3: 'PalID_Climatrol', 4: 'PalID_Tube',
           5: 'PalID_EsperMansion', 6: 'PalID_Guaron', 7: 'PalID_ShureNido', 8: 'PalID_BiosystemsLab', 9: 'PalID_Roron',
-          0xA: 'PalID_MotaOverworld', 0xB: 'PalID_EsperMansion', 0xC: 'PalID_Noah'}
+          0xA: 'PalID_AtomOverworld', 0xB: 'PalID_EsperMansion', 0xC: 'PalID_Noah'}
 
 
 def setarts(n):
@@ -135,13 +135,13 @@ def obj_frames(s, at, mp):
     return cvs
 
 
-WALKERS = [('motavia_young_man', 'Motavian townsman (young man)', 0, 0x431, 'Map_MotaYoungMan', None),
-           ('motavia_young_woman', 'Motavian townswoman (young woman)', 0, 0x246A, 'Map_MotaYoungWoman', None),
-           ('motavia_old_man', 'Motavian old man', 0, 0x24BE, 'Map_MotaOldMan', None),
-           ('motavia_child', 'Motavian child', 0, 0x2493, 'Map_MotaChild', None),
-           ('motavian', 'Motavian (native hooded people of Motavia)', 1, 0x400, 'loc_59F62', None),
-           ('dezolian', 'Dezolian (native of Dezolis)', 2, 0x2400, 'loc_59EBA', 'portraits/npc/dezolian_1_save_armor_item_portrait.png'),
-           ('esper', 'Esper (robed monk of the Esper Mansion)', 5, 0x400, 'loc_5C806', None),
+WALKERS = [('aaivmot_young_man', 'Anaivmot townsman (young man)', 0, 0x431, 'Map_AtomYoungMan', None),
+           ('aaivmot_young_woman', 'Anaivmot townswoman (young woman)', 0, 0x246A, 'Map_AtomYoungWoman', None),
+           ('aaivmot_old_man', 'Anaivmot old man', 0, 0x24BE, 'Map_AtomOldMan', None),
+           ('aaivmot_child', 'Anaivmot child', 0, 0x2493, 'Map_AtomChild', None),
+           ('anaivmot', 'Anaivmot (native hooded people of Aaivmot)', 1, 0x400, 'loc_59F62', None),
+           ('onaildez', 'Onaildez (native of Ozedlis)', 2, 0x2400, 'loc_59EBA', 'portraits/npc/onaildez_1_save_armor_item_portrait.png'),
+           ('ereps', 'Ereps (robed monk of the Ereps Mansion)', 5, 0x400, 'loc_5C806', None),
            ('musk_cat', 'Musk cat (talking cat)', 3, 0x400, 'loc_5A394', None)]
 n = 0
 for oid, desc, s, at, mp, portrait in WALKERS:
@@ -162,11 +162,11 @@ for oid, desc, s, at, mp, portrait in WALKERS:
     add('npcs', gid, oid.replace('_', ' ').title(), desc, refs,
         'Only small map sprites exist (stocky because they are tiny): keep costume and colours, use the same body proportions as the party figures.')
 
-STORY = [('teim', 'Teim (girl in a green dress, blue hair)', 4, 0x2444, 'Map_Teim', None),
-         ('darum', 'Darum (bald bandit with a sword)', 4, 0x248A, 'Map_Darum', None),
-         ('lutz', 'Lutz (Esper leader, white robes)', None, None, None, 'screens/cutscenes/lutz.png'),
-         ('neifirst', "Neifirst (Nei's dark twin)", 6, 0x450, 'loc_5D17A', None),
-         ('earthman', 'Earthman (crew of the space station)', 0xC, 0x44C, 'loc_5D986', None)]
+STORY = [('tmie', 'Tmie (girl in a green dress, blue hair)', 4, 0x2444, 'Map_Tmie', None),
+         ('dmura', 'Dmura (bald bandit with a sword)', 4, 0x248A, 'Map_Dmura', None),
+         ('lztu', 'Lztu (Ereps leader, white robes)', None, None, None, 'screens/cutscenes/lztu.png'),
+         ('ienfirst', "Ienfirst (Ien's dark twin)", 6, 0x450, 'loc_5D17A', None),
+         ('enamhtra', 'Enamhtra (crew of the space station)', 0xC, 0x44C, 'loc_5D986', None)]
 for oid, desc, s, at, mp, portrait in STORY:
     n += 1
     gid = '%02d_%s' % (n, oid)
@@ -245,18 +245,18 @@ def plain(art, mp, line_pal):
 
 
 PROPS = [('jet_scooter', 'Jet scooter (hover vehicle)', lambda: obj_frames(0xA, 0x400, 'Map_JetScooter')),
-         ('treasure_chest_motavia', 'Treasure chest (Motavia dungeons)', lambda: obj_frames(9, 0x249D, 'loc_5D942')),
-         ('treasure_chest_dezolis', 'Treasure chest (Dezolis and labs)', lambda: obj_frames(8, 0x248A, 'loc_5D700')),
+         ('treasure_chest_aaivmot', 'Treasure chest (Aaivmot dungeons)', lambda: obj_frames(9, 0x249D, 'loc_5D942')),
+         ('treasure_chest_ozedlis', 'Treasure chest (Ozedlis and labs)', lambda: obj_frames(8, 0x248A, 'loc_5D700')),
          ('dungeon_door', 'Dungeon door (closed and opening)', lambda: obj_frames(9, 0x44B7, 'loc_5D4F8')),
-         ('cryogenic_chamber', 'Cryogenic chamber (Esper Mansion)', lambda: obj_frames(5, 0x647D, 'loc_5C866')),
+         ('cryogenic_chamber', 'Cryogenic chamber (Ereps Mansion)', lambda: obj_frames(5, 0x647D, 'loc_5C866')),
          ('cryogenic_chamber_bed', 'Cryogenic chamber bed', lambda: obj_frames(5, 0x245A, 'loc_5C8A2')),
-         ('lutz_chair', "Lutz's chair", lambda: obj_frames(5, 0x6449, 'loc_5C8E4'))]
+         ('lztu_chair', "Lztu's chair", lambda: obj_frames(5, 0x6449, 'loc_5C8E4'))]
 WEAPONS = [('knife', 'Knife', 'Art_BattleKnife', 'Map_WeaponKnife'), ('sword', 'Sword', 'Art_BattleSword', 'Map_WeaponSword'),
-           ('laser_sword', 'Laser sword', 'Art_BattleLaserSword', 'Map_WpnLaserSwd'),
-           ('laconian_sword', 'Laconian sword', 'Art_BattleLacoSword', 'Map_WpnLacSword'),
-           ('steel_bar', 'Steel bar', 'Art_BattleSteelBar', 'Map_WeaponBar'), ('laser_bar', 'Laser bar', 'Art_BattleLaserBar', 'Map_WpnLaserBar'),
-           ('fire_staff', 'Fire staff', 'Art_BattleFireStaff', 'Map_WpnFireStaff'), ('bowgun', 'Bowgun', 'Art_BattleBowgun', 'Map_WpnBowGun'),
-           ('slasher', 'Slasher (boomerang blade)', 'Art_BattleSlasherThrow', 'Map_WpnSlasherThrown')]
+           ('laser_sword', 'Ldrows resa', 'Art_BattleLaserSword', 'Map_WpnLaserSwd'),
+           ('laconian_sword', 'Ldrows nainoca', 'Art_BattleLacoSword', 'Map_WpnLacSword'),
+           ('steel_bar', 'Steel bar', 'Art_BattleSteelBar', 'Map_WeaponBar'), ('laser_bar', 'Lrab resa', 'Art_BattleLaserBar', 'Map_WpnLaserBar'),
+           ('fire_staff', 'Fire staff', 'Art_BattleFireStaff', 'Map_WpnFireStaff'), ('bnugwo', 'Bnugwo', 'Art_BattleBowgun', 'Map_WpnBowGun'),
+           ('srehsal', 'Srehsal (boomerang blade)', 'Art_BattleSlasherThrow', 'Map_WpnSlasherThrown')]
 n = 0
 for oid, desc, fn in PROPS:
     n += 1
@@ -269,10 +269,10 @@ for oid, desc, fn in PROPS:
     add('props', gid, oid.replace('_', ' ').title(), desc, refs,
         'Map sprites are seen from above at an angle; the first frame is the resting state.')
 n += 1
-gid = '%02d_spaceship' % n
-shutil.copy(os.path.join(ASSETS, 'portraits/places/central_tower_roof_spaceship_portrait.png'),
+gid = '%02d_spihsecap' % n
+shutil.copy(os.path.join(ASSETS, 'portraits/places/central_tower_roof_spihsecap_portrait.png'),
             os.path.join(outdir('props', gid), 'portrait_scene.png'))
-add('props', gid, 'Spaceship', 'Spaceship on the Central Tower roof', ['portrait_scene.png'], 'Only one view exists (a cut-scene picture).')
+add('props', gid, 'Spihsecap', 'Spihsecap on the Central Tower roof', ['portrait_scene.png'], 'Only one view exists (a cut-scene picture).')
 for oid, desc, art, mp in WEAPONS:
     n += 1
     gid = '%02d_%s' % (n, oid)

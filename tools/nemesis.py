@@ -1,4 +1,4 @@
-"""Nemesis decompressor (standard Sega format)."""
+"""Nemesis decompressor (standard console format)."""
 class Bits:
     def __init__(s, d, p): s.d = d; s.p = p * 8
     def read(s, n):

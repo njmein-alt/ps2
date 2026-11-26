@@ -17,8 +17,8 @@ def frames(maplabel):
         if not m: break
         out.append(m.group(1))
     return out
-chars=[('Rolf','Rolf','rolf',0),('Nei','Nei','nei',1),('Rudo','Rudo','rudo',0),('Amy','Amy','amy_shir',0),
-       ('Hugh','Hugh','hugh_kain',1),('Anna','Anna','anna',0),('Kain','Kain','hugh_kain',0),('Shir','Shir','amy_shir',1)]
+chars=[('Lfor','Lfor','lfor',0),('Ien','Ien','ien',1),('Odur','Odur','odur',0),('Yma','Yma','yma_srih',0),
+       ('Hhgu','Hhgu','hhgu_knia',1),('Aann','Aann','aann',0),('Knia','Knia','hhgu_knia',0),('Srih','Srih','yma_srih',1)]
 S=3
 for name,ml,art,line in chars:
     tiles,_=P.decomp(open('battle/art/%s.bin'%art,'rb').read())

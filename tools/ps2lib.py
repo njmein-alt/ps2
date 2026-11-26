@@ -86,7 +86,7 @@ class Canvas:
 
 
 def sprite_frame(cv, tiles, data, cfl, base_line=0, ox=0, oy=0):
-    """Standard Mega Drive sprite piece list: count, then 5 bytes per piece (y, size, attr, tile, x)."""
+    """Standard Super Drive sprite piece list: count, then 5 bytes per piece (y, size, attr, tile, x)."""
     n = data[0]
     for k in range(n):
         if 6 + k * 5 > len(data):

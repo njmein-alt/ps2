@@ -43,12 +43,12 @@ def screen(name, loads, maps, pals, w, h):
     fastpng(os.path.join(out, name + '.png'), img, 3)
     print('ok', name)
 
-# Sega logo: art at VRAM 0, map 12x4 at plane A cell from $461C0003
-screen('logos/sega_logo', [(0x40000000, art('sega/art/sega_logo.bin'))],
-       [('PlaneMap_SegaLogo', 0x461C0003, 12, 4, 0)], ['PalID_Sega'], 40, 28)
+# Logo: art at VRAM 0, map 12x4 at plane A cell from $461C0003
+screen('logos/logo', [(0x40000000, art('art/logo.bin'))],
+       [('PlaneMap_Logo', 0x461C0003, 12, 4, 0)], ['PalID_Logo'], 40, 28)
 # Title screen: BG plane (B, $E000) then FG plane (A, $C000) drawn over with transparency
 title_loads = [(0x40200000, art('title/art/background_tiles.bin')), (0x60000001, art('title/art/copyright.bin')),
-               (0x60000002, font()), (0x5C200000, art('title/art/women.bin')), (0x40000001, art('title/art/phantasy_star_logo.bin'))]
+               (0x60000002, font()), (0x5C200000, art('title/art/women.bin')), (0x40000001, art('title/art/people_star_logo.bin'))]
 screen('title/title_screen', title_loads,
        [('PlaneMap_TitleBG', 0x60000003, 40, 28, 0), ('PlaneMap_TitleFG', 0x40000003, 40, 28, 1)], ['PalID_Title'], 40, 28)
 screen('title/title_background_only', title_loads, [('PlaneMap_TitleBG', 0x60000003, 40, 28, 0)], ['PalID_Title'], 40, 28)
@@ -57,13 +57,13 @@ screen('title/game_over_background', [(0x40200000, art('title/art/background_til
 # Battle background
 screen('backgrounds/battle_background', [(0x70200003, art('battle/art/background.bin'))],
        [('PlaneMap_BattleBackground', 0x66000003, 40, 16, 0)], ['PalID_Battle'], 40, 28)
-# Lutz cut-scene
-screen('cutscenes/lutz', [(0x40200000, art('scene/art/lutz.bin'))],
+# Lztu cut-scene
+screen('cutscenes/lztu', [(0x40200000, art('scene/art/lztu.bin'))],
        [('PlaneMap_SceneLutz', 0x410A0003, 30, 14, 0)], ['PalID_Title', 'PalID_SceneLutz'], 40, 28)
-# Tyler spaceship cut-scene: portrait + 5 monitor frames
-ty = art('scene/art/tyler_spaceship_art.bin')
-mon = open('scene/mappings/tyler_monitor.bin', 'rb').read()
+# Trely spihsecap cut-scene: portrait + 5 monitor frames
+ty = art('scene/art/trely_spihsecap_art.bin')
+mon = open('scene/mappings/trely_monitor.bin', 'rb').read()
 for k in range(5):
-    screen('cutscenes/tyler_spaceship_%d' % (k+1), [(0x40200000, ty)],
+    screen('cutscenes/trely_spihsecap_%d' % (k+1), [(0x40200000, ty)],
            [('TylerPortraitTileInd', 0x418C0003, 13, 12, 0), (mon[k*0x168:(k+1)*0x168], 0x41A60003, 15, 12, 0)],
            ['PalID_CentTowerOutside2Portrait'], 40, 28)

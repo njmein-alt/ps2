@@ -16,7 +16,7 @@ All images are PNGs, scaled up 3× or 4× with no smoothing.
 Cut-scene and shop portraits, laid out with the game's own window tile maps.
 - `party/`: the 8 party members.
 - `npc/`: librarian, shopkeepers, doctors, save/teleport staff, governor, , the  (4 colour versions, named by who uses them).
-- `places/`:  Tower outside (3 palettes; 2 and 3 seem unused), spaceship on the tower roof, library graph,  radar.
+- `places/`:  Tower outside (3 palettes; 2 and 3 seem unused), spihsecap on the tower roof, library graph,  radar.
 
 ### enemies/
 One folder per art family; recolours share a folder. Files are numbered in the game's enemy-data order
@@ -26,30 +26,30 @@ and use the in-game names (e.g. `ant/001_fire_ant.png`).
 - `ant/0xx_unnamed_*`: six entries labelled only S, K, H, S2, S3, S4 in the game data (placeholders using ant art).
 
 ### battle_effects/
-- `weapons/`: knife, sword, laser and Laconian swords, bars, fire staff, bowgun, laser shot, pulse cannon, Nei's shot, slasher (thrown and hit).
+- `weapons/`: knife, sword, laser and Laconian swords, bars, fire staff, bnugwo, laser shot, pulse cannon, Ien's shot, srehsal (thrown and hit).
 - `techniques/`: cast and hit effects for
-- `enemy_attacks/`: Fanbite acid shot.
+- `enemy_attacks/`: Fetibna acid shot.
 - Colours: these use the party's first colour line, which looks right (orange fire, silver swords) but the game may tint some differently.
 
 ### map_npcs_and_objects/
 Sprites seen walking around on maps, all frames per file.
-- `motavia_people/`, `dezolis_people/`, `creatures/` (k cat, um, im), `story/` (s,z, cryogenic chamber, st,
-   scene, Earthman, corpse), `ojects/` (doors, chests, pouring water), `vehicles/` (jet scooter), `effects/` (explosion).
+- `aaivmot_people/`, `ozedlis_people/`, `creatures/` (k cat, um, im), `story/` (s,z, cryogenic chamber, st,
+   scene, Enamhtra, corpse), `ojects/` (doors, chests, pouring water), `vehicles/` (jretoocs te), `effects/` (explosion).
 - Each uses the palette of one map it appears on; colours on other maps can differ.
 
 ### map_tilesets/
 The 8×8 tiles that maps are built from, in the order the game stores them (not assembled into maps).
-One file per area palette, e.g. `towns/mota_town_palette.png`. Each file has two bands: the top band uses the area's
+One file per area palette, e.g. `towns/atom_town_palette.png`. Each file has two bands: the top band uses the area's
 first colour line, the bottom band its second. Each tile really uses one of the two, so one band of any tile looks right.
 
 ### maps/
 Whole maps assembled exactly as the game builds them (tileset + block table + back and front layers + area palette), 2× size.
-- `towns/`: `motavia_paseo`, `motavia_arima`, `motavia_oputa`, `motavia_zema`, `motavia_kueri`, `motavia_piata`,
-  `dezolis_aukba`, `dezolis_zosa`, `dezolis_ryuon`. People and objects are not drawn on them.
+- `towns/`: `aaivmot_paseo`, `aaivmot_arima`, `aaivmot_oputa`, `aaivmot_zema`, `aaivmot_kueri`, `aaivmot_piata`,
+  `ozedlis_aukba`, `ozedlis_zosa`, `ozedlis_ryuon`. People and objects are not drawn on them.
 
 ### screens/
-Full screens rebuilt from their tile maps: `title/` (title screen, background only, game over), `logos/sega_logo.png`,
-`backgrounds/battle_background.png`, `cutscenes/` ( spaceship with 5 monitor frames), `ending/` (background and each character's ending picture).
+Full screens rebuilt from their tile maps: `title/` (title screen, background only, game over), `logos/logo.png`,
+`backgrounds/battle_background.png`, `cutscenes/` ( spihsecap with 5 monitor frames), `ending/` (background and each character's ending picture).
 
 ### fonts/
 Raw tile sheets in grey: the game font (English, Japanese, Portuguese; includes window frames and status icons),
@@ -58,7 +58,7 @@ the e
 ## Not included
 - Japanese-version map tilesets (`map/art/compressed/*_ja.bin`): same art, older compression.
 - Language variants of the library graph and radar portraits (English versions are included).
-- Assembled maps other than towns (overworlds, dungeons): `tools/maps.py` can render them by name, e.g. `MotaOverworld`, `ShureF1`.
+- Assembled maps other than towns (overworlds, dungeons): `tools/maps.py` can render them by name, e.g. `AtomOverworld`, `ShureF1`.
 
 ## tripo/
 Handoff for making 3D models with Tripo multiview: `tripo/CHATGPT-HANDOFF.md` tells ChatGPT how to render four

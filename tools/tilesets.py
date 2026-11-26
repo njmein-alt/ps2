@@ -4,13 +4,13 @@ A = Asm('ps2.asm'); C = open('ps2.constants.asm', encoding='latin-1').read(); ou
 def palfile(palid):
     ptr = re.search(r'^' + palid + r'\s*=\s*id\((\w+)\)', C, re.M).group(1)
     return A.bin[re.search(r'dc\.l\s+(Pal_\w+)', A.lines[A.idx[ptr]+1]).group(1)]
-TS = {'motavia_overworld': ('map/art/nemesis/mota.bin', ['MotaOverworld']),
-      'dezolis_overworld_and_skure': ('map/art/nemesis/dezo_skure.bin', ['DezolisSkure']),
-      'towns': ('map/art/nemesis/towns.bin', ['MotaTown', 'DezoTown']),
-      'towns_no_red_cross': ('map/art/nemesis/towns_no_cross.bin', ['MotaTown']),
+TS = {'aaivmot_overworld': ('map/art/nemesis/atom.bin', ['AtomOverworld']),
+      'ozedlis_overworld_and_skure': ('map/art/nemesis/ozed_skure.bin', ['OzedlisSkure']),
+      'towns': ('map/art/nemesis/towns.bin', ['AtomTown', 'OzedTown']),
+      'towns_no_red_cross': ('map/art/nemesis/towns_no_cross.bin', ['AtomTown']),
       'islands_and_passageways': ('map/art/nemesis/islands_and_passageways.bin', ['Uzo', 'UnderwaterPassage', 'Crevice']),
-      'motavia_dungeons': ('map/art/nemesis/mota_dungeons.bin', ['ShureNido', 'Roron', 'BiosystemsLab', 'Tube', 'BlueDam', 'GreenDam', 'RedDam', 'YellowDam', 'Climatrol', 'ControlTower', 'Gaira']),
-      'dezolis_dungeons': ('map/art/nemesis/dezo_dungeons.bin', ['EsperMansion', 'Guaron', 'Ikuto', 'Menobe', 'Naval', 'Noah'])}
+      'aaivmot_dungeons': ('map/art/nemesis/atom_dungeons.bin', ['ShureNido', 'Roron', 'BiosystemsLab', 'Tube', 'BlueDam', 'GreenDam', 'RedDam', 'YellowDam', 'Climatrol', 'ControlTower', 'Gaira']),
+      'ozedlis_dungeons': ('map/art/nemesis/ozed_dungeons.bin', ['EsperMansion', 'Guaron', 'Ikuto', 'Menobe', 'Naval', 'Noah'])}
 snake = lambda s: re.sub(r'(?<!^)(?=[A-Z])', '_', s).lower()
 for name, (f, pals) in TS.items():
     t = nemesis(open(f, 'rb').read()); nt = len(t)//32; per = 32; H = (nt + per - 1)//per

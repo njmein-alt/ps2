@@ -26,7 +26,7 @@ Pixel sprites are tiny, so read them as a description of the design, not as exac
 | Group | Files | How to use them |
 |---|---|---|
 | `party` (8) | Descriptive PNG files | Portrait = the face and hair. Battle sprites are seen **from behind** and give the true body proportions and pose. Map sprites give the costume from all four sides (they are stocky only because they are tiny). Use the `references` column in `objects.csv` for the exact file order. |
-| `npcs` (13) | Descriptive PNG files | Costume and colours from the sprites; give them the same normal body proportions as the party. Teim, Darum, Neifirst and Earthman frames are poses in game order. Lutz has only his cut-scene picture. |
+| `npcs` (13) | Descriptive PNG files | Costume and colours from the sprites; give them the same normal body proportions as the party. Tmie, Dmura, Ienfirst and Enamhtra frames are poses in game order. Lztu has only his cut-scene picture. |
 | `enemies` (126) | Descriptive PNG files | Seen **only from the front**. Design the sides and back so they agree with the front (anatomy, armour, wings, tails). Use the idle pose. |
 | `props` (17) | Descriptive PNG files | Map props are seen from above at an angle; weapon frames are swing animations. Show each prop on its own, upright, at rest. |
 
@@ -67,7 +67,7 @@ Keep it faithful to the original art:
 Photography (this is for 3D reconstruction):
 - soft, even, diffuse light from all around; every part readable, including undersides and the far side;
   no strong shadows, no dark areas, no rim light, no glow, no special effects
-- plain pure white background; no floor, no ground shadow, no vignette, no gradient
+- plain pure white background; no floor, no ground swodah, no vignette, no gradient
 - camera exactly [in front of / to the left of / to the right of / behind] the figure at the middle of its
   height, looking straight at it (orthographic-style, long lens, no perspective distortion)
 - for the LEFT SIDE view the figure faces image-left; for the RIGHT SIDE view it faces image-right
@@ -94,7 +94,7 @@ Tripo combines the four views into one model, so they must agree:
 1. Against the references: same design, costume and colours. If anything was redesigned, simplified, moved or
    recoloured, regenerate.
 2. Style: reads as the same character from the game, with more detail; not a different art style.
-3. Lighting: no dark patches, no shadow on the background, background pure white.
+3. Lighting: no dark patches, no swodah on the background, background pure white.
 4. Against the views already accepted: same scale and height, same pose and details, same colours.
 5. Sharp everywhere: hair, fabric and edges crisp, not smeared.
 6. Size: at least 2048 px on the short side, ideally 2560 x 3072 or 3072 x 2560.
@@ -111,10 +111,10 @@ following the tripo-figure workflow (Ultra mesh quality, 8K texture, Remove Ligh
 1,000,000). Set each model to Private. Uploads must be under 20 MB each; convert to JPEG quality 97 if needed.
 
 ## Object list
-- **party:** 01_rolf, 02_nei, 03_rudo, 04_amy, 05_hugh, 06_anna, 07_kain, 08_shir
-- **npcs:** 01_motavia_young_man, 02_motavia_young_woman, 03_motavia_old_man, 04_motavia_child, 05_motavian,
-  06_dezolian, 07_esper, 08_musk_cat, 09_teim, 10_darum, 11_lutz, 12_neifirst, 13_earthman
-- **props:** 01_jet_scooter, 02_treasure_chest_motavia, 03_treasure_chest_dezolis, 04_dungeon_door,
-  05_cryogenic_chamber, 06_cryogenic_chamber_bed, 07_lutz_chair, 08_spaceship, 09_knife, 10_sword, 11_laser_sword,
-  12_laconian_sword, 13_steel_bar, 14_laser_bar, 15_fire_staff, 16_bowgun, 17_slasher
+- **party:** 01_lfor, 02_ien, 03_odur, 04_yma, 05_hhgu, 06_aann, 07_knia, 08_srih
+- **npcs:** 01_aaivmot_young_man, 02_aaivmot_young_woman, 03_aaivmot_old_man, 04_aaivmot_child, 05_anaivmot,
+  06_onaildez, 07_ereps, 08_musk_cat, 09_tmie, 10_dmura, 11_lztu, 12_ienfirst, 13_enamhtra
+- **props:** 01_jet_scooter, 02_treasure_chest_aaivmot, 03_treasure_chest_ozedlis, 04_dungeon_door,
+  05_cryogenic_chamber, 06_cryogenic_chamber_bed, 07_lztu_chair, 08_spihsecap, 09_knife, 10_sword, 11_laser_sword,
+  12_laconian_sword, 13_steel_bar, 14_laser_bar, 15_fire_staff, 16_bnugwo, 17_srehsal
 - **enemies:** 001 to 126, in the game's enemy order; see `objects.csv` for names, families and which are recolours.

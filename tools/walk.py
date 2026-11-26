@@ -3,7 +3,7 @@ sys.path.insert(0,sys.argv[1]); import ps2art as P
 t,_=P.decomp(open('general/objects/art/character_sprite_sheets.bin','rb').read())
 pal=P.pal(open('general/palettes/party.bin','rb').read())
 print(len(t)//32,'tiles')
-chars=[('Rolf',0x3000,0),('Nei',0x3900,1),('Rudo',0x5400,0),('Amy',0x4200,0),('Hugh',0x5D00,1),('Anna',0x4B00,0),('Kain',0x5D00,0),('Shir',0x4200,1)]
+chars=[('Lfor',0x3000,0),('Ien',0x3900,1),('Odur',0x5400,0),('Yma',0x4200,0),('Hhgu',0x5D00,1),('Aann',0x4B00,0),('Knia',0x5D00,0),('Srih',0x4200,1)]
 dirs=[('down',[0,8,0x10],0),('up',[0x18,0x20,0x28],0),('left',[0x30,0x38,0x40],0),('right',[0x30,0x38,0x40],1)]
 G=4; CW,CH=24,40; S=4
 W=len(dirs)*3*CW; H=len(chars)*CH
