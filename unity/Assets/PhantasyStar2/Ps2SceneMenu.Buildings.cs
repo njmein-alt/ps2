@@ -17,7 +17,7 @@ namespace PhantasyStar2
             { "PASEO", "ARIMA", "OPUTA", "ZEMA", "KUERI", "PIATA", "AUKBA", "ZOSA", "RYUON" };
 
         /// <summary>The scene the game is in, and any it leads to.</summary>
-        IEnumerable<Prompt> Visit()
+        protected override IEnumerable<Prompt> Script()
         {
             for (int hops = 0; hops < 4; hops++)
             {

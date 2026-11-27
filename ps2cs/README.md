@@ -81,7 +81,10 @@ ps2_battle_victory`, shops `ps2_shop_*`, saves `ps2_save_to / ps2_load_from`
   decided there; naming companions isn't offered, and the song list shows numbers.
 - A new game starts on the map and skips the opening, so the first visit to
   Rolf's house plays the scene where Nei joins.
-- Gaps: there is no map menu yet; title, intro and ending aren't translated.
+- **The map menu**: `Ps2MapMenu` (items, techniques, equipment, status, party
+  order), opened when `Ps2MapMenu.CanOpen(game)`; same interface again.
+- Gaps: title, intro and ending aren't translated; no sound; overworld and
+  dungeon art is missing.
 
 ## Checking after a change
 

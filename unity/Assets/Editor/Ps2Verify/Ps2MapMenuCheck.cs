@@ -1,0 +1,249 @@
+// Ps2MapMenuCheck.cs - checks the map menu (Ps2MapMenu):
+//   1. Using, giving and dropping items, equipping, a healing technique, the party
+//      order and the status pages do what they say.
+//   2. Random presses with random parties, items and places never throw, and the
+//      menu can always be closed.
+//
+// Menu: PS2 > Map Menu Check. Also run by ps2cs/verify.ps1.
+using System;
+using System.Collections.Generic;
+using System.Text;
+using UnityEditor;
+using UnityEngine;
+using static PhantasyStar2.Ps2;
+using static PhantasyStar2.Consts;
+using static PhantasyStar2.Ids;
+
+namespace PhantasyStar2.EditorTools
+{
+    public static class Ps2MapMenuCheck
+    {
+        static readonly List<string> problems = new List<string>();
+        static readonly StringBuilder said = new StringBuilder();
+
+        static void Expect(bool ok, string what)
+        {
+            if (!ok) problems.Add(what);
+        }
+
+        static void Read(Ps2MapMenu m)
+        {
+            for (int n = 0; !m.Done && !m.Choosing && n < 500; n++)
+            {
+                said.Append(m.Message).Append(' ');
+                m.Press(Buttons.A);
+            }
+            if (m.Message != null) said.Append(m.Message).Append(' ');
+        }
+
+        static bool Pick(Ps2MapMenu m, int value, string what)
+        {
+            Read(m);
+            for (int i = 0; i < m.Options.Count; i++)
+            {
+                if (m.CursorValue == value) { m.Press(Buttons.A); return true; }
+                m.Press(Buttons.Down);
+            }
+            problems.Add($"{what}: no choice {value} among [{string.Join(", ", m.Options)}]");
+            return false;
+        }
+
+        static bool Close(Ps2MapMenu m)
+        {
+            for (int n = 0; n < 600 && !m.Done; n++) m.Press(Buttons.B);
+            return m.Done;
+        }
+
+        static Ps2Session Two(uint seed)
+        {
+            var s = new Ps2Session(seed);
+            s.BeginMap();
+            s.Game.party_count_m1 = 1;
+            s.Game.party[1] = CHAR_NEI;
+            said.Clear();
+            return s;
+        }
+
+        static int Slot(Ps2Game g, int ch, int item)
+        {
+            for (int i = 0; i < g.chars[ch].item_count; i++)
+                if ((g.chars[ch].items[i] & 0x7F) == item) return i;
+            return -1;
+        }
+
+        static void Items()
+        {
+            var s = Two(1);
+            Ps2Game g = s.Game;
+            Expect(Ps2MapMenu.CanOpen(s), "map menu: cannot open on a fresh map");
+            ps2_add_item(g, CHAR_ROLF, ITEM_MONOMATE);
+            g.chars[CHAR_NEI].hp = 2;
+            int count = g.chars[CHAR_ROLF].item_count;
+            var m = new Ps2MapMenu(s);
+            // use a Monomate on Nei
+            Pick(m, 0, "use"); Pick(m, CHAR_ROLF, "use"); Pick(m, Slot(g, CHAR_ROLF, ITEM_MONOMATE), "use");
+            Pick(m, 0, "use"); Pick(m, CHAR_NEI, "use");
+            Read(m);
+            int healed = Math.Min(2 + 20, (int)g.chars[CHAR_NEI].max_hp);
+            Expect(g.chars[CHAR_NEI].hp == healed && g.chars[CHAR_ROLF].item_count == count - 1,
+                   $"use: Nei HP {g.chars[CHAR_NEI].hp}, Rolf items {g.chars[CHAR_ROLF].item_count}: {said}");
+
+            // give an item to Nei, then drop it: NO keeps it, YES removes it
+            ps2_add_item(g, CHAR_ROLF, ITEM_ANTIDOTE);
+            int his = g.chars[CHAR_ROLF].item_count, hers = g.chars[CHAR_NEI].item_count;
+            m.Press(Buttons.B);                                          // back to the top
+            Pick(m, 0, "give"); Pick(m, CHAR_ROLF, "give"); Pick(m, Slot(g, CHAR_ROLF, ITEM_ANTIDOTE), "give");
+            Pick(m, 1, "give"); Pick(m, CHAR_NEI, "give");
+            Read(m);
+            Expect(g.chars[CHAR_ROLF].item_count == his - 1 && g.chars[CHAR_NEI].item_count == hers + 1, "give: the item did not move");
+            Expect(Close(m), "give: could not close");
+
+            m = new Ps2MapMenu(s);
+            Pick(m, 0, "drop"); Pick(m, CHAR_NEI, "drop"); Pick(m, Slot(g, CHAR_NEI, ITEM_ANTIDOTE), "drop");
+            Pick(m, 2, "drop"); Pick(m, 0, "drop NO");
+            Read(m);
+            Expect(g.chars[CHAR_NEI].item_count == hers + 1, "drop: NO dropped it");
+            Pick(m, CHAR_NEI, "drop"); Pick(m, Slot(g, CHAR_NEI, ITEM_ANTIDOTE), "drop"); Pick(m, 2, "drop"); Pick(m, 1, "drop YES");
+            Read(m);
+            Expect(g.chars[CHAR_NEI].item_count == hers, "drop: YES kept it");
+            Expect(Close(m), "drop: could not close");
+        }
+
+        static void Equipment()
+        {
+            var s = Two(2);
+            Ps2Game g = s.Game;
+            // take off whatever Rolf holds, then put it back
+            int slot = -1;
+            for (int i = 0; i < g.chars[CHAR_ROLF].item_count; i++)
+                if ((g.chars[CHAR_ROLF].items[i] & 0x80) != 0) { slot = i; break; }
+            Expect(slot >= 0, "equip: Rolf starts with nothing worn");
+            if (slot < 0) return;
+            int attack = g.chars[CHAR_ROLF].attack_mod, defense = g.chars[CHAR_ROLF].defense;
+            int item = g.chars[CHAR_ROLF].items[slot] & 0x7F;
+            var m = new Ps2MapMenu(s);
+            Pick(m, 2, "equip"); Pick(m, CHAR_ROLF, "equip"); Pick(m, slot, "take off");
+            Read(m);
+            Expect((g.chars[CHAR_ROLF].items[slot] & 0x80) == 0 &&
+                   (g.chars[CHAR_ROLF].attack_mod < attack || g.chars[CHAR_ROLF].defense < defense),
+                   $"take off: {ps2_item_name(item)} still worn");
+            Pick(m, slot, "put on");
+            if ((ps2_items[item].flags & ITEMF_SLOT_MASK) == SLOT_ONE_HAND) Pick(m, EQ_RIGHT, "hand");
+            Read(m);
+            Expect((g.chars[CHAR_ROLF].items[slot] & 0x80) != 0 && g.chars[CHAR_ROLF].defense == defense,
+                   $"put on: {ps2_item_name(item)} not worn again");
+            Expect(Close(m), "equip: could not close");
+        }
+
+        static void TechniqueAndOrder()
+        {
+            var s = Two(3);
+            Ps2Game g = s.Game;
+            // Nei's first map technique is Res
+            g.chars[CHAR_NEI].map_techs = 1;
+            g.chars[CHAR_NEI].tp = g.chars[CHAR_NEI].max_tp = 40;
+            g.chars[CHAR_ROLF].hp = 1;
+            var m = new Ps2MapMenu(s);
+            Pick(m, 1, "technique"); Pick(m, CHAR_NEI, "technique"); Pick(m, TECH_RES, "technique"); Pick(m, CHAR_ROLF, "technique");
+            Read(m);
+            Expect(g.chars[CHAR_NEI].tp == 40 - ps2_techs[TECH_RES].tp && g.chars[CHAR_ROLF].hp == g.chars[CHAR_ROLF].max_hp,
+                   $"technique: Nei TP {g.chars[CHAR_NEI].tp}, Rolf HP {g.chars[CHAR_ROLF].hp}: {said}");
+            Expect(Close(m), "technique: could not close");
+
+            m = new Ps2MapMenu(s);
+            Pick(m, 4, "order"); Pick(m, CHAR_NEI, "order"); Pick(m, CHAR_ROLF, "order");
+            Read(m);
+            Expect(g.party[0] == CHAR_NEI && g.party[1] == CHAR_ROLF, $"order: {g.party[0]}, {g.party[1]}");
+            Expect(Close(m), "order: could not close");
+
+            said.Clear();
+            m = new Ps2MapMenu(s);
+            Pick(m, 3, "status"); Pick(m, CHAR_ROLF, "status");
+            Read(m);
+            Expect(said.ToString().Contains("Strength " + g.chars[CHAR_ROLF].strength) && said.ToString().Contains("Defense"),
+                   "status: pages are missing: " + said);
+            Expect(Close(m), "status: could not close");
+        }
+
+        static void Telepipe()
+        {
+            var s = Two(4);
+            Ps2Game g = s.Game;
+            g.map = MAP_MOTA_OVERWORLD; g.map_y = 0x3A0; g.map_x = 0x490;
+            s.BeginMap();
+            ps2_add_item(g, CHAR_ROLF, ITEM_TELEPIPE);
+            var m = new Ps2MapMenu(s);
+            Pick(m, 0, "telepipe"); Pick(m, CHAR_ROLF, "telepipe"); Pick(m, Slot(g, CHAR_ROLF, ITEM_TELEPIPE), "telepipe");
+            Pick(m, 0, "telepipe");
+            for (int n = 0; n < 50 && !m.Done; n++) m.Press(Buttons.A);
+            Expect(m.Done && g.map == MAP_PASEO, $"telepipe: menu done {m.Done}, map {g.map}");
+            var flags = s.MapFrame(Buttons.None, Buttons.None, false);
+            Expect((flags & FrameFlags.MapChanged) != 0, "telepipe: the map frame did not report the change");
+        }
+
+        // ---- random presses -------------------------------------------------------------
+
+        static uint noise;
+        static uint Next() { noise = noise * 1664525u + 1013904223u; return noise >> 8; }
+
+        static void RandomPresses(StringBuilder report)
+        {
+            var buttons = new[] { Buttons.A, Buttons.A, Buttons.A, Buttons.A, Buttons.Down, Buttons.Down, Buttons.Down, Buttons.Up, Buttons.B };
+            int opened = 0, left = 0;
+            for (int run = 0; run < 1500 && problems.Count < 20; run++)
+            {
+                noise = (uint)((run + 1) * 2654435761u);
+                try
+                {
+                    var s = new Ps2Session(noise);
+                    Ps2Game g = s.Game;
+                    int size = 1 + (int)(Next() % 4), shift = (int)(Next() % 5);
+                    for (int i = 0; i < size; i++) g.party[i] = (ushort)(i + shift);
+                    g.party_count_m1 = (ushort)(size - 1);
+                    for (int ch = 0; ch < 8; ch++)
+                    {
+                        if (Next() % 6 == 0) g.chars[ch].hp = 0;
+                        else if (Next() % 2 == 0) g.chars[ch].hp = 1;
+                        if (Next() % 4 == 0) g.chars[ch].status |= (byte)ST_POISON;
+                        g.chars[ch].map_techs = (byte)(Next() % (uint)(ps2_char_map_techs[ch].Length + 1));
+                        if (Next() % 5 == 0 && g.chars[ch].map_techs > 0) g.chars[ch].map_techs |= 0x80;
+                        g.chars[ch].tp = (ushort)(Next() % 200);
+                        for (uint extra = Next() % 12; extra > 0 && g.chars[ch].item_count < 16; extra--)
+                            ps2_add_item(g, (uint)ch, (byte)(1 + Next() % 0x7F));
+                    }
+                    g.map = (ushort)(Next() % 0x63);
+                    g.map_y = (ushort)((Next() % 40) * 16); g.map_x = (ushort)((Next() % 40) * 16);
+                    s.BeginMap();
+                    if (!Ps2MapMenu.CanOpen(s)) continue;
+                    opened++;
+                    var m = new Ps2MapMenu(s);
+                    for (int i = 0; i < 500 && !m.Done; i++) m.Press(buttons[Next() % buttons.Length]);
+                    if (!m.Done || s.Mode != GameMode.Map || g.screen_changed != 0 || g.cutscene_flag != 0) left++;
+                    Expect(Close(m), $"random {run}: could not close");
+                    m.Dispose();
+                }
+                catch (Exception e) { problems.Add($"random {run}: {e.GetType().Name} {e.Message}"); }
+            }
+            report.Append($"random presses: {opened} menus\n");
+        }
+
+        public static string RunAll()
+        {
+            problems.Clear();
+            var report = new StringBuilder();
+            foreach (var test in new Action[] { Items, Equipment, TechniqueAndOrder, Telepipe })
+            {
+                try { test(); }
+                catch (Exception e) { problems.Add($"{test.Method.Name}: {e}"); }
+            }
+            report.Append("actions: use, give, drop, equip, technique, order, status, Telepipe\n");
+            RandomPresses(report);
+            foreach (var p in problems) report.Append("FAIL ").Append(p).Append('\n');
+            report.Append($"map menu check: {problems.Count} failures\n");
+            return report.ToString();
+        }
+
+        [MenuItem("PS2/Map Menu Check")]
+        public static void Menu() => Debug.Log("[ps2]\n" + RunAll());
+    }
+}

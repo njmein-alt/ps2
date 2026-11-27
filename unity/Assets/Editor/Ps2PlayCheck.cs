@@ -154,7 +154,14 @@ namespace PhantasyStar2.EditorTools
                 if (s.SceneMenu != null && t < 200) { Press(Buttons.B, t); nextPress = t + 0.6; }
                 else { Note("left the shop: " + Where(s)); phase = 30; nextPress = t + 2; }
             }
-            else if (phase == 30 && t > nextPress)
+            else if (phase == 30 && t > nextPress) { Press(Buttons.C, t); nextPress = t + 1.5; phase = 31; }
+            else if (phase == 31 && t > nextPress)
+            {
+                Note($"map menu: open {s.MapMenu != null}, choices [{(s.MapMenu == null ? "" : string.Join(", ", s.MapMenu.Options))}]");
+                Shot(dir, "15-map-menu.png"); nextPress = t + 1; phase = 32;
+            }
+            else if (phase == 32 && t > nextPress) { Press(Buttons.B, t); nextPress = t + 1.2; phase = 33; }
+            else if (phase == 33 && t > nextPress)
             {
                 File.WriteAllText(Path.Combine(dir, "playcheck.txt"), log.ToString());
                 SessionState.EraseString(KeyDir);

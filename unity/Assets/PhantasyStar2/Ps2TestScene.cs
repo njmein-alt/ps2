@@ -6,7 +6,7 @@
 // coloured box where there is no art.
 //
 //   Arrows / WASD   walk            Z / Space   A (talk, close a message)
-//   X               B               C           C
+//   X               B               C / Enter   menu
 //   Up / Down       choose YES or NO when asked (A confirms, B = NO)
 //   P               pause           N           one frame while paused
 //   F (hold)        fast forward x4
@@ -48,6 +48,10 @@ namespace PhantasyStar2
         Ps2SceneMenu sceneMenu;
         bool startingScene, sceneFromCutscene;
         IPs2SaveSlots saves;
+        /// <summary>The map menu, while open.</summary>
+        public Ps2MapMenu MapMenu => mapMenu;
+        Ps2MapMenu mapMenu;
+        bool startingMenu;
 
         const int W = 320, H = 224;           // the Mega Drive screen
         const double FrameTime = 1.0 / 60.0;
@@ -82,6 +86,7 @@ namespace PhantasyStar2
             game?.Dispose();
             EndBattleMenu();
             EndSceneMenu();
+            EndMapMenu();
             saves = saves ?? new FileSaves();
             game = new Ps2Session(seed);
             game.Message += OnMessage;
@@ -98,7 +103,7 @@ namespace PhantasyStar2
 
         void OnMessage(int script)
         {
-            if (battle != null || startingBattle || sceneMenu != null || startingScene) return;
+            if (battle != null || startingBattle || sceneMenu != null || startingScene || mapMenu != null || startingMenu) return;
             // names and numbers are read now, while the engine's text context belongs to this message
             foreach (var page in Ps2Text.Pages(game, script)) messages.Enqueue(page);
             Log($"script ${script:X4}");
@@ -188,6 +193,7 @@ namespace PhantasyStar2
             Buttons pressed = held & ~prevHeld;
             prevHeld = held;
 
+            if (mapMenu != null) { MenuFrame(pressed); return; }
             if (sceneMenu != null || game.Mode == GameMode.Scene) { SceneFrame(pressed); return; }
 
             // a question: read its messages, then choose. The game waits meanwhile.
@@ -218,6 +224,15 @@ namespace PhantasyStar2
                 else LeaveOverlay();
             }
             if (overlay != null) return;
+
+            if ((pressed & (Buttons.C | Buttons.Start)) != 0 && messages.Count == 0 && Ps2MapMenu.CanOpen(game))
+            {
+                startingMenu = true;
+                mapMenu = new Ps2MapMenu(game);
+                startingMenu = false;
+                Log("menu");
+                return;
+            }
 
             bool busy = messages.Count > 0;
             var f = game.MapFrame(held, pressed, busy);
@@ -257,6 +272,18 @@ namespace PhantasyStar2
             else NewGame();
         }
 
+
+        void MenuFrame(Buttons pressed)
+        {
+            mapMenu.Press(pressed);
+            if (mapMenu.Done) EndMapMenu();    // the next map frame picks up what changed
+        }
+
+        void EndMapMenu()
+        {
+            mapMenu?.Dispose();
+            mapMenu = null;
+        }
 
         void SceneFrame(Buttons pressed)
         {
@@ -483,12 +510,12 @@ namespace PhantasyStar2
             GUI.Label(wr, text, boxStyle);
         }
 
-        void DrawScene(Rect r, float scale)
+        void DrawDialogue(Rect r, float scale, Ps2DialogueMenu menu)
         {
-            if (sceneMenu.Options.Count > 0)
-                Window(r, scale, 104, 8, 208, 128, MenuText(sceneMenu.Title, sceneMenu.Options, sceneMenu.Cursor, 8));
-            if (sceneMenu.Message != null)
-                Window(r, scale, 16, 142, 288, 74, sceneMenu.Message + (sceneMenu.Choosing ? "" :
+            if (menu.Options.Count > 0)
+                Window(r, scale, 104, 8, 208, 128, MenuText(menu.Title, menu.Options, menu.Cursor, 8));
+            if (menu.Message != null)
+                Window(r, scale, 16, 142, 288, 74, menu.Message + (menu.Choosing ? "" :
                     "\n<size=" + (int)(7 * scale) + "><color=#aaaaaa>Z / Space: next</color></size>"));
         }
 
@@ -556,7 +583,8 @@ namespace PhantasyStar2
             GUI.Label(new Rect(8, r.yMax + 6, Screen.width - 16, 130), sb.ToString(), style);
 
             if (battle != null) { DrawBattle(r, scale); return; }
-            if (sceneMenu != null) { DrawScene(r, scale); return; }
+            if (sceneMenu != null) { DrawDialogue(r, scale, sceneMenu); return; }
+            if (mapMenu != null) { DrawDialogue(r, scale, mapMenu); return; }
 
             string box = overlay ?? (messages.Count > 0 ? messages.Peek() + "\n<size=" + (int)(7 * scale) + "><color=#aaaaaa>" + (messages.Count > 1 ? $"(+{messages.Count - 1} more)  " : "") + (Choosing ? "Up / Down, then Z / Space" : "Z / Space: next") + "</color></size>" : null);
             if (box != null)

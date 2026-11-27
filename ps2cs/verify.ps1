@@ -26,7 +26,10 @@ foreach ($s in 1..4) { $jobs += "battle $s" }
 $log = Join-Path $out 'unity.log'
 $p = Start-Process $Unity -ArgumentList '-batchmode', '-quit', '-projectPath', "`"$root\unity`"",
     '-executeMethod', 'PhantasyStar2.EditorTools.Ps2VerifyRunner.Batch',
-    '-ps2out', "`"$out`"", '-ps2jobs', "`"$($jobs -join ';')`"", '-logFile', "`"$log`"" -Wait -PassThru
+    '-ps2out', "`"$out`"", '-ps2jobs', "`"$($jobs -join ';')`"", '-logFile', "`"$log`"" -PassThru
+# wait for Unity itself only: -Wait would also wait for helper processes Unity can leave behind
+$null = $p.Handle
+$p.WaitForExit()
 if ($p.ExitCode -ne 0) {
     Write-Host "Unity exited with $($p.ExitCode); see $log"
     Select-String -Path $log -Pattern 'error CS' | Select-Object -First 20 | ForEach-Object { $_.Line }
@@ -60,4 +63,7 @@ if ($battle -notmatch ': 0 failures$') { Get-Content "$out\battlemenu.txt"; $bad
 $scene = Get-Content "$out\scenes.txt" -Tail 1
 Write-Host $scene
 if ($scene -notmatch ': 0 failures$') { Get-Content "$out\scenes.txt"; $bad++ }
+$menu = Get-Content "$out\mapmenu.txt" -Tail 1
+Write-Host $menu
+if ($menu -notmatch ': 0 failures$') { Get-Content "$out\mapmenu.txt"; $bad++ }
 if ($bad) { Write-Host "$bad check(s) failed"; exit 1 } else { Write-Host "all $((Get-ChildItem "$golden\*.txt").Count) files match the C results" }
