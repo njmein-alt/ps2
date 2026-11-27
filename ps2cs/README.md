@@ -90,8 +90,16 @@ ps2_battle_victory`, shops `ps2_shop_*`, saves `ps2_save_to / ps2_load_from`
 - **Battle and building pictures**: `Ps2Art.Enemy(id)` (each enemy's first
   frame, no animation), the battle background, and portraits (`Ps2SceneMenu.Picture`
   names the one to show).
-- Gaps: no sound or music; no overworld or dungeon art; no battle animations or
-  party battle sprites; the original's opening walk and name entry are not there.
+- **Maps**: `Ps2Art.DrawMap` assembles any map from the engine's layouts and a
+  block sheet per tileset and palette (23 sheets cover all 101 maps); a second
+  pass draws what covers the characters. The sheets come from
+  `python -I ps2cs/tools/gen_map_art.py <repo> <disassembly>`, which checks that
+  the nine towns match `assets/maps/towns` pixel for pixel.
+- In many dungeons one layer is only a 128-block strip (a separate plane, such
+  as overhead pipes). It isn't drawn: only layers that cover the whole map are.
+- Gaps: no sound or music; no map animation (water and the like stay still); no
+  battle animations or party battle sprites; the original's opening walk and
+  name entry are not there.
 
 ## Checking after a change
 

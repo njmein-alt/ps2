@@ -1,10 +1,10 @@
-// Ps2Art.cs - the map art made by PS2 > Import Art (Resources/Ps2Art): town pictures
-// and sprite sheets as plain pixel arrays (top row first), plus which sheet and cell
-// draws an actor.
+// Ps2Art.cs - the art the views draw with (Resources/Ps2Art), as plain pixel arrays (top
+// row first): the maps, the sprites and which sheet and cell draws an actor, and the
+// full pictures, portraits and enemies.
 //
-// What there is: the 9 towns as whole pictures (back and front layers already merged,
-// so sprites always draw on top), the party, the townspeople and most map objects.
-// Overworlds and dungeons have no picture: callers fall back to their own view.
+// Maps are assembled as they are drawn: the engine's own layouts say which 32x32 block
+// goes where, and the block sheets (ps2cs/tools/gen_map_art.py, one per tileset and
+// palette) say what each block looks like. The rest comes from PS2 > Import Art.
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -26,7 +26,7 @@ namespace PhantasyStar2
 
     public static class Ps2Art
     {
-        static Dictionary<int, Ps2Image> towns;
+        static readonly Dictionary<int, Ps2Image> blockSheets = new Dictionary<int, Ps2Image>();
         static Dictionary<string, Ps2Sheet> sheets;
         static Dictionary<string, Ps2Image> screens;
         static Dictionary<int, Ps2Image> enemies;
@@ -34,7 +34,6 @@ namespace PhantasyStar2
         static void Load()
         {
             if (sheets != null) return;
-            towns = new Dictionary<int, Ps2Image>();
             sheets = new Dictionary<string, Ps2Sheet>();
             screens = new Dictionary<string, Ps2Image>();
             enemies = new Dictionary<int, Ps2Image>();
@@ -46,8 +45,7 @@ namespace PhantasyStar2
                 if (f.Length < 9 || f[0].StartsWith("#")) continue;
                 var img = LoadImage("Ps2Art/" + f[2] + ".png");
                 if (img == null) continue;
-                if (f[0] == "town") towns[int.Parse(f[1])] = img;
-                else if (f[0] == "screen") screens[f[1]] = img;
+                if (f[0] == "screen") screens[f[1]] = img;
                 else if (f[0] == "enemy") enemies[int.Parse(f[1])] = img;
                 else sheets[f[1]] = new Ps2Sheet
                 {
@@ -70,12 +68,76 @@ namespace PhantasyStar2
             return img;
         }
 
-        /// <summary>The whole-map picture of a town (map pixels, 1:1), or null.</summary>
-        public static Ps2Image Town(int map)
+        // ---- maps -------------------------------------------------------------------------
+
+        /// <summary>The block sheet of a map's tileset and palette, or null. 512 x 2048: four
+        /// 512 x 512 bands of 256 blocks (back layer, front layer, and the parts of each
+        /// that cover sprites).</summary>
+        public static Ps2Image Blocks(int map)
         {
-            Load();
-            return towns.TryGetValue(map, out var img) ? img : null;
+            Ps2MapInfo info = Ps2.ps2_maps[map % Consts.PS2_MAP_COUNT];
+            int key = (info.tileset & 0x0F) * 256 + info.palette;
+            if (!blockSheets.TryGetValue(key, out var sheet))
+            {
+                sheet = LoadImage($"Ps2Art/blocks_{info.tileset & 0x0F}_{info.palette}.png");
+                blockSheets[key] = sheet;
+            }
+            return sheet;
         }
+
+        /// <summary>Draws the part of the current map that the camera sees (the map wraps), from
+        /// the engine's layouts. With `covering`, draws only what goes over the sprites.
+        /// False if there is no art or no map loaded.</summary>
+        public static bool DrawMap(Ps2Game g, Color32[] dst, int dw, int dh, int camX, int camY, bool covering)
+        {
+            Ps2Image sheet = Blocks(g.map);
+            int mapW = g.camera_max_x, mapH = g.camera_max_y;
+            if (sheet == null || mapW <= 0 || mapH <= 0) return false;
+            int across = mapW >> 5;
+            FullLayers(g.map, across * (mapH >> 5), out bool backFull, out bool frontFull);
+            var nothing = new Color32(0, 0, 0, 0);
+            for (int sy = 0; sy < dh; sy++)
+            {
+                int wy = ((camY + sy) % mapH + mapH) % mapH;
+                for (int sx = 0; sx < dw; sx++)
+                {
+                    int wx = ((camX + sx) % mapW + mapW) % mapW;
+                    int k = (wy >> 5) * across + (wx >> 5);
+                    if (k >= g.layout_bg.Length) continue;
+                    // the front layer where it draws anything, else the back layer
+                    Color32 c = frontFull ? BlockPixel(sheet, covering ? 3 : 1, g.layout_fg[k], wx & 31, wy & 31) : nothing;
+                    if (c.a == 0 && backFull) c = BlockPixel(sheet, covering ? 2 : 0, g.layout_bg[k], wx & 31, wy & 31);
+                    if (c.a != 0) dst[sy * dw + sx] = c;
+                    else if (!covering && !backFull) dst[sy * dw + sx] = new Color32(0, 0, 0, 255);
+                }
+            }
+            return true;
+        }
+
+        static readonly Dictionary<int, int> layerSizes = new Dictionary<int, int>();
+        static readonly byte[] unpacked = new byte[0x1800];
+
+        /// <summary>Which of a map's layers cover all of it. The layer used for collision always
+        /// does. In many dungeons the other is only a 128-block strip, a separate plane (overhead
+        /// pipes and the like) that the original positions on its own; loading it leaves the
+        /// previous map's blocks in the rest of the buffer, so it is not drawn.</summary>
+        public static void FullLayers(int map, int blocks, out bool back, out bool front)
+        {
+            map %= Consts.PS2_MAP_COUNT;
+            if (!layerSizes.TryGetValue(map, out int packed))
+            {
+                Ps2MapLayout l = Ps2.ps2_map_layouts[map];
+                int bg = Ps2.ps2_decompress(Ps2.ps2_map_layout_data, (int)l.bg, unpacked, unpacked.Length);
+                int fg = Ps2.ps2_decompress(Ps2.ps2_map_layout_data, (int)l.fg, unpacked, unpacked.Length);
+                packed = bg << 16 | fg;
+                layerSizes[map] = packed;
+            }
+            back = packed >> 16 >= blocks;
+            front = (packed & 0xFFFF) >= blocks;
+        }
+
+        static Color32 BlockPixel(Ps2Image sheet, int band, int block, int x, int y) =>
+            sheet.px[(band * 512 + (block >> 4) * 32 + y) * 512 + (block & 15) * 32 + x];
 
         /// <summary>A full 320x224 picture ("title", "gameover", "ending", "ending_0"...), or null.</summary>
         public static Ps2Image Screen(string key)

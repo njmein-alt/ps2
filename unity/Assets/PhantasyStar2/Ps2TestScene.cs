@@ -2,8 +2,7 @@
 //
 // Add this component to any GameObject in an empty scene and press Play.
 // It runs the game at 60 frames a second through Ps2Session and draws the
-// map as coloured tiles from the collision data, with every actor as a
-// coloured box where there is no art.
+// maps and actors with the art (G shows the collision tiles instead).
 //
 //   Arrows / WASD   walk            Z / Space   A (talk, close a message)
 //   X               B               C / Enter   menu
@@ -489,22 +488,9 @@ namespace PhantasyStar2
             Ps2.ps2_get_screen_shake(game.Game, shake);
             camX += shake[3]; camY += shake[1];
 
-            // the map: the town's picture where there is one, else the collision tiles
-            Ps2Image town = showTiles ? null : Ps2Art.Town(MapNumber());
-            for (int sy = 0; sy < H; sy++)
-            {
-                int wy = ((camY + sy) % mapH + mapH) % mapH;
-                int row = (wy >> 4) * tilesW;
-                int dst = sy * W;
-                for (int sx = 0; sx < W; sx++)
-                {
-                    int wx = ((camX + sx) % mapW + mapW) % mapW;
-                    if (town != null && wx < town.w && wy < town.h) { screenTop[dst + sx] = town.px[wy * town.w + wx]; continue; }
-                    var c = TileColour(tiles[row + (wx >> 4)]);
-                    if ((wx & 15) == 0 || (wy & 15) == 0) { c.r = (byte)(c.r * 7 / 8); c.g = (byte)(c.g * 7 / 8); c.b = (byte)(c.b * 7 / 8); }
-                    screenTop[dst + sx] = c;
-                }
-            }
+            // the map: assembled from its blocks (G shows the collision tiles instead)
+            bool drawn = !showTiles && Ps2Art.DrawMap(game.Game, screenTop, W, H, camX, camY, false);
+            if (!drawn) DrawTiles(camX, camY);
 
             // actors, back to front (higher on screen first)
             drawOrder.Clear();
@@ -534,9 +520,24 @@ namespace PhantasyStar2
                 Fill(sx + mx, sy + my, 2, 2, new Color32(20, 20, 20, 255));
             }
 
-            for (int y = 0; y < H; y++) Array.Copy(screenTop, y * W, pixels, (H - 1 - y) * W, W);   // texture rows go up
-            screen.SetPixels32(pixels);
-            screen.Apply(false);
+            if (drawn) Ps2Art.DrawMap(game.Game, screenTop, W, H, camX, camY, true);   // roofs, treetops
+            Present();
+        }
+
+        void DrawTiles(int camX, int camY)
+        {
+            for (int sy = 0; sy < H; sy++)
+            {
+                int wy = ((camY + sy) % mapH + mapH) % mapH;
+                int row = (wy >> 4) * tilesW;
+                for (int sx = 0; sx < W; sx++)
+                {
+                    int wx = ((camX + sx) % mapW + mapW) % mapW;
+                    var c = TileColour(tiles[row + (wx >> 4)]);
+                    if ((wx & 15) == 0 || (wy & 15) == 0) { c.r = (byte)(c.r * 7 / 8); c.g = (byte)(c.g * 7 / 8); c.b = (byte)(c.b * 7 / 8); }
+                    screenTop[sy * W + sx] = c;
+                }
+            }
         }
 
         /// <summary>A window at (x, y) on the 320x224 screen.</summary>

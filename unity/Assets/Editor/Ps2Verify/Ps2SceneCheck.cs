@@ -256,6 +256,73 @@ namespace PhantasyStar2.EditorTools
             End(m, s, "Rolf's house");
         }
 
+        // ---- the maps ---------------------------------------------------------------------
+
+        static readonly (int map, string file)[] towns =
+        {
+            (0x04, "t-m-p"), (0x05, "t-m-a"), (0x06, "t-m-o"), (0x07, "t-m-z"), (0x08, "t-m-k"),
+            (0x09, "t-m-p-2"), (0x0A, "t-d-a"), (0x0B, "t-d-z"), (0x0C, "t-d-r"),
+        };
+
+        static void Maps()
+        {
+            var screenPixels = new Color32[320 * 224];
+            for (int map = 0; map < PS2_MAP_COUNT; map++)
+            {
+                var sheet = Ps2Art.Blocks(map);
+                var s = new Ps2Session(1);
+                s.Game.map = (ushort)map;
+                ps2_map_enter(s.Game);
+                bool drawn = Ps2Art.DrawMap(s.Game, screenPixels, 320, 224, 0, 0, false);
+                Expect(sheet != null && sheet.w == 512 && sheet.h == 2048 && (drawn || s.Game.camera_max_x == 0 || s.Game.camera_max_y == 0),
+                       $"map {map}: no art");
+
+                // the layer the collision map uses is one that gets drawn
+                Ps2Art.FullLayers(map, (s.Game.camera_max_x >> 5) * (s.Game.camera_max_y >> 5), out bool back, out bool front);
+                Expect(s.Game.collide_bg ? back : front, $"map {map}: the collision layer does not cover the map");
+
+                // what is drawn does not depend on the map loaded before
+                if (drawn)
+                {
+                    var first = (Color32[])screenPixels.Clone();
+                    var after = new Ps2Session(1);
+                    for (int i = 0; i < after.Game.layout_bg.Length; i++) after.Game.layout_bg[i] = after.Game.layout_fg[i] = (byte)(i * 7);
+                    after.Game.map = (ushort)map;
+                    ps2_map_enter(after.Game);
+                    var again = new Color32[320 * 224];
+                    Ps2Art.DrawMap(after.Game, again, 320, 224, 0, 0, false);
+                    int changed = 0;
+                    for (int i = 0; i < again.Length; i++)
+                        if (again[i].r != first[i].r || again[i].g != first[i].g || again[i].b != first[i].b) changed++;
+                    Expect(changed == 0, $"map {map}: {changed} pixels depend on the previous map");
+                }
+            }
+            // the towns, drawn by the game's own routine, against the repo's pictures (2x)
+            string folder = System.IO.Path.Combine(Application.dataPath, "..", "..", "assets", "maps", "towns");
+            foreach (var (map, file) in towns)
+            {
+                var picture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+                picture.LoadImage(System.IO.File.ReadAllBytes(System.IO.Path.Combine(folder, file + ".png")));
+                Color32[] want = picture.GetPixels32();               // bottom row first
+                var s = new Ps2Session(1);
+                s.Game.map = (ushort)map;
+                ps2_map_enter(s.Game);
+                int w = s.Game.camera_max_x, h = s.Game.camera_max_y, wrong = 0;
+                Expect(picture.width == w * 2 && picture.height == h * 2, $"town {file}: size {w}x{h}");
+                if (picture.width != w * 2 || picture.height != h * 2) continue;
+                var got = new Color32[w * h];
+                Ps2Art.DrawMap(s.Game, got, w, h, 0, 0, false);
+                for (int y = 0; y < h; y++)
+                    for (int x = 0; x < w; x++)
+                    {
+                        Color32 a = got[y * w + x], b = want[(picture.height - 1 - y * 2) * picture.width + x * 2];
+                        if (a.r != b.r || a.g != b.g || a.b != b.b) wrong++;
+                    }
+                Expect(wrong == 0, $"town {file}: {wrong} pixels differ from the repo's picture");
+                UnityEngine.Object.DestroyImmediate(picture);
+            }
+        }
+
         // ---- the pictures ----------------------------------------------------------------
 
         static void Pictures()
@@ -351,7 +418,7 @@ namespace PhantasyStar2.EditorTools
         {
             problems.Clear();
             var report = new StringBuilder();
-            foreach (var test in new Action[] { ItemShop, WeaponShop, HospitalAndCloneLab, SaveAndLoad, Teleport, Library, FirstArrivalHome, RolfHouse, Pictures })
+            foreach (var test in new Action[] { ItemShop, WeaponShop, HospitalAndCloneLab, SaveAndLoad, Teleport, Library, FirstArrivalHome, RolfHouse, Pictures, Maps })
             {
                 try { test(); }
                 catch (Exception e) { problems.Add($"{test.Method.Name}: {e}"); }

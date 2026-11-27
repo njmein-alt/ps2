@@ -61,6 +61,27 @@ namespace PhantasyStar2.EditorTools
         static string SceneText(Ps2TestScene s) => s.SceneMenu == null ? "no scene screen" :
             $"scene {s.SceneMenu.Scene}, page '{s.SceneMenu.Message?.Replace('\n', ' ')}', choices [{string.Join(", ", s.SceneMenu.Options)}]";
 
+        // the overworld, the Biosystems lab, a dam, a Dezolis map, and Climatrol
+        static readonly int[] MapTour = { Ids.MAP_MOTA_OVERWORLD, Ids.MAP_BIOSYSTEMS_LAB_B1, Ids.MAP_GREEN_DAM_F1,
+                                          Ids.MAP_DEZOLIS_SKURE, Ids.MAP_CLIMATROL_F1 };
+        static int mapShot;
+
+        static void Visit(Ps2TestScene s, int map)
+        {
+            var g = s.Session.Game;
+            int y = 0x200, x = 0x200;
+            // where some door or stair in the game puts the party on this map
+            byte[] t = Ps2.ps2_map_transitions;
+            bool found = false;
+            for (int from = 0; from < Consts.PS2_MAP_COUNT && !found; from++)
+                for (int k = Ps2.ps2_maps[from].transitions; k + 5 < t.Length && t[k] != 0xFF; k += 6)
+                    if (t[k + 2] == 0 && t[k + 3] == map) { y = t[k + 4] << 4; x = t[k + 5] << 4; found = true; break; }
+            if (map == Ids.MAP_MOTA_OVERWORLD) { y = Ps2.ps2_overworld_exits[0][1] << 4; x = Ps2.ps2_overworld_exits[0][2] << 4; }
+            g.map = (ushort)map; g.map_y = (ushort)y; g.map_x = (ushort)x;
+            g.game_mode = (byte)Ids.GAMEMODE_MAP;
+            s.Session.BeginMap();
+        }
+
         static void Shot(string dir, string name) => ScreenCapture.CaptureScreenshot(Path.Combine(dir, name));
 
         static void Tick()
@@ -183,7 +204,24 @@ namespace PhantasyStar2.EditorTools
                 Shot(dir, "15-map-menu.png"); nextPress = t + 1; phase = 32;
             }
             else if (phase == 32 && t > nextPress) { Press(Buttons.B, t); nextPress = t + 1.2; phase = 33; }
-            else if (phase == 33 && t > nextPress)
+            // the overworld and some dungeons, each where a door puts the party
+            else if (phase == 33 && t > nextPress) { mapShot = 0; phase = 34; }
+            else if (phase == 34 && t > nextPress)
+            {
+                if (mapShot >= MapTour.Length) { phase = 40; nextPress = t + 1; }
+                else
+                {
+                    Visit(s, MapTour[mapShot]);
+                    phase = 35; nextPress = t + 1.5;
+                }
+            }
+            else if (phase == 35 && t > nextPress)
+            {
+                Note($"tour: map {MapTour[mapShot]}, {Where(s)}");
+                Shot(dir, $"2{mapShot}-map-{MapTour[mapShot]:X2}.png");
+                mapShot++; phase = 34; nextPress = t + 1;
+            }
+            else if (phase == 40 && t > nextPress)
             {
                 File.WriteAllText(Path.Combine(dir, "playcheck.txt"), log.ToString());
                 SessionState.EraseString(KeyDir);
