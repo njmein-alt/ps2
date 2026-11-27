@@ -78,8 +78,11 @@ namespace PhantasyStar2.EditorTools
         static readonly Dictionary<string, int> missed = new Dictionary<string, int>();
         static readonly Dictionary<string, int> walkStops = new Dictionary<string, int>();
 
+        static string lastStop = "";
+
         static void Stopped(string why)
         {
+            lastStop = why;
             walkStops.TryGetValue(why, out int n);
             walkStops[why] = n + 1;
         }
@@ -96,6 +99,9 @@ namespace PhantasyStar2.EditorTools
         /// <summary>A scratch copy of the game standing on a map, with the story as it is now.</summary>
         static readonly Dictionary<int, byte> walkTable = new Dictionary<int, byte>();
 
+        static readonly Dictionary<int, int> synced = new Dictionary<int, int>();
+        static int exploring, explorations;             // which route search is running (0: none)
+
         static Ps2Game Scratch(int map)
         {
             if (!loaded.TryGetValue(map, out var s))
@@ -107,10 +113,16 @@ namespace PhantasyStar2.EditorTools
                 walkTable[map] = s.collision_table;
             }
             s.collision_table = walkTable[map];         // the riding search switches it to the scooter's
-            Array.Copy(g.flags, s.flags, g.flags.Length);
-            for (int i = 0; i < 8; i++) s.chars[i].CopyFrom(g.chars[i]);
-            Array.Copy(g.party, s.party, g.party.Length);
-            s.party_count_m1 = g.party_count_m1;
+            // the story so far: once per route search is enough (it does not change during one),
+            // and copying it for every tile was most of the explorer's time
+            if (exploring == 0 || !synced.TryGetValue(map, out int at) || at != exploring)
+            {
+                Array.Copy(g.flags, s.flags, g.flags.Length);
+                for (int i = 0; i < 8; i++) s.chars[i].CopyFrom(g.chars[i]);
+                Array.Copy(g.party, s.party, g.party.Length);
+                s.party_count_m1 = g.party_count_m1;
+                synced[map] = exploring;
+            }
             s.jet_scooter = 0;
             s.map = (ushort)map;
             return s;
@@ -169,7 +181,8 @@ namespace PhantasyStar2.EditorTools
         static Reach Explore(Node start)
         {
             exploreTime.Start(); explores++;
-            try { return ExploreFrom(start); } finally { exploreTime.Stop(); }
+            exploring = ++explorations;
+            try { return ExploreFrom(start); } finally { exploreTime.Stop(); exploring = 0; }
         }
 
         static Reach ExploreFrom(Node start)
@@ -427,6 +440,23 @@ namespace PhantasyStar2.EditorTools
 
         static int lostFights, problems;
 
+        /// <summary>Uses an Escapipe (given to the leader first, like the money the explorer
+        /// gives itself for shops). True if it took the party out.</summary>
+        static bool Escape()
+        {
+            uint who = g.party[0];
+            var c = g.chars[who];
+            if (c.item_count >= 16) return false;
+            ps2_add_item(g, who, (byte)ITEM_ESCAPIPE);
+            int slot = c.item_count - 1;
+            int before = g.map;
+            g.inventory_offset = (ushort)slot;
+            int result = ps2_field_use_item(g, who, (uint)slot, who, new Ps2Facing());
+            Note($"  used ESCAPIPE on map {before}: {(result == PS2_FIELD_MAP_CHANGED ? "out to map " + g.map : "no effect")}");
+            if (result != PS2_FIELD_MAP_CHANGED) return false;
+            return Settle("after the Escapipe");           // the map frame loads the new map, as after the Gum
+        }
+
         static void MakeUnbeatable()
         {
             for (int i = 0; i < 8; i++)
@@ -548,6 +578,8 @@ namespace PhantasyStar2.EditorTools
             {
                 // do not save, and do not accept things that only send the party elsewhere
                 if (scene == SCENE_DATA_MEMORY) { menu.Press(Buttons.B); return; }
+                // Ustvestia: "Do you want to hear me play?" No - and then he offers the lesson (Musik)
+                if (scene == SCENE_USTVESTIA_HOUSE && choices == 1) { menu.Press(Buttons.Down); menu.Press(Buttons.A); return; }
                 menu.Press(Buttons.A);
                 return;
             }
@@ -838,12 +870,14 @@ namespace PhantasyStar2.EditorTools
                 Array.Copy(g.flags, flagsBefore, 256);
                 var tried = new Dictionary<string, string>();       // thing -> story state when last tried
                 var count = new Dictionary<string, int>();
+                string countedFor = null, escapedFor = null, retriedFor = null;
+                var everTried = new HashSet<string>();
                 var visited = new HashSet<int>();
                 int rounds = 0, stuck = 0;
                 var clock = System.Diagnostics.Stopwatch.StartNew();
                 runTime.Restart();
                 if (!Settle("start")) return;
-                while (rounds++ < 6000 && clock.Elapsed.TotalMinutes < 40 && problems < 20)
+                while (rounds++ < 100000 && clock.Elapsed.TotalMinutes < 40 && problems < 20)
                 {
                     if (!Settle("between visits")) break;
                     if (rounds % 40 == 0) blockedNow.Clear();
@@ -853,20 +887,29 @@ namespace PhantasyStar2.EditorTools
                     for (int p = 0; p <= g.party_count_m1; p++)
                         if (g.chars[g.party[p]].hp == 0) g.chars[g.party[p]].hp = 999;
                     string state = StoryState();
+                    if (state != countedFor) { count.Clear(); countedFor = state; }   // the limits start again when the story moves on
                     var reach = Explore(Here());
                     foreach (int m in reach.maps)
-                        if (visited.Add(m)) Note($"[{rounds}] new area within reach: map {m}");
+                        if (visited.Add(m))
+                        {
+                            Note($"[{rounds}] new area within reach: map {m}");
+                            if (m >= MAP_CONTROL_TOWER_GROUND_F)             // what is there, and can it be reached
+                                foreach (var t in ThingsOn(m))
+                                    Note($"    {t.Id} at {t.x >> 4},{t.y >> 4}: beside {(Beside(reach, t, Scratch(m), out _, out _) ? "yes" : "no")}");
+                        }
 
                     // the nearest thing or building not tried since the story last changed
                     string bestId = null; int bestKey = 0, bestDir = 0, bestLength = int.MaxValue;
                     Thing bestThing = null; Building bestBuilding = null;
+                    // never tried at all comes first: something the story has just opened, however far
+                    int Known(string id) => everTried.Contains(id) ? 5000 : 0;
                     bool Fresh(string id) => (!tried.TryGetValue(id, out var when) || when != state) &&
                                              (!count.TryGetValue(id, out var c) || c < (id.StartsWith("person") ? 3 : 8));
                     foreach (int m in reach.maps)
                         foreach (var t in ThingsOn(m))              // leaves that map's objects in Scratch(m)
                         {
                             if (!Fresh(t.Id) || !Beside(reach, t, Scratch(m), out int key, out int dir)) continue;
-                            int length = reach.steps[key].length + (t.type == 1 && count.ContainsKey(t.Id) ? 300 : 0);
+                            int length = reach.steps[key].length + (t.type == 1 && count.ContainsKey(t.Id) ? 300 : 0) + Known(t.Id);
                             if (length < bestLength) { bestLength = length; bestId = t.Id; bestKey = key; bestDir = dir; bestThing = t; bestBuilding = null; }
                         }
                     foreach (var kv in reach.buildings)
@@ -874,27 +917,45 @@ namespace PhantasyStar2.EditorTools
                         var b = kv.Value;
                         string id = "building " + kv.Key;
                         if (!Fresh(id)) continue;
-                        int length = reach.steps[b.fromKey].length + (count.ContainsKey(id) ? 200 : 0);
+                        int length = reach.steps[b.fromKey].length + (count.ContainsKey(id) ? 200 : 0) + Known(id);
                         if (length < bestLength) { bestLength = length; bestId = id; bestKey = b.fromKey; bestDir = b.dir; bestBuilding = b; bestThing = null; }
                     }
                     if (bestId == null)
                     {
                         if (blockedNow.Count > 0 && stuck++ < 3) { blockedNow.Clear(); tried.Clear(); continue; }
+                        // once per story step, try everything again: a chest opened with the key
+                        // gives its item on the next visit
+                        if (retriedFor != state) { retriedFor = state; tried.Clear(); continue; }
+                        // some ways in are one way (the Maruera Gum's dive): leave the dungeon as a player
+                        // would, with an Escapipe, and look again from outside
+                        if (g.map >= MAP_ESPER_MANSION_B1 && escapedFor != state)
+                        {
+                            escapedFor = state;
+                            if (Escape()) continue;                  // keep what was tried, or the same dive looks new again
+                        }
                         Note($"[{rounds}] nothing new left to try");
                         break;
                     }
 
+                    if (rounds % 2000 == 0)
+                        Note($"[{rounds}] now going for {bestId}, {bestLength} steps away, from map {g.map} {Here().tx},{Here().ty}{(Here().ride ? " riding" : "")}");
                     if (!Walk(Path(reach, bestKey), out bool interrupted))
                     {
-                        if (!interrupted)
+                        // a walk cut short (a battle, a step that changed the map) is tried again,
+                        // but not for ever: the same way can be cut every time
+                        string key = (interrupted ? "cut " : "walk ") + bestId;
+                        count.TryGetValue(key, out int w);
+                        count[key] = w + 1;
+                        if (w == (interrupted ? 40 : 12))
                         {
-                            count.TryGetValue("walk " + bestId, out int w);
-                            count["walk " + bestId] = w + 1;
-                            if (w > 12) { tried[bestId] = state; Note($"[{rounds}] could not walk to {bestId} (map {g.map} {Here().tx},{Here().ty})"); }
+                            tried[bestId] = state;
+                            everTried.Add(bestId);
+                            Note($"[{rounds}] could not walk to {bestId} (map {g.map} {Here().tx},{Here().ty}){(interrupted ? ": always cut short, last time " + lastStop : "")}");
                         }
                         continue;                                  // something happened, or a way was blocked: replan
                     }
                     tried[bestId] = state;
+                    everTried.Add(bestId);
                     count.TryGetValue(bestId, out int times);
                     count[bestId] = times + 1;
                     if (bestBuilding != null)
@@ -948,8 +1009,14 @@ namespace PhantasyStar2.EditorTools
                         foreach (var st in uzoReach.steps.Values) if (st.to.map == MAP_UZO) on18++;
                         Note($"lost fights {lostFights}; Uzo tiles within reach {on18}");
                         Note($"time: route planning {exploreTime.Elapsed.TotalSeconds:F0} s in {explores} searches, fights {fightTime.Elapsed.TotalSeconds:F0} s, buildings and scenes {sceneTime.Elapsed.TotalSeconds:F0} s, the rest (walking frames) {runTime.Elapsed.TotalSeconds - exploreTime.Elapsed.TotalSeconds - fightTime.Elapsed.TotalSeconds - sceneTime.Elapsed.TotalSeconds:F0} s");
-                        foreach (var t in ThingsOn(MAP_UZO))
-                            Note($"  Uzo thing {t.Id} at {t.x >> 4},{t.y >> 4} box {BoxOf(t)}: beside {(Beside(uzoReach, t, Scratch(MAP_UZO), out _, out _) ? "yes" : "no")}");
+                        foreach (int m in new[] { MAP_CONTROL_TOWER_GROUND_F, MAP_CONTROL_TOWER_F1 })
+                        {
+                            int tiles = 0;
+                            foreach (var st in uzoReach.steps.Values) if (st.to.map == m) tiles++;
+                            Note($"  map {m}: {tiles} tiles within reach");
+                            foreach (var t in ThingsOn(m))
+                                Note($"  map {m} thing {t.Id} at {t.x >> 4},{t.y >> 4} box {BoxOf(t)}: beside {(Beside(uzoReach, t, Scratch(m), out _, out _) ? "yes" : "no")}");
+                        }
                     }
                     if (g.map == MAP_MOTA_OVERWORLD)
                     {
