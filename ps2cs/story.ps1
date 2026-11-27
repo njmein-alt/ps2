@@ -10,6 +10,6 @@ $log = Join-Path $out 'unity.log'
 $p = Start-Process $Unity -ArgumentList '-batchmode', '-quit', '-projectPath', "`"$root\unity`"",
     '-executeMethod', 'PhantasyStar2.EditorTools.Ps2StoryRun.Batch', '-ps2out', "`"$out`"", '-logFile', "`"$log`"" -PassThru
 $null = $p.Handle
-if (-not $p.WaitForExit(900000)) { Write-Host 'the story run did not finish in 15 minutes'; $p.Kill() }
+if (-not $p.WaitForExit(2820000)) { Write-Host 'the story run did not finish in 47 minutes'; $p.Kill() }
 Select-String -Path $log -Pattern 'error CS' | Sort-Object Line -Unique | Select-Object -First 10 | ForEach-Object { $_.Line }
 if (Test-Path "$out\story.txt") { Get-Content "$out\story.txt" -Tail 12 }

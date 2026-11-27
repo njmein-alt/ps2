@@ -228,7 +228,7 @@ namespace PhantasyStar2
 
         IEnumerable<Prompt> Order()
         {
-            int size = g.party_count_m1 + 1;
+            int size = System.Math.Min(g.party_count_m1 + 1, 4);
             var order = new List<ushort>();
             if (size == 1)
             {

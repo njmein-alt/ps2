@@ -59,7 +59,9 @@ namespace PhantasyStar2
 
         public event Action<int> Sound;              // SFX / music id
         public event Action<int> Message;            // script id; see GetTextContext()
-        public Func<bool> CanLand = () => false;     // getting off the Jet Scooter
+        /// <summary>Getting off the Jet Scooter. Leave null to use the game's own landing rule
+        /// (JetScooter_CharOffPosOffsets); set it only to override that.</summary>
+        public Func<bool> CanLand { get => Game.cb.can_land; set => Game.cb.can_land = value; }
         public event Action<BattleAction> BattleActionPlayed;
         public event Action<int, bool> BattleHit;
         public event Action<int> BattleDeath;
@@ -98,7 +100,6 @@ namespace PhantasyStar2
                 sound = id => { if (transaction.ShouldDeliver()) Sound?.Invoke(id); },
                 message = s => { if (transaction.ShouldDeliver()) Message?.Invoke(s); },
                 yes_no = () => transaction.OnQuestion(),
-                can_land = () => CanLand(),
                 battle_action = a =>
                 {
                     if (transaction.ShouldDeliver())

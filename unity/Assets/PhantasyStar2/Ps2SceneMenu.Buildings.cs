@@ -199,7 +199,7 @@ namespace PhantasyStar2
 
         bool InParty(int character)
         {
-            for (int i = 0; i <= g.party_count_m1; i++)
+            for (int i = 0; i <= Math.Min((int)g.party_count_m1, 3); i++)
                 if (g.party[i] == character) return true;
             return false;
         }
@@ -209,7 +209,7 @@ namespace PhantasyStar2
         IEnumerable<Prompt> DataMemory()
         {
             Say(0x0301);
-            for (int i = 0; i <= g.party_count_m1; i++)
+            for (int i = 0; i <= Math.Min((int)g.party_count_m1, 3); i++)
             {
                 int id = g.party[i];
                 if (Ps2.ps2_exp_to_next_level(g, (uint)id, out uint need)) Say(0x0302, (int)need, 0, id);
@@ -300,7 +300,7 @@ namespace PhantasyStar2
             if (what != PS2_HOUSE_NOTHING_NEW) yield break;
 
             var companions = new List<int>();
-            for (int i = 1; i <= g.party_count_m1; i++) companions.Add(g.party[i]);
+            for (int i = 1; i <= Math.Min((int)g.party_count_m1, 3); i++) companions.Add(g.party[i]);
             int status = heard.Find(id => id >= 0x092A && id <= 0x092D);
             if (status != 0)
             {

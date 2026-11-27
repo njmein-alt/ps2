@@ -64,7 +64,7 @@ namespace PhantasyStar2
         {
             var f = new Ps2FrontEnd { Kind = FrontKind.Ending, picture = "ending" };
             Ps2Game g = session.Game;
-            for (int i = 0; i <= g.party_count_m1; i++)
+            for (int i = 0; i <= Math.Min((int)g.party_count_m1, 3); i++)
             {
                 int id = g.party[i] & 7;
                 if (ending_pictures[id] != null)

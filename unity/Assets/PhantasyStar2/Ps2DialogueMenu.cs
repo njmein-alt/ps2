@@ -160,7 +160,7 @@ namespace PhantasyStar2
         protected Prompt Members(Func<Ps2Stats, string> note = null)
         {
             var p = Menu();
-            for (int i = 0; i <= g.party_count_m1; i++)
+            for (int i = 0; i <= Math.Min((int)g.party_count_m1, 3); i++)
             {
                 int id = g.party[i];
                 p.Add(note == null ? Name(id) : $"{Name(id),-5} {note(g.chars[id])}", id);

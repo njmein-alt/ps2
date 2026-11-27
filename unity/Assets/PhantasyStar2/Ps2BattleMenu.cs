@@ -218,7 +218,7 @@ namespace PhantasyStar2
         void Who(int highlight = -1)
         {
             Menu(State.Who, "Whose order?");
-            for (int p = 0; p <= g.party_count_m1; p++)
+            for (int p = 0; p <= Math.Min((int)g.party_count_m1, 3); p++)
             {
                 int id = g.party[p];
                 if (g.chars[id].hp == 0) continue;
@@ -263,7 +263,7 @@ namespace PhantasyStar2
         void TargetCharacter()
         {
             Menu(State.TargetCharacter, "On whom?");
-            for (int p = 0; p <= g.party_count_m1; p++)
+            for (int p = 0; p <= Math.Min((int)g.party_count_m1, 3); p++)
             {
                 int id = g.party[p];
                 Add($"{Name(id),-5} HP {g.chars[id].hp}/{g.chars[id].max_hp}", id);

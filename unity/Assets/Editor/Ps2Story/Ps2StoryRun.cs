@@ -31,14 +31,16 @@ namespace PhantasyStar2.EditorTools
 
         struct Node
         {
-            public int map, ty, tx;             // the leader's tile
-            public int Key => map << 16 | ty << 8 | tx;
+            public int map, ty, tx;             // the leader's tile, or the Jet Scooter's while riding
+            public bool ride;
+            public int Key => (ride ? 1 << 24 : 0) | map << 16 | ty << 8 | tx;
         }
 
         struct Step
         {
             public int from;                    // key of the tile before
             public int dir;                     // button direction 0 up, 1 down, 2 left, 3 right; -1 forced
+            public bool press;                  // turn to dir and press A: get on or off the Jet Scooter
             public Node to;
             public int length;
         }
@@ -83,6 +85,8 @@ namespace PhantasyStar2.EditorTools
         }
         static int battles;
 
+        static int lastSea = -1;
+
         static void Note(string s)
         {
             log.WriteLine(s);
@@ -90,6 +94,8 @@ namespace PhantasyStar2.EditorTools
         }
 
         /// <summary>A scratch copy of the game standing on a map, with the story as it is now.</summary>
+        static readonly Dictionary<int, byte> walkTable = new Dictionary<int, byte>();
+
         static Ps2Game Scratch(int map)
         {
             if (!loaded.TryGetValue(map, out var s))
@@ -98,7 +104,9 @@ namespace PhantasyStar2.EditorTools
                 s.map = (ushort)map;
                 ps2_map_enter(s);
                 loaded[map] = s;
+                walkTable[map] = s.collision_table;
             }
+            s.collision_table = walkTable[map];         // the riding search switches it to the scooter's
             Array.Copy(g.flags, s.flags, g.flags.Length);
             for (int i = 0; i < 8; i++) s.chars[i].CopyFrom(g.chars[i]);
             Array.Copy(g.party, s.party, g.party.Length);
@@ -153,7 +161,18 @@ namespace PhantasyStar2.EditorTools
 
         static Node Arrived(Ps2Game s) => new Node { map = s.map, ty = s.map_y >> 4, tx = s.map_x >> 4 };
 
+        static readonly System.Diagnostics.Stopwatch exploreTime = new System.Diagnostics.Stopwatch(),
+            fightTime = new System.Diagnostics.Stopwatch(), sceneTime = new System.Diagnostics.Stopwatch(),
+            runTime = new System.Diagnostics.Stopwatch();
+        static int explores;
+
         static Reach Explore(Node start)
+        {
+            exploreTime.Start(); explores++;
+            try { return ExploreFrom(start); } finally { exploreTime.Stop(); }
+        }
+
+        static Reach ExploreFrom(Node start)
         {
             var reach = new Reach();
             standing.Clear();
@@ -170,11 +189,49 @@ namespace PhantasyStar2.EditorTools
                 if (mapW == 0 || mapH == 0) continue;
                 ushort y = (ushort)(n.ty * 16 + 8), x = (ushort)(n.tx * 16 + 8);
 
-                void Add(Node to, int dir)
+                void Add(Node to, int dir, bool press = false)
                 {
                     if (reach.steps.ContainsKey(to.Key)) return;
-                    reach.steps[to.Key] = new Step { from = n.Key, dir = dir, to = to, length = length + 1 };
+                    reach.steps[to.Key] = new Step { from = n.Key, dir = dir, to = to, length = length + 1, press = press };
                     queue.Enqueue(to);
+                }
+
+                if (n.ride)
+                {
+                    // riding: the scooter's own collision table and probes; its position is a tile corner
+                    int sy = n.ty * 16, sx = n.tx * 16;
+                    for (int d = 0; d < 4; d++)
+                    {
+                        s = Scratch(n.map);
+                        s.collision_table = ps2_collision_scooter;
+                        int[] pr = scooter_probes[d];
+                        bool exit1, exit2;
+                        bool blocked = Solid(s, sy + pr[0], sx + pr[1], out exit1) | Solid(s, sy + pr[2], sx + pr[3], out exit2);
+                        if (!blocked)
+                        {
+                            Add(new Node { map = n.map, ty = (n.ty + dy[d] + mapH) % mapH, tx = (n.tx + dx[d] + mapW) % mapW, ride = true }, d);
+                            continue;
+                        }
+                        // blocked: pressing d only turns the scooter, then A gets the party off on foot
+                        int[] off = scooter_off[d];
+                        s.collision_table = ps2_collision_walk_overworld;
+                        if (!Solid(s, sy + off[0], sx + off[1], out _))
+                            Add(new Node { map = n.map, ty = ((sy + off[0] + 8) & 0xFFFF) % (mapH * 16) >> 4,
+                                           tx = ((sx + off[1] + 8) & 0xFFFF) % (mapW * 16) >> 4 }, d, true);
+                    }
+                    continue;
+                }
+
+                // on foot next to the parked scooter: A gets on
+                if (n.map == MAP_MOTA_OVERWORLD && g.flags[FLAGS_EVENT + 0x06] != 0)
+                {
+                    var scooter = new Thing { map = 0, id = OBJ_JET_SCOOTER, type = 0, subtype = 6, x = g.scooter_x, y = g.scooter_y };
+                    for (int d = 0; d < 4; d++)
+                        if (Reaches(n.tx * 16 + 8, n.ty * 16 + 8, d, scooter))
+                        {
+                            Add(new Node { map = 0, ty = g.scooter_y >> 4, tx = g.scooter_x >> 4, ride = true }, d, true);
+                            break;
+                        }
                 }
 
                 // standing here may already take the party somewhere (town edges, holes, ladders)
@@ -210,6 +267,9 @@ namespace PhantasyStar2.EditorTools
                     Add(next, d);
                 }
             }
+            int sea = 0;
+            foreach (var st in reach.steps.Values) if (st.to.ride) sea++;
+            if (sea != lastSea) { Note($"  riding the scooter reaches {sea} tiles"); lastSea = sea; }
             return reach;
         }
 
@@ -227,8 +287,31 @@ namespace PhantasyStar2.EditorTools
 
         static Node Here()
         {
+            var sc = g.objects[0];
+            if (g.map == MAP_MOTA_OVERWORLD && g.jet_scooter != 0 && sc.id == OBJ_JET_SCOOTER)
+                return new Node { map = g.map, ty = sc.y >> 4, tx = sc.x >> 4, ride = true };
             var L = g.party_objs[0];
             return new Node { map = g.map, ty = L.y >> 4, tx = L.x >> 4 };
+        }
+
+        static bool Moving()
+        {
+            var o = Here().ride ? g.objects[0] : g.party_objs[0];
+            return o.x_step != 0 || o.y_step != 0 || o.timer != 0;
+        }
+
+        // the scooter's probes (asm: JetScooter_ChkCanMove), two per direction
+        static readonly int[][] scooter_probes =
+        {
+            new[] { -32, 0, -32, -16 }, new[] { 16, 0, 16, -16 }, new[] { 0, -32, -16, -32 }, new[] { 0, 16, -16, 16 },
+        };
+        static readonly int[][] scooter_off = { new[] { -32, 0 }, new[] { 16, 0 }, new[] { 0, -32 }, new[] { 0, 16 } };
+
+        static bool Solid(Ps2Game s, int y, int x, out bool exit)
+        {
+            byte c = ps2_map_collision_at(s, y, x, s.collide_bg, out _, out uint bit);
+            exit = ((c >> (int)(bit + 4)) & 1) != 0;
+            return ((c >> (int)bit) & 1) != 0;
         }
 
         // ---- the things to visit -----------------------------------------------------------
@@ -273,6 +356,7 @@ namespace PhantasyStar2.EditorTools
             if (t.id == OBJ_DOOR || t.id == OBJ_BREAKABLE_DOOR) return 6;
             if (t.id == OBJ_INVISIBLE_BLOCK || t.id == OBJ_INVISIBLE_BLOCK2) return 7;
             if (t.id == OBJ_MOTA_TREASURE_CHEST) return 0xD;
+            if (t.id == OBJ_JET_SCOOTER) return 5;
             if (t.id == OBJ_DEZO_TREASURE_CHEST) return 4;
             if (t.id >= OBJ_MOTA_MAN && t.id <= OBJ_MOTA_CHILD2) return 4;
             return t.id - 1 < ps2_object_hitbox.Length ? ps2_object_hitbox[t.id - 1] : 4;
@@ -295,13 +379,18 @@ namespace PhantasyStar2.EditorTools
             for (int oy = -6; oy <= 6; oy++)
                 for (int ox = -6; ox <= 6; ox++)
                 {
-                    var n = new Node { map = t.map, ty = (cy + oy) & 0xFF, tx = (cx + ox) & 0xFF };
-                    if (!reach.steps.TryGetValue(n.Key, out var step) || step.length >= best) continue;
-                    for (int d = 0; d < 4; d++)
+                    for (int r = 0; r < 2; r++)
                     {
-                        if (!Reaches(n.tx * 16 + 8, n.ty * 16 + 8, d, t)) continue;
-                        best = step.length; key = n.Key; dir = d;
-                        break;
+                        // on foot the leader stands mid-tile; on the Jet Scooter, at the scooter's corner
+                        var n = new Node { map = t.map, ty = (cy + oy) & 0xFF, tx = (cx + ox) & 0xFF, ride = r == 1 };
+                        if (!reach.steps.TryGetValue(n.Key, out var step) || step.length >= best) continue;
+                        int c = n.ride ? 0 : 8;
+                        for (int d = 0; d < 4; d++)
+                        {
+                            if (!Reaches(n.tx * 16 + c, n.ty * 16 + c, d, t)) continue;
+                            best = step.length; key = n.Key; dir = d;
+                            break;
+                        }
                     }
                 }
             return key >= 0;
@@ -315,6 +404,7 @@ namespace PhantasyStar2.EditorTools
                 int d = (dir + k) & 3;
                 var L = g.party_objs[0];
                 L.facing = L.frame = facing_of[d];
+                if (Here().ride) g.objects[0].facing = facing_of[d];   // the scooter sets the leader's facing each frame
                 After(game.MapFrame(Buttons.None, Buttons.None, false));
                 frames++;
                 var f = new Ps2Facing();
@@ -335,6 +425,8 @@ namespace PhantasyStar2.EditorTools
 
         // ---- playing -----------------------------------------------------------------------
 
+        static int lostFights;
+
         static void MakeUnbeatable()
         {
             for (int i = 0; i < 8; i++)
@@ -350,16 +442,26 @@ namespace PhantasyStar2.EditorTools
 
         static void Fight()
         {
+            fightTime.Start();
+            try { FightNow(); } finally { fightTime.Stop(); }
+        }
+
+        static void FightNow()
+        {
             battles++;
             int formation = ps2_battle_formation(g);
             MakeUnbeatable();
+            var before = new Ps2Game();
+            before.CopyFrom(g);
             // Nei's fight with Neifirst is the story: she goes in alone, as she is
             var menu = new Ps2BattleMenu(game, formation);
             int presses = 0;
             while (!menu.Done && presses++ < 20000)
             {
                 if (menu.Message != null) { menu.Press(Buttons.A); continue; }
-                if (menu.Rounds > 60) { menu.Press(Buttons.Down); menu.Press(Buttons.Down); menu.Press(Buttons.A); continue; }
+                // a long fight: run, but never from a story fight (the original lets even a boss be fled
+                // 1 time in 256; fleeing Nei's lone fight with Neifirst leaves her the whole party)
+                if (menu.Rounds > 60 && formation < 0x100) { menu.Press(Buttons.Down); menu.Press(Buttons.Down); menu.Press(Buttons.A); continue; }
                 MakeUnbeatable();
                 menu.Press(Buttons.A);                      // FIGHT is the first choice
             }
@@ -367,6 +469,14 @@ namespace PhantasyStar2.EditorTools
                 Note($"  battle {formation}: {menu.Outcome} after {menu.Rounds} rounds");
             if (!menu.Done) Note($"  PROBLEM: battle {formation} did not end");
             menu.Dispose();
+            if (game.Mode != GameMode.Map && g.map < 0x100 && menu.Outcome == BattleOutcome.GameOver)
+            {
+                // a lost fight says nothing about the story: go back and leave it, as if the party ran
+                g.CopyFrom(before);
+                g.game_mode = GAMEMODE_MAP;
+                lostFights++;
+                Note($"  battle {formation} lost: went back to before it");
+            }
             if (game.Mode == GameMode.Map) game.BeginMap();
         }
 
@@ -374,6 +484,12 @@ namespace PhantasyStar2.EditorTools
         static readonly List<string> said = new List<string>();
 
         static void PlayScene(bool fromCutscene)
+        {
+            sceneTime.Start();
+            try { PlaySceneNow(fromCutscene); } finally { sceneTime.Stop(); }
+        }
+
+        static void PlaySceneNow(bool fromCutscene)
         {
             int scene = g.scene;
             string place = $"{scene}/{g.map}/{g.scene_param[1]}";
@@ -526,6 +642,28 @@ namespace PhantasyStar2.EditorTools
                 var step = path[at];
                 bool forcedNext = at + 1 < path.Count && path[at + 1].dir < 0;
                 Node before = Here();
+                if (step.press)
+                {
+                    // turn (the way is blocked, so the button only turns), then A
+                    for (int f = 0; f < 12; f++) { After(game.MapFrame(f < 2 ? button[step.dir] : Buttons.None, Buttons.None, false)); frames++; }
+                    if (!before.ride)
+                    {
+                        var L = g.party_objs[0];
+                        L.facing = L.frame = facing_of[step.dir];
+                    }
+                    After(game.MapFrame(Buttons.A, Buttons.A, false));
+                    frames++;
+                    if (!Settle("getting on or off the scooter")) { interrupted = true; return false; }
+                    for (int f = 0; f < 4; f++) { After(game.MapFrame(Buttons.None, Buttons.None, false)); frames++; }
+                    if (Here().Key != step.to.Key)
+                    {
+                        Stopped($"{(before.ride ? "getting off" : "getting on")} the scooter at {before.tx},{before.ty} dir {step.dir}: now {(Here().ride ? "riding" : "walking")} at {Here().tx},{Here().ty}, expected {step.to.tx},{step.to.ty}");
+                        blockedNow.Add(step.to.Key);
+                        return false;
+                    }
+                    Note($"  {(before.ride ? "got off" : "got on")} the scooter at {before.tx},{before.ty} dir {step.dir}: leader {g.party_objs[0].x:X},{g.party_objs[0].y:X}, scooter {g.objects[0].x:X},{g.objects[0].y:X} facing {g.objects[0].facing}, next {(at + 1 < path.Count ? $"{path[at + 1].to.tx},{path[at + 1].to.ty}{(path[at + 1].to.ride ? " riding" : "")} map {path[at + 1].to.map}" : "end")}");
+                    continue;
+                }
                 if (step.dir < 0)
                 {
                     // the tile itself moves the party: a step in any free direction sets it off
@@ -542,9 +680,7 @@ namespace PhantasyStar2.EditorTools
                 bool arrived = false;
                 for (int f = 0; f < 90; f++)
                 {
-                    var L = g.party_objs[0];
-                    bool moving = L.x_step != 0 || L.y_step != 0 || L.timer != 0;
-                    var fl = game.MapFrame(moving ? Buttons.None : button[step.dir], Buttons.None, false);
+                    var fl = game.MapFrame(Moving() ? Buttons.None : button[step.dir], Buttons.None, false);
                     frames++;
                     After(fl);
                     if (game.Mode != GameMode.Map || game.WaitingForAnswer || g.cutscene_flag != 0 || g.interaction_pending ||
@@ -554,14 +690,14 @@ namespace PhantasyStar2.EditorTools
                         Stopped($"interrupted: mode {game.Mode}, cutscene {g.cutscene_flag}, pending {g.interaction_pending}, event {ps2_map_event_load(g):X2}");
                         return false;
                     }
-                    L = g.party_objs[0];
+                    var L = g.party_objs[0];
                     if (forcedNext && Here().Key == path[at + 1].to.Key && Here().Key != before.Key)
                     {
                         arrived = true;
                         at++;                                   // the forced step has happened too
                         break;
                     }
-                    if (Here().Key == step.to.Key && L.routine != 0 && (L.x_step == 0 && L.y_step == 0 || Here().map != before.map))
+                    if (Here().Key == step.to.Key && (Here().ride || L.routine != 0) && (!Moving() || Here().map != before.map))
                     {
                         arrived = true;
                         break;
@@ -699,8 +835,9 @@ namespace PhantasyStar2.EditorTools
                 var visited = new HashSet<int>();
                 int rounds = 0, stuck = 0;
                 var clock = System.Diagnostics.Stopwatch.StartNew();
+                runTime.Restart();
                 if (!Settle("start")) return;
-                while (rounds++ < 6000 && clock.Elapsed.TotalMinutes < 12)
+                while (rounds++ < 6000 && clock.Elapsed.TotalMinutes < 40)
                 {
                     if (!Settle("between visits")) break;
                     if (rounds % 40 == 0) blockedNow.Clear();
@@ -796,6 +933,42 @@ namespace PhantasyStar2.EditorTools
                 Note("story flags: " + string.Join(" ", SetFlags()));
                 Note("story items: " + string.Join(", ", itemsSeen));
                 Note($"party joined {g.party_joined}, next {g.party_join_next}; map {g.map}");
+                {
+                    var L = g.party_objs[0]; var o0 = g.objects[0];
+                    Note($"leader at {L.x:X},{L.y:X} facing {L.facing}; scooter {g.scooter_x:X},{g.scooter_y:X} riding {g.jet_scooter}; object 0 id {o0.id:X} at {o0.x:X},{o0.y:X} hitbox {o0.hitbox} render {o0.render}");
+                    {
+                        var uzoReach = Explore(Here());
+                        int on18 = 0;
+                        foreach (var st in uzoReach.steps.Values) if (st.to.map == MAP_UZO) on18++;
+                        Note($"lost fights {lostFights}; Uzo tiles within reach {on18}");
+                        Note($"time: route planning {exploreTime.Elapsed.TotalSeconds:F0} s in {explores} searches, fights {fightTime.Elapsed.TotalSeconds:F0} s, buildings and scenes {sceneTime.Elapsed.TotalSeconds:F0} s, the rest (walking frames) {runTime.Elapsed.TotalSeconds - exploreTime.Elapsed.TotalSeconds - fightTime.Elapsed.TotalSeconds - sceneTime.Elapsed.TotalSeconds:F0} s");
+                        foreach (var t in ThingsOn(MAP_UZO))
+                            Note($"  Uzo thing {t.Id} at {t.x >> 4},{t.y >> 4} box {BoxOf(t)}: beside {(Beside(uzoReach, t, Scratch(MAP_UZO), out _, out _) ? "yes" : "no")}");
+                    }
+                    if (g.map == MAP_MOTA_OVERWORLD)
+                    {
+                        var reach = Explore(Here());
+                        Note($"walking reaches {reach.steps.Count} tiles from {Here().tx},{Here().ty}");
+                        var sc = new Thing { map = 0, id = OBJ_JET_SCOOTER, type = 0, subtype = 6, x = g.scooter_x, y = g.scooter_y };
+                        for (int ty = Here().ty - 3; ty <= Here().ty + 3; ty++)
+                        {
+                            string row = "";
+                            for (int tx = Here().tx - 3; tx <= Here().tx + 3; tx++)
+                            {
+                                var nd = new Node { map = 0, ty = ty, tx = tx };
+                                var s0 = Scratch(0);
+                                bool walk = !Solid(s0, ty * 16 + 8, tx * 16 + 8, out bool ex);
+                                bool can = false;
+                                for (int d = 0; d < 4; d++) can |= Reaches(tx * 16 + 8, ty * 16 + 8, d, sc);
+                                row += (reach.steps.ContainsKey(nd.Key) ? "R" : walk ? "." : "#") + (can ? "s" : ex ? "x" : " ") + " ";
+                            }
+                            Note($"    {ty,3}: {row}");
+                        }
+                        Note($"    blockedNow has {blockedNow.Count}; collision table now {g.collision_table}");
+                        foreach (var t in ThingsOn(0))
+                            Note($"  map 0 thing {t.Id} at {t.x >> 4},{t.y >> 4}: beside {(Beside(reach, t, Scratch(0), out _, out _) ? "yes" : "no")}");
+                    }
+                }
                 var stops = new List<KeyValuePair<string, int>>(walkStops);
                 stops.Sort((x, y) => y.Value.CompareTo(x.Value));
                 Note("walks stopped:");
