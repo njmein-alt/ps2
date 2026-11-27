@@ -54,7 +54,7 @@ namespace PhantasyStar2
         long frames;
         FrameFlags lastFlags;
         int lastSound = -1;
-        GUIStyle style;
+        GUIStyle style, boxStyle;
 
         void Start()
         {
@@ -83,8 +83,9 @@ namespace PhantasyStar2
 
         void OnMessage(int script)
         {
-            var t = game.GetTextContext();
-            messages.Enqueue($"Script ${script:X4}  (char {t.character}, item {t.item}, value {t.value})");
+            // names and numbers are read now, while the engine's text context belongs to this message
+            foreach (var page in Ps2Text.Pages(game, script)) messages.Enqueue(page);
+            Log($"script ${script:X4}");
         }
 
         void Log(string s)
@@ -373,9 +374,22 @@ namespace PhantasyStar2
             foreach (var l in log) sb.Append(l).Append("   ");
             GUI.Label(new Rect(8, r.yMax + 6, Screen.width - 16, 130), sb.ToString(), style);
 
-            string box = overlay ?? (messages.Count > 0 ? messages.Peek() + (messages.Count > 1 ? $"   (+{messages.Count - 1} more)" : "") + "\nZ / Space: next" : null);
+            string box = overlay ?? (messages.Count > 0 ? messages.Peek() + "\n<size=" + (int)(7 * scale) + "><color=#aaaaaa>" + (messages.Count > 1 ? $"(+{messages.Count - 1} more)  " : "") + "Z / Space: next</color></size>" : null);
             if (box != null)
-                GUI.Box(new Rect(r.x + 16, r.yMax - 70 * Mathf.Min(scale, 2f), r.width - 32, 60 * Mathf.Min(scale, 2f)), box);
+            {
+                // a message window like the original's: lower part of the screen, white on dark blue
+                if (boxStyle == null)
+                    boxStyle = new GUIStyle(GUI.skin.box) { alignment = TextAnchor.UpperLeft, richText = true, wordWrap = true };
+                boxStyle.fontSize = (int)(10 * scale);
+                boxStyle.padding = new RectOffset((int)(8 * scale), (int)(8 * scale), (int)(6 * scale), (int)(6 * scale));
+                boxStyle.normal.textColor = Color.white;
+                var wr = new Rect(r.x + 16 * scale, r.y + 150 * scale, r.width - 32 * scale, 66 * scale);
+                var old = GUI.color;
+                GUI.color = new Color(0.1f, 0.15f, 0.45f, 0.92f);
+                GUI.DrawTexture(wr, Texture2D.whiteTexture);
+                GUI.color = old;
+                GUI.Label(wr, box, boxStyle);
+            }
         }
     }
 }
