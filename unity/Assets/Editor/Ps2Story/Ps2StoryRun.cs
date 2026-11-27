@@ -1,0 +1,827 @@
+// Ps2StoryRun.cs - plays the story by script to find out whether it can be finished.
+//
+// It explores: from where the party stands it works out everywhere it can walk (with
+// the engine's own movement, exit and ladder rules), walks to the nearest person,
+// chest, event spot or building not tried yet - pressing buttons frame by frame - and
+// deals with what happens through the same menus a player uses. Where something is
+// locked it tries the items and the music that open things. When the story changes it
+// goes back over what it could not use before. It stops at the ending, or when there
+// is nothing new left to try.
+//
+// CHEATS, so that this tests the story and not the battles: before every battle the
+// party is made unbeatable, and it never runs short of money.
+//
+//   Unity -batchmode -quit -projectPath unity
+//         -executeMethod PhantasyStar2.EditorTools.Ps2StoryRun.Batch -ps2out <folder>
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using UnityEditor;
+using UnityEngine;
+using static PhantasyStar2.Ps2;
+using static PhantasyStar2.Consts;
+using static PhantasyStar2.Ids;
+
+namespace PhantasyStar2.EditorTools
+{
+    public static class Ps2StoryRun
+    {
+        // ---- where the party can walk ------------------------------------------------------
+
+        struct Node
+        {
+            public int map, ty, tx;             // the leader's tile
+            public int Key => map << 16 | ty << 8 | tx;
+        }
+
+        struct Step
+        {
+            public int from;                    // key of the tile before
+            public int dir;                     // button direction 0 up, 1 down, 2 left, 3 right; -1 forced
+            public Node to;
+            public int length;
+        }
+
+        sealed class Building
+        {
+            public int fromKey, dir, scene, map;
+            public string Id => $"building {scene} on map {map} at {fromKey & 0xFF},{(fromKey >> 8) & 0xFF}";
+        }
+
+        sealed class Reach
+        {
+            public readonly Dictionary<int, Step> steps = new Dictionary<int, Step>();
+            public readonly Dictionary<string, Building> buildings = new Dictionary<string, Building>();
+            public readonly HashSet<int> maps = new HashSet<int>();
+        }
+
+        sealed class Thing
+        {
+            public int map, slot, id, type, subtype, x, y;
+            public string Id => $"{(type == 1 ? "person" : type == 2 ? "chest" : type == 3 ? "pet" : "spot")} {subtype:X2} on map {map} at {x >> 4},{y >> 4}";
+        }
+
+        static readonly int[] dy = { -1, 1, 0, 0 }, dx = { 0, 0, -1, 1 };
+        static readonly Buttons[] button = { Buttons.Up, Buttons.Down, Buttons.Left, Buttons.Right };
+        static readonly ushort[] facing_of = { 0, 3, 6, 9 };
+
+        static Ps2Session game;
+        static Ps2Game g;
+        static readonly Ps2Game probe = new Ps2Game();
+        static readonly Dictionary<int, Ps2Game> loaded = new Dictionary<int, Ps2Game>();
+        static StreamWriter log;
+        static readonly HashSet<int> blockedNow = new HashSet<int>();      // tiles found blocked while walking
+        static long frames;
+        static readonly Dictionary<string, int> missed = new Dictionary<string, int>();
+        static readonly Dictionary<string, int> walkStops = new Dictionary<string, int>();
+
+        static void Stopped(string why)
+        {
+            walkStops.TryGetValue(why, out int n);
+            walkStops[why] = n + 1;
+        }
+        static int battles;
+
+        static void Note(string s)
+        {
+            log.WriteLine(s);
+            log.Flush();
+        }
+
+        /// <summary>A scratch copy of the game standing on a map, with the story as it is now.</summary>
+        static Ps2Game Scratch(int map)
+        {
+            if (!loaded.TryGetValue(map, out var s))
+            {
+                s = new Ps2Game();
+                s.map = (ushort)map;
+                ps2_map_enter(s);
+                loaded[map] = s;
+            }
+            Array.Copy(g.flags, s.flags, g.flags.Length);
+            for (int i = 0; i < 8; i++) s.chars[i].CopyFrom(g.chars[i]);
+            Array.Copy(g.party, s.party, g.party.Length);
+            s.party_count_m1 = g.party_count_m1;
+            s.jet_scooter = 0;
+            s.map = (ushort)map;
+            return s;
+        }
+
+        /// <summary>Objects whose own setup removes them as the map loads (see Ps2.Motion.cs map_object).</summary>
+        static bool GoneOnLoad(Ps2MapObj o, int map)
+        {
+            if (o.id == OBJ_DARUM) return g.flags[FLAGS_EVENT + 0x05] != 0;
+            if (o.id == OBJ_TEIM) return map == MAP_DARUM_TUBE ? o.frame == 0 : g.flags[FLAGS_EVENT + 0x17] != 0;
+            return false;
+        }
+
+        static readonly Dictionary<int, List<Thing>> standing = new Dictionary<int, List<Thing>>();
+
+        /// <summary>The objects that stay put on a map: shut doors, chests, event spots. People
+        /// wander, so they are found out while walking.</summary>
+        static List<Thing> Standing(int map)
+        {
+            if (standing.TryGetValue(map, out var list)) return list;
+            list = new List<Thing>();
+            var s = Scratch(map);
+            ps2_map_load_objects(s);
+            s.interaction_pending = false; s.cutscene_flag = 0;
+            foreach (var o in s.objects)
+            {
+                if (o.id == 0 || o.id == OBJ_JET_SCOOTER || (o.id >= OBJ_MOTA_MAN && o.id <= OBJ_MOTA_CHILD2)) continue;
+                if (GoneOnLoad(o, map)) continue;
+                bool door = o.id == OBJ_DOOR || o.id == OBJ_BREAKABLE_DOOR;
+                if (door && g.flags[(FLAGS_EVENT + o.subtype) & 0xFF] != 0) continue;
+                var t = new Thing { map = map, id = o.id, type = o.type, subtype = o.subtype, x = o.x, y = o.y };
+                if (BoxOf(t) != 0) list.Add(t);
+            }
+            standing[map] = list;
+            return list;
+        }
+
+        static void Reset(Ps2Game s, int map, Node n)
+        {
+            s.map = (ushort)map;
+            s.screen_changed = 0;
+            s.game_mode = (byte)GAMEMODE_MAP;
+            s.map_y = (ushort)(n.ty * 16); s.map_x = (ushort)(n.tx * 16);
+            s.interaction_pending = false;
+            s.cutscene_flag = 0;
+            s.flags[FLAGS_EVENT] = 0; s.flags[FLAGS_EVENT + 1] = 0;
+        }
+
+        static Node Arrived(Ps2Game s) => new Node { map = s.map, ty = s.map_y >> 4, tx = s.map_x >> 4 };
+
+        static Reach Explore(Node start)
+        {
+            var reach = new Reach();
+            standing.Clear();
+            var queue = new Queue<Node>();
+            reach.steps[start.Key] = new Step { from = -1, dir = -1, to = start, length = 0 };
+            queue.Enqueue(start);
+            while (queue.Count > 0 && reach.steps.Count < 600000)
+            {
+                Node n = queue.Dequeue();
+                int length = reach.steps[n.Key].length;
+                reach.maps.Add(n.map);
+                var s = Scratch(n.map);
+                int mapW = s.camera_max_x >> 4, mapH = s.camera_max_y >> 4;
+                if (mapW == 0 || mapH == 0) continue;
+                ushort y = (ushort)(n.ty * 16 + 8), x = (ushort)(n.tx * 16 + 8);
+
+                void Add(Node to, int dir)
+                {
+                    if (reach.steps.ContainsKey(to.Key)) return;
+                    reach.steps[to.Key] = new Step { from = n.Key, dir = dir, to = to, length = length + 1 };
+                    queue.Enqueue(to);
+                }
+
+                // standing here may already take the party somewhere (town edges, holes, ladders)
+                Reset(s, n.map, n);
+                ushort flag = 0;
+                ps2_map_step_tile_flag(s, y, x, ref flag);
+                if (s.screen_changed != 0)
+                {
+                    var to = Arrived(s);
+                    if (to.Key != n.Key) { Add(to, -1); if (length > 0) continue; }
+                }
+
+                var solid = Standing(n.map);
+                for (int d = 0; d < 4; d++)
+                {
+                    s = Scratch(n.map);
+                    Reset(s, n.map, n);
+                    int result = ps2_map_try_move(s, y, x, dy[d] * 16, dx[d] * 16, d == 0);
+                    if (s.game_mode == GAMEMODE_SCENE)
+                    {
+                        var b = new Building { fromKey = n.Key, dir = d, scene = s.scene, map = n.map };
+                        string where = $"{b.scene} on map {b.map} portrait {s.portrait} {s.scene_param[1]}";
+                        if (!reach.buildings.ContainsKey(where)) reach.buildings[where] = b;
+                        continue;
+                    }
+                    if (s.screen_changed != 0) { Add(Arrived(s), d); continue; }
+                    if (result != PS2_MOVE_OK) continue;
+                    var next = new Node { map = n.map, ty = (n.ty + dy[d] + mapH) % mapH, tx = (n.tx + dx[d] + mapW) % mapW };
+                    bool inTheWay = false;
+                    foreach (var o in solid)
+                        if (Reaches(x, y, d, o)) { inTheWay = true; break; }
+                    if (inTheWay || blockedNow.Contains(next.Key)) continue;
+                    Add(next, d);
+                }
+            }
+            return reach;
+        }
+
+        static List<Step> Path(Reach reach, int key)
+        {
+            var path = new List<Step>();
+            while (reach.steps.TryGetValue(key, out var s) && s.from >= 0)
+            {
+                path.Add(s);
+                key = s.from;
+            }
+            path.Reverse();
+            return path;
+        }
+
+        static Node Here()
+        {
+            var L = g.party_objs[0];
+            return new Node { map = g.map, ty = L.y >> 4, tx = L.x >> 4 };
+        }
+
+        // ---- the things to visit -----------------------------------------------------------
+
+        static List<Thing> ThingsOn(int map)
+        {
+            Ps2Game s;
+            if (map == g.map) s = g;
+            else
+            {
+                s = Scratch(map);
+                ps2_map_load_objects(s);
+                s.interaction_pending = false; s.cutscene_flag = 0;
+            }
+            var list = new List<Thing>();
+            for (int i = 0; i < PS2_MAP_OBJECTS; i++)
+            {
+                var o = s.objects[i];
+                if (o.id == 0 || o.id == OBJ_JET_SCOOTER) continue;
+                if (GoneOnLoad(o, map)) continue;
+                if ((o.id == OBJ_INVISIBLE_BLOCK || o.id == OBJ_INVISIBLE_BLOCK2) && o.type == 0 && o.subtype == 0) continue;
+                bool door = o.id == OBJ_DOOR || o.id == OBJ_BREAKABLE_DOOR;
+                if (door && g.flags[(FLAGS_EVENT + o.subtype) & 0xFF] != 0) continue;
+                list.Add(new Thing { map = map, slot = i, id = o.id, type = door ? 0 : o.type, subtype = o.subtype, x = o.x, y = o.y });
+            }
+            return list;
+        }
+
+        /// <summary>The nearest reachable tile and direction from which the A button finds the
+        /// thing, by the engine's own facing rule.</summary>
+        static bool Beside(Reach reach, Thing t, Ps2Game onMap, out int key, out int dir)
+        {
+            key = -1; dir = 0;
+            int best = int.MaxValue;
+            int cx = t.x >> 4, cy = t.y >> 4;
+            return BesideByRule(reach, t, onMap, out key, out dir);
+        }
+
+        /// <summary>The interaction box the engine gives an object once it is running.</summary>
+        static int BoxOf(Thing t)
+        {
+            if (t.id == OBJ_DOOR || t.id == OBJ_BREAKABLE_DOOR) return 6;
+            if (t.id == OBJ_INVISIBLE_BLOCK || t.id == OBJ_INVISIBLE_BLOCK2) return 7;
+            if (t.id == OBJ_MOTA_TREASURE_CHEST) return 0xD;
+            if (t.id == OBJ_DEZO_TREASURE_CHEST) return 4;
+            if (t.id >= OBJ_MOTA_MAN && t.id <= OBJ_MOTA_CHILD2) return 4;
+            return t.id - 1 < ps2_object_hitbox.Length ? ps2_object_hitbox[t.id - 1] : 4;
+        }
+
+        /// <summary>asm: Map_ChkTargetInteract, in map coordinates.</summary>
+        static bool Reaches(int x, int y, int dir, Thing t)
+        {
+            byte[] probe = ps2_interact_boxes[dir + 1], box = ps2_interact_boxes[(BoxOf(t) + 1) % PS2_INTERACT_BOX_ROWS];
+            int x0 = x + (sbyte)probe[0], x1 = x0 + probe[1], y0 = y + (sbyte)probe[2], y1 = y0 + probe[3];
+            int ax = t.x + (sbyte)box[0], ay = t.y + (sbyte)box[2];
+            return ax <= x1 && ax + box[1] >= x0 && ay <= y1 && ay + box[3] >= y0;
+        }
+
+        static bool BesideByRule(Reach reach, Thing t, Ps2Game onMap, out int key, out int dir)
+        {
+            key = -1; dir = 0;
+            int best = int.MaxValue;
+            int cx = t.x >> 4, cy = t.y >> 4;
+            for (int oy = -6; oy <= 6; oy++)
+                for (int ox = -6; ox <= 6; ox++)
+                {
+                    var n = new Node { map = t.map, ty = (cy + oy) & 0xFF, tx = (cx + ox) & 0xFF };
+                    if (!reach.steps.TryGetValue(n.Key, out var step) || step.length >= best) continue;
+                    for (int d = 0; d < 4; d++)
+                    {
+                        if (!Reaches(n.tx * 16 + 8, n.ty * 16 + 8, d, t)) continue;
+                        best = step.length; key = n.Key; dir = d;
+                        break;
+                    }
+                }
+            return key >= 0;
+        }
+
+        /// <summary>Turns to whichever side has the thing, as the A button will see it.</summary>
+        static bool Turn(Thing t, ref int dir)
+        {
+            for (int k = 0; k < 4; k++)
+            {
+                int d = (dir + k) & 3;
+                var L = g.party_objs[0];
+                L.facing = L.frame = facing_of[d];
+                After(game.MapFrame(Buttons.None, Buttons.None, false));
+                frames++;
+                var f = new Ps2Facing();
+                ps2_get_leader_facing(g, f);
+                if (f.present && f.type == t.type && f.subtype == t.subtype) { dir = d; return true; }
+            }
+            missed.TryGetValue(t.Id, out int n);
+            missed[t.Id] = n + 1;
+            if (n == 3)
+            {
+                var seen = new StringBuilder();
+                foreach (var o in g.objects)
+                    if (o.id != 0 && o.subtype == t.subtype) seen.Append($" [{o.id:X2} at {o.x},{o.y} hitbox {o.hitbox} render {o.render:X2}]");
+                Note($"  cannot face {t.Id} from {g.party_objs[0].x},{g.party_objs[0].y}:{seen}");
+            }
+            return false;
+        }
+
+        // ---- playing -----------------------------------------------------------------------
+
+        static void MakeUnbeatable()
+        {
+            for (int i = 0; i < 8; i++)
+            {
+                var c = g.chars[i];
+                c.max_hp = 999; c.max_tp = 500; c.tp = 500;
+                if (c.hp != 0) c.hp = 999;
+                c.attack = c.attack_mod = 900; c.defense = 900; c.agility = 200; c.dexterity = 200;
+                c.strength = 200; c.mental = 200; c.luck = 200;
+                c.status = 0;
+            }
+        }
+
+        static void Fight()
+        {
+            battles++;
+            int formation = ps2_battle_formation(g);
+            MakeUnbeatable();
+            // Nei's fight with Neifirst is the story: she goes in alone, as she is
+            var menu = new Ps2BattleMenu(game, formation);
+            int presses = 0;
+            while (!menu.Done && presses++ < 20000)
+            {
+                if (menu.Message != null) { menu.Press(Buttons.A); continue; }
+                if (menu.Rounds > 60) { menu.Press(Buttons.Down); menu.Press(Buttons.Down); menu.Press(Buttons.A); continue; }
+                MakeUnbeatable();
+                menu.Press(Buttons.A);                      // FIGHT is the first choice
+            }
+            if (formation >= 0x100 || menu.Outcome != BattleOutcome.Won)
+                Note($"  battle {formation}: {menu.Outcome} after {menu.Rounds} rounds");
+            if (!menu.Done) Note($"  PROBLEM: battle {formation} did not end");
+            menu.Dispose();
+            if (game.Mode == GameMode.Map) game.BeginMap();
+        }
+
+        static readonly Dictionary<string, int> sceneVisits = new Dictionary<string, int>();
+        static readonly List<string> said = new List<string>();
+
+        static void PlayScene(bool fromCutscene)
+        {
+            int scene = g.scene;
+            string place = $"{scene}/{g.map}/{g.scene_param[1]}";
+            sceneVisits.TryGetValue(place, out int visit);
+            sceneVisits[place] = visit + 1;
+            g.money = Math.Max(g.money, 500000u);
+            said.Clear();
+            var menu = new Ps2SceneMenu(game, new Ps2MemorySaves(), fromCutscene);
+            int presses = 0, choices = 0;
+            var bought = new HashSet<string>();
+            while (!menu.Done && presses++ < 3000)
+            {
+                if (!menu.Choosing) { menu.Press(Buttons.A); continue; }
+                choices++;
+                Choose(menu, menu.Scene, visit, choices, bought);
+            }
+            if (!menu.Done) Note($"  PROBLEM: scene {scene} on map {g.map} did not end");
+            menu.Dispose();
+            if (game.Mode == GameMode.Map) game.BeginMap();
+        }
+
+        static bool Select(Ps2DialogueMenu menu, Func<string, bool> wanted)
+        {
+            for (int i = 0; i < menu.Options.Count; i++)
+            {
+                if (wanted(menu.Options[i])) { menu.Press(Buttons.A); return true; }
+                menu.Press(Buttons.Down);
+            }
+            return false;
+        }
+
+        static readonly string[] buy = { "DYNAMITE" };
+
+        static bool Carried(string item)
+        {
+            for (int p = 0; p <= g.party_count_m1; p++)
+            {
+                var c = g.chars[g.party[p]];
+                for (int i = 0; i < c.item_count && i < 16; i++)
+                    if (ps2_item_name(c.items[i] & 0x7F) == item) return true;
+            }
+            return false;
+        }
+
+        static void Choose(Ps2SceneMenu menu, int scene, int visit, int choices, HashSet<string> bought)
+        {
+            bool yesNo = menu.Options.Count == 2 && menu.Options[0] == "YES" && menu.Options[1] == "NO";
+            if (choices > 60) { menu.Press(Buttons.B); return; }
+            if (yesNo)
+            {
+                // do not save, and do not accept things that only send the party elsewhere
+                if (scene == SCENE_DATA_MEMORY) { menu.Press(Buttons.B); return; }
+                menu.Press(Buttons.A);
+                return;
+            }
+            switch (scene)
+            {
+                case SCENE_WEAPON_STORE: case SCENE_ARMOR_STORE: case SCENE_ITEM_STORE:
+                    foreach (string wanted in buy)
+                        if (!Carried(wanted) && !bought.Contains(wanted))
+                        {
+                            if (Select(menu, o => o.StartsWith(wanted))) { bought.Add(wanted); return; }
+                            if (Select(menu, o => o == "BUY")) return;
+                        }
+                    if (bought.Count > 0 && Select(menu, o => o.StartsWith("ROLF"))) return;
+                    menu.Press(Buttons.B);
+                    return;
+                case SCENE_CENTRAL_TOWER_OUTSIDE:
+                {
+                    // the roof when there is one, else the library
+                    if (visit % 2 == 0 && Select(menu, o => o == "ROOF")) return;
+                    if (Select(menu, o => o == "LIBRARY")) return;
+                    menu.Press(Buttons.B);
+                    return;
+                }
+                case SCENE_ROLF_HOUSE:
+                    menu.Press(Buttons.B);
+                    return;
+                case SCENE_USTVESTIA_HOUSE:
+                    if (Select(menu, o => o.StartsWith("ROLF") || o == "SONG 1")) return;
+                    menu.Press(Buttons.B);
+                    return;
+                default:
+                    menu.Press(Buttons.B);
+                    return;
+            }
+        }
+
+        // questions asked on the map: yes, except where yes only wastes the trip
+        static readonly int[] answer_no = { 0x1711, 0x1681 };      // leave by the piano; the "healer"
+        static int lastLine, motherBrainAnswers;
+
+        static bool Answer()
+        {
+            if (lastLine == 0x1813) return true;                   // Mother Brain: yes...
+            if (lastLine == 0x1814) return false;                  // ...then no, and fight
+            return Array.IndexOf(answer_no, lastLine) < 0;
+        }
+
+        /// <summary>Deals with whatever is going on until the party is free to walk again.
+        /// False once the game is over or finished.</summary>
+        static bool Settle(string why)
+        {
+            int quiet = 0;
+            for (int n = 0; n < 20000; n++)
+            {
+                if (game.Mode == GameMode.Ending || game.Mode == GameMode.Sega) return false;
+                if (game.WaitingForAnswer)
+                {
+                    if (game.Answer(Answer())) After((FrameFlags)game.Result);
+                    quiet = 0;
+                    continue;
+                }
+                if (game.Mode == GameMode.Battle) { Fight(); quiet = 0; continue; }
+                if (game.Mode == GameMode.Scene) { PlayScene(cameByCutscene); cameByCutscene = false; quiet = 0; continue; }
+                var flags = game.MapFrame(Buttons.None, Buttons.None, false);
+                frames++;
+                if (game.WaitingForAnswer) continue;
+                After(flags);
+                var L = g.party_objs[0];
+                bool busy = g.cutscene_flag != 0 || g.interaction_pending || ps2_map_event_load(g) != 0 || g.screen_changed != 0 ||
+                            L.x_step != 0 || L.y_step != 0 || L.routine == 0;
+                quiet = busy || flags != FrameFlags.None ? 0 : quiet + 1;
+                if (quiet >= 20) return true;
+            }
+            // timed events keep a counter running without the party being busy
+            if (ps2_map_event_load(g) != 0)
+            {
+                Note($"  PROBLEM: {why}: map {g.map} stays in event {ps2_map_event_load(g):X2}/{ps2_map_event_run(g):X2}");
+                ps2_set_map_event(g, 0);
+            }
+            return true;
+        }
+
+        static bool cameByCutscene;
+
+        static void After(FrameFlags flags)
+        {
+            if ((flags & FrameFlags.CutsceneEnd) != 0) cameByCutscene = true;
+            if (game.Mode == GameMode.Map && (flags & FrameFlags.MapChanged) != 0) game.BeginMap();
+        }
+
+        /// <summary>Walks a path with the buttons, one tile at a time. Returns false if something
+        /// stopped the party before the end.</summary>
+        static bool Walk(List<Step> path, out bool interrupted)
+        {
+            interrupted = false;
+            for (int at = 0; at < path.Count; at++)
+            {
+                var step = path[at];
+                bool forcedNext = at + 1 < path.Count && path[at + 1].dir < 0;
+                Node before = Here();
+                if (step.dir < 0)
+                {
+                    // the tile itself moves the party: a step in any free direction sets it off
+                    for (int f = 0; f < 40 && Here().map == before.map && Here().Key != step.to.Key; f++)
+                    {
+                        var fl = game.MapFrame(button[(f / 4) % 4], Buttons.None, false);
+                        frames++;
+                        After(fl);
+                        if (game.Mode != GameMode.Map || game.WaitingForAnswer) { interrupted = true; Stopped("forced step: " + game.Mode); return false; }
+                    }
+                    if (Here().Key != step.to.Key) { Stopped($"forced step on map {before.map} did not move to {step.to.map}"); return false; }
+                    continue;
+                }
+                bool arrived = false;
+                for (int f = 0; f < 90; f++)
+                {
+                    var L = g.party_objs[0];
+                    bool moving = L.x_step != 0 || L.y_step != 0 || L.timer != 0;
+                    var fl = game.MapFrame(moving ? Buttons.None : button[step.dir], Buttons.None, false);
+                    frames++;
+                    After(fl);
+                    if (game.Mode != GameMode.Map || game.WaitingForAnswer || g.cutscene_flag != 0 || g.interaction_pending ||
+                        ps2_map_event_load(g) != 0)
+                    {
+                        interrupted = true;
+                        Stopped($"interrupted: mode {game.Mode}, cutscene {g.cutscene_flag}, pending {g.interaction_pending}, event {ps2_map_event_load(g):X2}");
+                        return false;
+                    }
+                    L = g.party_objs[0];
+                    if (forcedNext && Here().Key == path[at + 1].to.Key && Here().Key != before.Key)
+                    {
+                        arrived = true;
+                        at++;                                   // the forced step has happened too
+                        break;
+                    }
+                    if (Here().Key == step.to.Key && L.routine != 0 && (L.x_step == 0 && L.y_step == 0 || Here().map != before.map))
+                    {
+                        arrived = true;
+                        break;
+                    }
+                    if (Here().map != before.map && Here().map != step.to.map)
+                    {
+                        interrupted = true;
+                        Stopped($"changed to map {Here().map} walking {before.map}:{before.tx},{before.ty} dir {step.dir}, expected {step.to.map}");
+                        return false;
+                    }
+                }
+                if (!arrived)
+                {
+                    Stopped($"blocked on map {before.map} at {before.tx},{before.ty} dir {step.dir} (now {Here().map}:{Here().tx},{Here().ty}, expected {step.to.map}:{step.to.tx},{step.to.ty})");
+                    blockedNow.Add(step.to.Key);
+                    return false;
+                }
+                if (Here().map != before.map) { for (int f = 0; f < 3; f++) { After(game.MapFrame(Buttons.None, Buttons.None, false)); frames++; } }
+            }
+            return true;
+        }
+
+        // ---- using things on what is in front ---------------------------------------------
+
+        static readonly int[] tools =
+        {
+            ITEM_SMALL_KEY, ITEM_DYNAMITE, ITEM_KEY_TUBE, ITEM_GREEN_CARD, ITEM_BLUE_CARD, ITEM_YELLOW_CARD, ITEM_RED_CARD,
+            ITEM_MRURA_GUM,
+        };
+
+        static void UseTools()
+        {
+            var f = new Ps2Facing();
+            ps2_get_leader_facing(g, f);
+            if (!f.present) return;
+            foreach (int tool in tools)
+                for (int p = 0; p <= g.party_count_m1; p++)
+                {
+                    int who = g.party[p];
+                    var c = g.chars[who];
+                    if (c.hp == 0) continue;
+                    for (int slot = 0; slot < c.item_count && slot < 16; slot++)
+                    {
+                        if ((c.items[slot] & 0x7F) != tool) continue;
+                        bool worked = (f.type == 2) == (tool == ITEM_SMALL_KEY);
+                        if (!worked) break;
+                        int result = ps2_field_use_item(g, (uint)who, (uint)slot, (uint)who, f);
+                        if (result != PS2_FIELD_NO_EFFECT) Note($"  used {ps2_item_name(tool)}");
+                        if (result == PS2_FIELD_MAP_CHANGED || result == PS2_FIELD_CUTSCENE) return;
+                        break;
+                    }
+                }
+            // the music, for the door that opens to it
+            if (f.type == 0 && f.subtype == 7)
+                for (int p = 0; p <= g.party_count_m1; p++)
+                {
+                    int who = g.party[p];
+                    if (!ps2_known_techs(g, (uint)who, false).Contains((byte)TECH_MUSIK)) continue;
+                    g.chars[who].tp = 500;
+                    if (ps2_field_use_tech(g, (uint)who, TECH_MUSIK, (uint)who, f) != PS2_FIELD_NO_EFFECT) Note("  played MUSIK");
+                    break;
+                }
+        }
+
+        /// <summary>Keeps room for what chests hold: throws away what can be bought again.</summary>
+        static void MakeRoom()
+        {
+            for (int p = 0; p <= g.party_count_m1; p++)
+            {
+                int who = g.party[p];
+                var c = g.chars[who];
+                for (int slot = c.item_count - 1; slot >= 0 && c.item_count > 11; slot--)
+                {
+                    int item = c.items[slot] & 0x7F;
+                    bool worn = (c.items[slot] & 0x80) != 0;
+                    bool story = (ps2_items[item].flags & ITEMF_SELLABLE) == 0 || Array.IndexOf(tools, item) >= 0 ||
+                                 item == ITEM_LETTER || item == ITEM_MRURA_LEAF || (item >= ITEM_NEIMET && item <= ITEM_NEI_SHOT) ||
+                                 ps2_item_name(item).StartsWith("NEI");
+                    if (!worn && !story) ps2_remove_item(g, (uint)who, (uint)slot);
+                }
+            }
+        }
+
+        // ---- the story ---------------------------------------------------------------------
+
+        static string StoryState()
+        {
+            var b = new StringBuilder();
+            for (int i = FLAGS_EVENT + 2; i < FLAGS_EVENT + 0x70; i++) b.Append((char)('0' + Math.Min(9, (int)g.flags[i])));
+            var items = new List<int>();
+            for (int ch = 0; ch < 8; ch++)
+                for (int i = 0; i < g.chars[ch].item_count && i < 16; i++)
+                {
+                    int item = g.chars[ch].items[i] & 0x7F;
+                    if ((ps2_items[item].flags & ITEMF_SELLABLE) == 0 || Array.IndexOf(tools, item) >= 0) items.Add(item);
+                }
+            items.Sort();
+            foreach (int i in items) b.Append(',').Append(i);
+            b.Append('|').Append(g.party_joined).Append(':');
+            for (int p = 0; p <= g.party_count_m1; p++) b.Append(g.party[p]);
+            b.Append('|').Append(g.planet);
+            return b.ToString();
+        }
+
+        static byte[] flagsBefore = new byte[256];
+        static readonly HashSet<string> itemsSeen = new HashSet<string>();
+
+        static void Report()
+        {
+            var changes = new StringBuilder();
+            for (int i = FLAGS_EVENT + 2; i < FLAGS_EVENT + 0x70; i++)
+                if (g.flags[i] != flagsBefore[i]) changes.Append($" event[{i - FLAGS_EVENT:X2}]={g.flags[i]}");
+            Array.Copy(g.flags, flagsBefore, 256);
+            if (changes.Length > 0) Note("  story:" + changes);
+            for (int ch = 0; ch < 8; ch++)
+                for (int i = 0; i < g.chars[ch].item_count && i < 16; i++)
+                {
+                    int item = g.chars[ch].items[i] & 0x7F;
+                    if ((ps2_items[item].flags & ITEMF_SELLABLE) == 0 && itemsSeen.Add(ps2_item_name(item)))
+                        Note("  got " + ps2_item_name(item));
+                }
+        }
+
+        public static void Play(string outDir)
+        {
+            using (log = new StreamWriter(System.IO.Path.Combine(outDir, "story.txt"), false, new UTF8Encoding(false)))
+            {
+                game = new Ps2Session(0x2A6D365A);
+                g = game.Game;
+                game.Message += id => { lastLine = id; said.Add(id.ToString("X4")); };
+                game.BeginMap();
+                Array.Copy(g.flags, flagsBefore, 256);
+                var tried = new Dictionary<string, string>();       // thing -> story state when last tried
+                var count = new Dictionary<string, int>();
+                var visited = new HashSet<int>();
+                int rounds = 0, stuck = 0;
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                if (!Settle("start")) return;
+                while (rounds++ < 6000 && clock.Elapsed.TotalMinutes < 12)
+                {
+                    if (!Settle("between visits")) break;
+                    if (rounds % 40 == 0) blockedNow.Clear();
+                    Report();
+                    MakeRoom();
+                    g.money = Math.Max(g.money, 500000u);
+                    for (int p = 0; p <= g.party_count_m1; p++)
+                        if (g.chars[g.party[p]].hp == 0) g.chars[g.party[p]].hp = 999;
+                    string state = StoryState();
+                    var reach = Explore(Here());
+                    foreach (int m in reach.maps)
+                        if (visited.Add(m)) Note($"[{rounds}] new area within reach: map {m}");
+
+                    // the nearest thing or building not tried since the story last changed
+                    string bestId = null; int bestKey = 0, bestDir = 0, bestLength = int.MaxValue;
+                    Thing bestThing = null; Building bestBuilding = null;
+                    bool Fresh(string id) => (!tried.TryGetValue(id, out var when) || when != state) &&
+                                             (!count.TryGetValue(id, out var c) || c < (id.StartsWith("person") ? 3 : 8));
+                    foreach (int m in reach.maps)
+                        foreach (var t in ThingsOn(m))              // leaves that map's objects in Scratch(m)
+                        {
+                            if (!Fresh(t.Id) || !Beside(reach, t, Scratch(m), out int key, out int dir)) continue;
+                            int length = reach.steps[key].length + (t.type == 1 && count.ContainsKey(t.Id) ? 300 : 0);
+                            if (length < bestLength) { bestLength = length; bestId = t.Id; bestKey = key; bestDir = dir; bestThing = t; bestBuilding = null; }
+                        }
+                    foreach (var kv in reach.buildings)
+                    {
+                        var b = kv.Value;
+                        string id = "building " + kv.Key;
+                        if (!Fresh(id)) continue;
+                        int length = reach.steps[b.fromKey].length + (count.ContainsKey(id) ? 200 : 0);
+                        if (length < bestLength) { bestLength = length; bestId = id; bestKey = b.fromKey; bestDir = b.dir; bestBuilding = b; bestThing = null; }
+                    }
+                    if (bestId == null)
+                    {
+                        if (blockedNow.Count > 0 && stuck++ < 3) { blockedNow.Clear(); tried.Clear(); continue; }
+                        Note($"[{rounds}] nothing new left to try");
+                        break;
+                    }
+
+                    if (!Walk(Path(reach, bestKey), out bool interrupted))
+                    {
+                        if (!interrupted)
+                        {
+                            count.TryGetValue("walk " + bestId, out int w);
+                            count["walk " + bestId] = w + 1;
+                            if (w > 12) { tried[bestId] = state; Note($"[{rounds}] could not walk to {bestId} (map {g.map} {Here().tx},{Here().ty})"); }
+                        }
+                        continue;                                  // something happened, or a way was blocked: replan
+                    }
+                    tried[bestId] = state;
+                    count.TryGetValue(bestId, out int times);
+                    count[bestId] = times + 1;
+                    if (bestBuilding != null)
+                    {
+                        for (int f = 0; f < 40 && game.Mode == GameMode.Map; f++)
+                        {
+                            After(game.MapFrame(button[bestDir], Buttons.None, false));
+                            frames++;
+                            if (game.WaitingForAnswer || g.screen_changed != 0) break;
+                        }
+                        if (game.Mode == GameMode.Scene) Note($"[{rounds}] entered {bestId}");
+                    }
+                    else
+                    {
+                        said.Clear();
+                        if (!Turn(bestThing, ref bestDir))
+                        {
+                            if (count[bestId] < 6) tried.Remove(bestId);      // it may have walked off: try again
+                            continue;
+                        }
+                        After(game.MapFrame(Buttons.A, Buttons.A, false));
+                        frames++;
+                        if (!Settle("after talking")) break;
+                        if (g.map == bestThing.map)
+                        {
+                            Turn(bestThing, ref bestDir);
+                            UseTools();
+                        }
+                        if (bestThing.type != 1) Note($"[{rounds}] {bestId}{(said.Count > 0 ? ": " + string.Join(" ", said) : "")}");
+                    }
+                }
+                Report();
+                Note("");
+                Note($"ended in mode {game.Mode} after {rounds} visits, {frames} frames, {battles} battles, {clock.Elapsed.TotalSeconds:F0} s");
+                var all = new List<int>(visited);
+                all.Sort();
+                Note($"maps reached: {all.Count} of {PS2_MAP_COUNT}: {string.Join(" ", all)}");
+                var missing = new List<int>();
+                for (int m = 0; m < PS2_MAP_COUNT; m++)
+                    if (!visited.Contains(m)) missing.Add(m);
+                Note("maps never reached: " + string.Join(" ", missing));
+                Note("story flags: " + string.Join(" ", SetFlags()));
+                Note("story items: " + string.Join(", ", itemsSeen));
+                Note($"party joined {g.party_joined}, next {g.party_join_next}; map {g.map}");
+                var stops = new List<KeyValuePair<string, int>>(walkStops);
+                stops.Sort((x, y) => y.Value.CompareTo(x.Value));
+                Note("walks stopped:");
+                for (int i = 0; i < stops.Count && i < 25; i++) Note($"  {stops[i].Value} x {stops[i].Key}");
+            }
+        }
+
+        static IEnumerable<string> SetFlags()
+        {
+            for (int i = FLAGS_EVENT + 2; i < FLAGS_EVENT + 0x70; i++)
+                if (g.flags[i] != 0) yield return $"{i - FLAGS_EVENT:X2}={g.flags[i]}";
+        }
+
+        public static void Batch()
+        {
+            string[] args = Environment.GetCommandLineArgs();
+            string outDir = "PlayStory";
+            for (int i = 0; i + 1 < args.Length; i++)
+                if (args[i] == "-ps2out") outDir = args[i + 1];
+            Directory.CreateDirectory(outDir);
+            try { Play(outDir); }
+            catch (Exception e)
+            {
+                File.AppendAllText(System.IO.Path.Combine(outDir, "story.txt"), "\nEXCEPTION " + e + "\n");
+            }
+            Debug.Log("[ps2] story run done");
+        }
+    }
+}

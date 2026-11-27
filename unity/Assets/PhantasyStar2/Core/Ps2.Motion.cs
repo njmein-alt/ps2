@@ -839,6 +839,24 @@ namespace PhantasyStar2
             case OBJ_DOOR: door(g, o, false); return;
             case OBJ_BREAKABLE_DOOR: door(g, o, true); return;
             case OBJ_DEZO_TREASURE_CHEST: case OBJ_MOTA_TREASURE_CHEST: chest(g, o); return;
+            case OBJ_DARUM:                                    /* asm: Obj_Darum, loc_4E2A */
+                if (o.routine == 0)
+                {
+                    o.hitbox = 8;
+                    o.routine = 1;
+                    if (g.flags[FLAGS_EVENT + 0x05] != 0) o.render |= 1;   /* gone once Teim has met him ($C715) */
+                }
+                return;
+            case OBJ_TEIM:                                     /* asm: Obj_Teim, loc_4F36 */
+                if (o.routine == 0)
+                {
+                    o.hitbox = 4;
+                    o.routine = 1;
+                    if (g.map == MAP_DARUM_TUBE ? o.frame == 0               /* there only in the cutscene */
+                                                : g.flags[FLAGS_EVENT + 0x17] != 0)   /* taken from her cell ($C727) */
+                        o.render |= 1;
+                }
+                return;
             default:
                 /* other objects stand still here: only their interaction box */
                 if (o.routine == 0)
