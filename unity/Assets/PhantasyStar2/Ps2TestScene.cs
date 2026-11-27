@@ -410,6 +410,8 @@ namespace PhantasyStar2
                 startingBattle = false;
                 return;
             }
+            // a page stays until its animation has played, as the original waits for its effects
+            if (battle.Message != null && !battleView.Finished) pressed &= ~(Buttons.A | Buttons.B);
             battle.Press(pressed);
             if (!battle.Done) return;
             Log($"battle {battle.Formation}: {battle.Outcome} after {battle.Rounds} rounds");

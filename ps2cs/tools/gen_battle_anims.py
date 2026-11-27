@@ -192,7 +192,7 @@ for name, c, h, hm in weapons:
     out.append(f"            new Fx {{ castSheet = {sheet_of(c)}, hitSheet = {sheet_of(hm)}, hitAnim = 0x{h:02X} }},   // {name}")
 out.append("        };")
 out.append("")
-out.append("        /// <summary>Per technique id: the cast's sheet (played with Technique[id]) and the hit's sheet")
+out.append("        /// <summary>Per technique: TechFx[id - 1] (asm: TechniqueProperties-$A), the cast's sheet (played with Technique[id]) and the hit's sheet")
 out.append("        /// and Weapon[] script (TechniqueProperties).</summary>")
 out.append("        public static readonly Fx[] TechFx = {")
 for name, c, h, hm in techs:

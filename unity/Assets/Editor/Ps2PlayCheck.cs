@@ -54,6 +54,7 @@ namespace PhantasyStar2.EditorTools
 
         static int introPhase;
         static double pressUntil = -1, nextPress, shotAt;
+        static int lastShot = -1, pageShots;
         static Buttons pressButton;
         /// <summary>Holds a button long enough for the game to see it (one editor tick can be missed).</summary>
         static void Press(Buttons b, double t) { pressButton = b; pressUntil = t + 0.3; }
@@ -171,7 +172,18 @@ namespace PhantasyStar2.EditorTools
             else if (phase == 20)                    // keep fighting until it ends
             {
                 if (s.Battle == null) { nextPress = t + 1; phase = 21; }
-                else if (t > nextPress) { Press(Buttons.A, t); nextPress = t + 0.6; }
+                else
+                {
+                    // a shot early in each of the first pages: the actions' animations
+                    if (s.Battle.ShotNumber != lastShot) { lastShot = s.Battle.ShotNumber; shotAt = t; pageShots++; }
+                    if (pageShots <= 8 && shotAt > 0 && t > shotAt + 0.25)
+                    {
+                        Shot(dir, $"12-page-{pageShots}.png");
+                        Note($"page {pageShots}: {s.Battle.Message?.Replace('\n', ' ')} | {s.BattleInfo}");
+                        shotAt = -1;
+                    }
+                    if (t > nextPress) { Press(Buttons.A, t); nextPress = t + 1.2; }
+                }
                 if (t > 120) { Note("battle did not end in time"); phase = 21; }
             }
             else if (phase == 21 && t > nextPress)

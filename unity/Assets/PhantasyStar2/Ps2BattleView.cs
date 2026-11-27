@@ -205,9 +205,9 @@ namespace PhantasyStar2
         {
             BattleAnims.Fx fx;
             byte[] script;
-            if (cmd == 0xF3 && shot.tech >= 0 && shot.tech < BattleAnims.TechFx.Length)
+            if (cmd == 0xF3 && shot.tech >= 1 && shot.tech <= BattleAnims.TechFx.Length)
             {
-                fx = BattleAnims.TechFx[shot.tech];
+                fx = BattleAnims.TechFx[shot.tech - 1];       // asm: TechniqueProperties-$A: id 1 is the first record
                 script = shot.tech < BattleAnims.Technique.Length ? BattleAnims.Technique[shot.tech] : null;
             }
             else

@@ -865,7 +865,7 @@ namespace PhantasyStar2
             new Fx { castSheet = "w-n-shot-fired", hitSheet = "w-n-shot-hit-and-megid", hitAnim = 0x3E },   // Neishot
         };
 
-        /// <summary>Per technique id: the cast's sheet (played with Technique[id]) and the hit's sheet
+        /// <summary>Per technique: TechFx[id - 1] (asm: TechniqueProperties-$A), the cast's sheet (played with Technique[id]) and the hit's sheet
         /// and Weapon[] script (TechniqueProperties).</summary>
         public static readonly Fx[] TechFx = {
             new Fx { castSheet = "t-foi", hitSheet = "t-foi", hitAnim = 0x00 },   // Foi
