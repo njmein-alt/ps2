@@ -64,7 +64,14 @@ ps2_battle_victory`, shops `ps2_shop_*`, saves `ps2_save_to / ps2_load_from`
 - `PS2_BUGFIXES` (Player Settings > Scripting Define Symbols) turns on the
   disassembly's bug fixes. Only the default, cartridge-faithful build was
   compared with the C version.
-- Gaps: message text is script ids only (no text engine yet); shops and houses
+- **Battles**: `Ps2BattleMenu` runs one (FIGHT / ORDERS / RUN) and turns what
+  happens into text pages. A view only passes it button presses and shows
+  `Message` or `Options`.
+- The engine records the party's position only on map changes, so
+  `Ps2Session.MapFrame` records the leader's spot when a frame starts a battle;
+  `BeginMap()` then puts the party back there.
+- Gaps: **techniques can't be chosen in battle** (the engine stores how many a
+  character knows; the lists of which ones are not in the data); shops and houses
   have rule functions but no menus; title, intro and ending aren't translated.
 
 ## Checking after a change

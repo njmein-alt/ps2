@@ -54,4 +54,7 @@ Write-Host "tests: $((Get-Content "$out\tests.txt" -Tail 1))"
 $choice = Get-Content "$out\choices.txt" -Tail 1
 Write-Host $choice
 if ($choice -notmatch ', 0 failures$') { Get-Content "$out\choices.txt"; $bad++ }
+$battle = Get-Content "$out\battlemenu.txt" -Tail 1
+Write-Host $battle
+if ($battle -notmatch ': 0 failures$') { Get-Content "$out\battlemenu.txt"; $bad++ }
 if ($bad) { Write-Host "$bad check(s) failed"; exit 1 } else { Write-Host "all $((Get-ChildItem "$golden\*.txt").Count) files match the C results" }

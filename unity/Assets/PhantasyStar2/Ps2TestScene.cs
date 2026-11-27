@@ -3,7 +3,7 @@
 // Add this component to any GameObject in an empty scene and press Play.
 // It runs the game at 60 frames a second through Ps2Session and draws the
 // map as coloured tiles from the collision data, with every actor as a
-// coloured box. No art, no text engine: messages show as script ids.
+// coloured box where there is no art.
 //
 //   Arrows / WASD   walk            Z / Space   A (talk, close a message)
 //   X               B               C           C
@@ -12,8 +12,9 @@
 //   F (hold)        fast forward x4
 //   R               new game          G           art / collision tiles
 //
-// Battles are fought automatically (default commands). Scenes (shops,
-// houses) just show their number; press A to go back to the map.
+// Battles use the battle menu: Up / Down to choose, Z / Space to confirm,
+// X to go back. Scenes (shops, houses) just show their number; press A to
+// go back to the map.
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -37,6 +38,11 @@ namespace PhantasyStar2
         public int PendingMessages => messages.Count;
         /// <summary>The YES/NO window is showing (the question's last message stays above it).</summary>
         public bool Choosing => game != null && game.WaitingForAnswer && messages.Count <= 1;
+
+        /// <summary>The battle in progress, or null.</summary>
+        public Ps2BattleMenu Battle => battle;
+        Ps2BattleMenu battle;
+        bool startingBattle;                  // its messages belong to the battle menu
 
         const int W = 320, H = 224;           // the Mega Drive screen
         const double FrameTime = 1.0 / 60.0;
@@ -69,6 +75,7 @@ namespace PhantasyStar2
         void NewGame()
         {
             game?.Dispose();
+            EndBattleMenu();
             game = new Ps2Session(seed);
             game.Message += OnMessage;
             game.Sound += id => lastSound = id;
@@ -84,6 +91,7 @@ namespace PhantasyStar2
 
         void OnMessage(int script)
         {
+            if (battle != null || startingBattle) return;
             // names and numbers are read now, while the engine's text context belongs to this message
             foreach (var page in Ps2Text.Pages(game, script)) messages.Enqueue(page);
             Log($"script ${script:X4}");
@@ -188,6 +196,8 @@ namespace PhantasyStar2
                 return;
             }
 
+            if (game.Mode == GameMode.Battle || battle != null) { BattleFrame(pressed); return; }
+
             // A closes the message or overlay that is showing; the game doesn't see it
             if ((pressed & Buttons.A) != 0 && (messages.Count > 0 || overlay != null))
             {
@@ -210,7 +220,7 @@ namespace PhantasyStar2
 
             switch (game.Mode)
             {
-                case GameMode.Battle: AutoBattle(); break;
+                case GameMode.Battle: break;       // starts once the messages before it are read
                 case GameMode.Scene:
                     int portrait, p0, p1;
                     int scene = Ps2.ps2_get_scene(game.Game, out portrait, out p0, out p1);
@@ -239,32 +249,35 @@ namespace PhantasyStar2
         }
 
 
-        void AutoBattle()
+        void BattleFrame(Buttons pressed)
         {
-            int formation = Ps2.ps2_battle_formation(game.Game);
-            bool ambush = Ps2.ps2_battle_start(game.Game, (ushort)formation);
-            int r = ambush ? Ps2.ps2_battle_enemies_round(game.Game) : (int)BattleResult.Continue;
-            int rounds = 0;
-            while (r == (int)BattleResult.Continue && rounds < 200) { r = Ps2.ps2_battle_round(game.Game); rounds++; }
-            messages.Clear();                      // battle text isn't shown here
-            switch ((BattleResult)r)
+            if (battle == null)
             {
-                case BattleResult.Won:
-                    Ps2.ps2_battle_victory(game.Game);
-                    messages.Clear();
-                    Log($"battle {formation}: won in {rounds} rounds");
-                    break;
-                case BattleResult.Lost:
-                    bool over = Ps2.ps2_battle_defeat(game.Game);
-                    Log($"battle {formation}: lost" + (over ? " - game over" : ""));
-                    break;
-                default:
-                    Ps2.ps2_battle_escaped(game.Game);
-                    Log($"battle {formation}: escaped");
-                    break;
+                // what was said before the fight is read first
+                if (messages.Count > 0)
+                {
+                    if ((pressed & Buttons.A) != 0) messages.Dequeue();
+                    return;
+                }
+                int formation = Ps2.ps2_battle_formation(game.Game);
+                Log($"battle {formation}");
+                startingBattle = true;
+                battle = new Ps2BattleMenu(game, formation);
+                startingBattle = false;
+                return;
             }
+            battle.Press(pressed);
+            if (!battle.Done) return;
+            Log($"battle {battle.Formation}: {battle.Outcome} after {battle.Rounds} rounds");
+            EndBattleMenu();
             if (game.Mode == GameMode.Map) game.BeginMap();
             else overlay = $"Game mode {game.Mode} after the battle. Press A for a new game.";
+        }
+
+        void EndBattleMenu()
+        {
+            battle?.Dispose();
+            battle = null;
         }
 
         int MapNumber() { Ps2.ps2_get_position(game.Game, out int map, out _, out _); return map; }
@@ -317,6 +330,14 @@ namespace PhantasyStar2
 
         void Draw()
         {
+            if (battle != null)
+            {
+                var back = new Color32(8, 8, 24, 255);
+                for (int i = 0; i < pixels.Length; i++) pixels[i] = back;
+                screen.SetPixels32(pixels);
+                screen.Apply(false);
+                return;
+            }
             if (MapNumber() != tileMap) LoadTiles();
             if (mapW <= 0 || mapH <= 0) return;
             Ps2.ps2_get_camera(game.Game, out int camX, out int camY, out _, out _);
@@ -374,6 +395,57 @@ namespace PhantasyStar2
             screen.Apply(false);
         }
 
+        /// <summary>A window at (x, y) on the 320x224 screen.</summary>
+        void Window(Rect r, float scale, float x, float y, float w, float h, string text)
+        {
+            if (boxStyle == null)
+                boxStyle = new GUIStyle(GUI.skin.box) { alignment = TextAnchor.UpperLeft, richText = true, wordWrap = true };
+            boxStyle.fontSize = (int)(10 * scale);
+            boxStyle.padding = new RectOffset((int)(8 * scale), (int)(8 * scale), (int)(6 * scale), (int)(6 * scale));
+            boxStyle.normal.textColor = Color.white;
+            var wr = new Rect(r.x + x * scale, r.y + y * scale, w * scale, h * scale);
+            var old = GUI.color;
+            GUI.color = new Color(0.1f, 0.15f, 0.45f, 0.95f);
+            GUI.DrawTexture(wr, Texture2D.whiteTexture);
+            GUI.color = old;
+            GUI.Label(wr, text, boxStyle);
+        }
+
+        void DrawBattle(Rect r, float scale)
+        {
+            // the enemies still standing
+            var foes = new StringBuilder("ENEMIES");
+            for (int slot = 0; slot < 8; slot++)
+                if (battle.EnemyAlive(slot)) foes.Append('\n').Append(battle.EnemyName(slot));
+            Window(r, scale, 8, 8, 150, 126, foes.ToString());
+
+            // the menu, scrolled so the highlighted line is visible
+            if (battle.Message == null && battle.Options.Count > 0)
+            {
+                const int Lines = 7;
+                int first = Mathf.Clamp(battle.Cursor - Lines / 2, 0, Mathf.Max(0, battle.Options.Count - Lines));
+                var menu = new StringBuilder(battle.Title.Length > 0 ? "<color=#aaaaaa>" + battle.Title + "</color>\n" : "");
+                for (int i = first; i < battle.Options.Count && i < first + Lines; i++)
+                    menu.Append(i == battle.Cursor ? "> " : "   ").Append(battle.Options[i]).Append('\n');
+                Window(r, scale, 164, 8, 148, 112, menu.ToString());
+            }
+
+            // below: what is happening, or the party
+            if (battle.Message != null)
+                Window(r, scale, 16, 142, 288, 74, battle.Message + "\n<size=" + (int)(7 * scale) + "><color=#aaaaaa>Z / Space: next</color></size>");
+            else
+            {
+                var party = new StringBuilder();
+                for (int i = 0; i < Ps2.ps2_get_party_count(game.Game); i++)
+                {
+                    var ch = game.GetChar(Ps2.ps2_get_party_member(game.Game, i));
+                    if (i > 0) party.Append('\n');
+                    party.Append($"{ch.Name}   HP {ch.hp}/{ch.maxHp}   TP {ch.tp}/{ch.maxTp}");
+                }
+                Window(r, scale, 16, 142, 288, 74, party.ToString());
+            }
+        }
+
         void OnGUI()
         {
             if (game == null || screen == null) return;
@@ -396,31 +468,18 @@ namespace PhantasyStar2
             foreach (var l in log) sb.Append(l).Append("   ");
             GUI.Label(new Rect(8, r.yMax + 6, Screen.width - 16, 130), sb.ToString(), style);
 
+            if (battle != null) { DrawBattle(r, scale); return; }
+
             string box = overlay ?? (messages.Count > 0 ? messages.Peek() + "\n<size=" + (int)(7 * scale) + "><color=#aaaaaa>" + (messages.Count > 1 ? $"(+{messages.Count - 1} more)  " : "") + (Choosing ? "Up / Down, then Z / Space" : "Z / Space: next") + "</color></size>" : null);
             if (box != null)
             {
                 // a message window like the original's: lower part of the screen, white on dark blue
-                if (boxStyle == null)
-                    boxStyle = new GUIStyle(GUI.skin.box) { alignment = TextAnchor.UpperLeft, richText = true, wordWrap = true };
-                boxStyle.fontSize = (int)(10 * scale);
-                boxStyle.padding = new RectOffset((int)(8 * scale), (int)(8 * scale), (int)(6 * scale), (int)(6 * scale));
-                boxStyle.normal.textColor = Color.white;
-                var wr = new Rect(r.x + 16 * scale, r.y + 150 * scale, r.width - 32 * scale, 66 * scale);
-                var old = GUI.color;
-                GUI.color = new Color(0.1f, 0.15f, 0.45f, 0.92f);
-                GUI.DrawTexture(wr, Texture2D.whiteTexture);
-                GUI.color = old;
-                GUI.Label(wr, box, boxStyle);
+                Window(r, scale, 16, 150, 288, 66, box);
             }
 
             if (Choosing)
             {
-                var cr = new Rect(r.xMax - 76 * scale, r.y + 108 * scale, 60 * scale, 38 * scale);
-                var old = GUI.color;
-                GUI.color = new Color(0.1f, 0.15f, 0.45f, 0.95f);
-                GUI.DrawTexture(cr, Texture2D.whiteTexture);
-                GUI.color = old;
-                GUI.Label(cr, choiceYes ? "> YES\n   NO" : "   YES\n> NO", boxStyle);
+                Window(r, scale, 244, 108, 60, 38, choiceYes ? "> YES\n   NO" : "   YES\n> NO");
             }
         }
     }

@@ -963,6 +963,36 @@ namespace PhantasyStar2
             }
         }
 
+        /* The technique a battle item acts as, or -1 for no effect. self_only: it
+         * always works on its user. Used by Character_DoItem and by battle menus. */
+        public static int ps2_battle_item_tech(byte item, out bool self_only)
+        {
+            self_only = false;
+            if ((ps2_items[item & 0x7F].flags & ITEMF_BATTLE_USE) == 0)
+                return -1;
+            switch ((int)item)
+            {
+            case ITEM_MONOMATE:     return TECH_RES;
+            case ITEM_DIMATE:       return TECH_GIRES;
+            case ITEM_TRIMATE:      return TECH_NARES;
+            case ITEM_ANTIDOTE:     return TECH_ANTI;
+            case ITEM_STAR_MIST:    return TECH_NASAR;
+            case ITEM_MOON_DEW:     return TECH_REVER;
+            case ITEM_SNOW_CROWN:   return TECH_DEBAN;
+            case ITEM_WIND_SCARF:   return TECH_ZAN;
+            case ITEM_COLOR_SCARF:  return TECH_SANER;
+            case ITEM_STORM_GEAR:   return TECH_GIZAN;
+            case ITEM_CRYSTANISH: case ITEM_CRYST_CAPE: case ITEM_CRYST_CHEST:
+                                    return TECH_GRA;
+            case ITEM_GR_SLEEVES:   return TECH_SHINB;
+            case ITEM_FIRE_STAFF:   return TECH_FOI;
+            case ITEM_CRESCEGEAR: case ITEM_AMBER_ROBE: case ITEM_AEGIS: case ITEM_TRUTH_SLVS:
+                self_only = true;
+                return TECH_GIRES;
+            default:                return -1;                       /* pipes: no effect in battle */
+            }
+        }
+
         /* asm: Character_DoItem */
         static int char_do_item(ref CharCtx x)
         {
@@ -970,33 +1000,9 @@ namespace PhantasyStar2
             byte item = (byte)x.cmd.arg;
             g.battle.item = item;
             g.item_index = item;
-            int tech = -1;
-            if ((ps2_items[item & 0x7F].flags & ITEMF_BATTLE_USE) != 0)
-            {
-                switch ((int)item)
-                {
-                case ITEM_MONOMATE:     tech = TECH_RES;   break;
-                case ITEM_DIMATE:       tech = TECH_GIRES; break;
-                case ITEM_TRIMATE:      tech = TECH_NARES; break;
-                case ITEM_ANTIDOTE:     tech = TECH_ANTI;  break;
-                case ITEM_STAR_MIST:    tech = TECH_NASAR; break;
-                case ITEM_MOON_DEW:     tech = TECH_REVER; break;
-                case ITEM_SNOW_CROWN:   tech = TECH_DEBAN; break;
-                case ITEM_WIND_SCARF:   tech = TECH_ZAN;   break;
-                case ITEM_COLOR_SCARF:  tech = TECH_SANER; break;
-                case ITEM_STORM_GEAR:   tech = TECH_GIZAN; break;
-                case ITEM_CRYSTANISH: case ITEM_CRYST_CAPE: case ITEM_CRYST_CHEST:
-                                        tech = TECH_GRA;   break;
-                case ITEM_GR_SLEEVES:   tech = TECH_SHINB; break;
-                case ITEM_FIRE_STAFF:   tech = TECH_FOI;   break;
-                case ITEM_CRESCEGEAR: case ITEM_AMBER_ROBE: case ITEM_AEGIS: case ITEM_TRUTH_SLVS:
-                    x.cmd.target = (ushort)x.ch;                     /* heals the user */
-                    tech = TECH_GIRES;
-                    break;
-                default:                                             /* pipes: no effect in battle */
-                    break;
-                }
-            }
+            int tech = ps2_battle_item_tech(item, out bool self_only);
+            if (self_only)
+                x.cmd.target = (ushort)x.ch;                         /* heals the user */
             if (tech < 0)                                            /* ItemUsed_NoEffect */
             {
                 x.act.kind = PS2_ACT_ITEM_NO_EFFECT;

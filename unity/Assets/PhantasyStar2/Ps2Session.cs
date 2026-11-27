@@ -92,7 +92,7 @@ namespace PhantasyStar2
         {
             Game = Ps2.ps2_create(seed);
             transaction = new Ps2Transaction(Game);
-            mapFrameCall = () => Ps2.ps2_map_frame(Game, mapHeld, mapPressed, mapBusy);
+            mapFrameCall = MapFrameCall;
             Ps2.ps2_set_callbacks(Game, new Ps2Callbacks
             {
                 sound = id => { if (transaction.ShouldDeliver()) Sound?.Invoke(id); },
@@ -108,6 +108,24 @@ namespace PhantasyStar2
                 battle_hit = (f, nd) => { if (transaction.ShouldDeliver()) BattleHit?.Invoke(f, nd); },
                 battle_death = f => { if (transaction.ShouldDeliver()) BattleDeath?.Invoke(f); },
             });
+        }
+
+        // The engine records the party's position only when the map changes. A battle also
+        // leaves the map, and BeginMap() afterwards places the party at the recorded spot, so
+        // record where the leader stands when a frame starts a battle. A frame that moved the
+        // recorded position itself (an event relocating the party) is left alone.
+        int MapFrameCall()
+        {
+            ushort map = Game.map, y = Game.map_y, x = Game.map_x;
+            int flags = Ps2.ps2_map_frame(Game, mapHeld, mapPressed, mapBusy);
+            Ps2MapObj leader = Game.party_objs[0];
+            if (Game.game_mode == Ids.GAMEMODE_BATTLE && leader.id != 0 &&
+                Game.map == map && Game.map_y == y && Game.map_x == x)
+            {
+                Game.map_y = (ushort)(leader.y & 0xFFF0);
+                Game.map_x = (ushort)(leader.x & 0xFFF0);
+            }
+            return flags;
         }
 
         public CharInfo GetChar(int id)

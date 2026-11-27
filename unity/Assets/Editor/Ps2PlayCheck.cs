@@ -52,7 +52,7 @@ namespace PhantasyStar2.EditorTools
             return $"mode {g.Mode}, map {map}, leader ({lead.x},{lead.y}) facing {lead.facing}, overlay: {(s.Overlay ?? "none").Split('\n')[0]}";
         }
 
-        static double pressUntil = -1;
+        static double pressUntil = -1, nextPress;
         static Buttons pressButton;
         /// <summary>Holds a button long enough for the game to see it (one editor tick can be missed).</summary>
         static void Press(Buttons b, double t) { pressButton = b; pressUntil = t + 0.3; }
@@ -91,7 +91,41 @@ namespace PhantasyStar2.EditorTools
             else if (phase == 12 && t > 21) { Shot(dir, "6-no-selected.png"); phase = 13; }
             else if (phase == 13 && t > 23) { Press(Buttons.A, t); phase = 14; }
             else if (phase == 14 && t > 25) { Note($"answered NO: waiting {s.Session.WaitingForAnswer}, {Where(s)}, messages waiting {s.PendingMessages}"); Shot(dir, "7-answered.png"); phase = 15; }
+            // a battle, set up the way a random encounter does it
             else if (phase == 15 && t > 27)
+            {
+                s.Session.Game.battle.formation = 1;
+                s.Session.Game.game_mode = (byte)Ids.GAMEMODE_BATTLE;
+                phase = 16;
+            }
+            else if (phase == 16 && t > 29)
+            {
+                Note($"battle started: {s.Battle != null}, page: {s.Battle?.Message?.Replace('\n', ' ')}");
+                Shot(dir, "8-battle-start.png"); nextPress = t + 1; phase = 17;
+            }
+            else if (phase == 17)                    // read the pages until the menu shows
+            {
+                if (s.Battle != null && s.Battle.Message != null) { if (t > nextPress) { Press(Buttons.A, t); nextPress = t + 0.8; } }
+                else if (t > nextPress) { Shot(dir, "9-battle-menu.png"); nextPress = t + 1; phase = 18; }
+            }
+            else if (phase == 18 && t > nextPress) { Press(Buttons.A, t); nextPress = t + 1.5; phase = 19; }      // FIGHT
+            else if (phase == 19 && t > nextPress)
+            {
+                Note($"after FIGHT: rounds {s.Battle?.Rounds}, page: {s.Battle?.Message?.Replace('\n', ' ')}, pages {s.Battle?.PendingPages}");
+                Shot(dir, "10-battle-round.png"); nextPress = t + 1; phase = 20;
+            }
+            else if (phase == 20)                    // keep fighting until it ends
+            {
+                if (s.Battle == null) { nextPress = t + 1; phase = 21; }
+                else if (t > nextPress) { Press(Buttons.A, t); nextPress = t + 0.6; }
+                if (t > 120) { Note("battle did not end in time"); phase = 21; }
+            }
+            else if (phase == 21 && t > nextPress)
+            {
+                Note("after the battle: " + Where(s));
+                Shot(dir, "11-after-battle.png"); nextPress = t + 2; phase = 22;
+            }
+            else if (phase == 22 && t > nextPress)
             {
                 File.WriteAllText(Path.Combine(dir, "playcheck.txt"), log.ToString());
                 SessionState.EraseString(KeyDir);
