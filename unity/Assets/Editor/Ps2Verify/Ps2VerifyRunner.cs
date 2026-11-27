@@ -48,6 +48,10 @@ namespace PhantasyStar2.EditorTools
             Directory.CreateDirectory(outDir);
             var utf8 = new UTF8Encoding(false);
             File.WriteAllText(Path.Combine(outDir, "tests.txt"), RunTests(), utf8);
+            string choices;
+            try { choices = Ps2ChoiceCheck.RunAll(); }
+            catch (Exception e) { choices = "EXCEPTION " + e + "\n"; }
+            File.WriteAllText(Path.Combine(outDir, "choices.txt"), choices, utf8);
             foreach (string job in jobs.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
             {
                 string j = job.Trim();

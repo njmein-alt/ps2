@@ -127,6 +127,26 @@ namespace PhantasyStar2
         public bool plasma_ring;         // Army Eye's Plasma Ring: taken to Gaira
         public readonly Ps2Stats[] saved_chars = Ps2Game.NewArray<Ps2Stats>(Ids.PS2_CHAR_COUNT);
 
+        /// <summary>Deep copy of every field (g-&gt;battle = o-&gt;battle).</summary>
+        public void CopyFrom(Ps2Battle o)
+        {
+            formation = o.formation;
+            Array.Copy(o.enemy_id, enemy_id, 2); Array.Copy(o.enemy_num, enemy_num, 2);
+            group2_start = o.group2_start; escape_rate = o.escape_rate;
+            Array.Copy(o.enemy_damage, enemy_damage, 2);
+            total_exp = o.total_exp; total_meseta = o.total_meseta;
+            for (int i = 0; i < enemies.Length; i++) enemies[i].CopyFrom(o.enemies[i]);
+            for (int i = 0; i < fighter.Length; i++) fighter[i].CopyFrom(o.fighter[i]);
+            for (int i = 0; i < cmd.Length; i++) cmd[i].CopyFrom(o.cmd[i]);
+            for (int i = 0; i < turn_order.Length; i++) Array.Copy(o.turn_order[i], turn_order[i], turn_order[i].Length);
+            turn_index = o.turn_index; plasma_ring_countup = o.plasma_ring_countup;
+            command_used = o.command_used; script_id = o.script_id;
+            tech_type = o.tech_type; tech_tp = o.tech_tp; technique = o.technique; item = o.item;
+            enemies_first = o.enemies_first; curse_cured = o.curse_cured; enemy_index = o.enemy_index;
+            d0_high = o.d0_high; escaped = o.escaped; plasma_ring = o.plasma_ring;
+            for (int i = 0; i < saved_chars.Length; i++) saved_chars[i].CopyFrom(o.saved_chars[i]);
+        }
+
         /// <summary>memset(&amp;g->battle, 0, sizeof g->battle)</summary>
         public void Clear()
         {
@@ -307,6 +327,93 @@ namespace PhantasyStar2
 
         // bytes of $C600-$C6FF the port doesn't interpret, kept so a loaded save is written back unchanged
         public readonly byte[] raw_c600 = new byte[256];
+
+        /// <summary>Deep copy of the whole state except <see cref="cb"/>. Each array element keeps its
+        /// own object, so references held to characters and map objects stay valid.</summary>
+        public void CopyFrom(Ps2Game o)
+        {
+            for (int i = 0; i < chars.Length; i++) chars[i].CopyFrom(o.chars[i]);
+            party_count_m1 = o.party_count_m1;
+            party_joined = o.party_joined;
+            party_join_next = o.party_join_next;
+            Array.Copy(o.party, party, party.Length);
+            Array.Copy(o.party_backup, party_backup, party_backup.Length);
+            money = o.money;
+            party_count_backup = o.party_count_backup;
+            storage_count = o.storage_count;
+            Array.Copy(o.storage, storage, storage.Length);
+            scratch_c602 = o.scratch_c602;
+            map = o.map;
+            map_y = o.map_y;
+            map_x = o.map_x;
+            jet_scooter = o.jet_scooter;
+            scooter_y = o.scooter_y;
+            scooter_x = o.scooter_x;
+            planet = o.planet;
+            save_map = o.save_map;
+            save_y = o.save_y;
+            save_x = o.save_x;
+            dungeon_map = o.dungeon_map;
+            dungeon_y = o.dungeon_y;
+            dungeon_x = o.dungeon_x;
+            save_planet = o.save_planet;
+            save_town = o.save_town;
+            for (int i = 0; i < names.Length; i++) Array.Copy(o.names[i], names[i], names[i].Length);
+            Array.Copy(o.flags, flags, flags.Length);
+            Array.Copy(o.formations_index, formations_index, formations_index.Length);
+            encounter_step_flag = o.encounter_step_flag;
+            encounter_step_counter = o.encounter_step_counter;
+            encounter_rate_decreased = o.encounter_rate_decreased;
+            rng_seed = o.rng_seed;
+            rng_last = o.rng_last;
+            game_mode = o.game_mode;
+            screen_changed = o.screen_changed;
+            scene = o.scene;
+            portrait = o.portrait;
+            Array.Copy(o.scene_param, scene_param, scene_param.Length);
+            map_type = o.map_type;
+            camera_max_y = o.camera_max_y;
+            camera_max_x = o.camera_max_x;
+            collision_table = o.collision_table;
+            collide_bg = o.collide_bg;
+            for (int i = 0; i < objects.Length; i++) objects[i].CopyFrom(o.objects[i]);
+            for (int i = 0; i < party_objs.Length; i++) party_objs[i].CopyFrom(o.party_objs[i]);
+            for (int i = 0; i < pos_table.Length; i++) Array.Copy(o.pos_table[i], pos_table[i], pos_table[i].Length);
+            pos_index = o.pos_index;
+            camera_y = o.camera_y;
+            camera_x = o.camera_x;
+            camera_step_y = o.camera_step_y;
+            camera_step_x = o.camera_step_x;
+            scroll_mode = o.scroll_mode;
+            cutscene_flag = o.cutscene_flag;
+            cutscene_index = o.cutscene_index;
+            cutscene_frame = o.cutscene_frame;
+            cutscene_joypad = o.cutscene_joypad;
+            joy_held = o.joy_held;
+            joy_pressed = o.joy_pressed;
+            general_timer = o.general_timer;
+            event_map = o.event_map;
+            event_y = o.event_y;
+            event_x = o.event_x;
+            opening_text = o.opening_text;
+            interaction_pending = o.interaction_pending;
+            interaction_type = o.interaction_type;
+            talking = o.talking;
+            d6 = o.d6;
+            Array.Copy(o.shake, shake, shake.Length);
+            Array.Copy(o.layout_bg, layout_bg, layout_bg.Length);
+            Array.Copy(o.layout_fg, layout_fg, layout_fg.Length);
+            cutscene_started = o.cutscene_started;
+            character_index = o.character_index;
+            character_index_2 = o.character_index_2;
+            inventory_offset = o.inventory_offset;
+            item_index = o.item_index;
+            meseta_value = o.meseta_value;
+            current_sound = o.current_sound;
+            battle.CopyFrom(o.battle);
+            for (int i = 0; i < gaira_saved_chars.Length; i++) gaira_saved_chars[i].CopyFrom(o.gaira_saved_chars[i]);
+            Array.Copy(o.raw_c600, raw_c600, raw_c600.Length);
+        }
 
         /// <summary>memset(g, 0, sizeof *g), except that <see cref="cb"/> is left alone.</summary>
         public void Clear()

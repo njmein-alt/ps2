@@ -51,4 +51,7 @@ foreach ($g in Get-ChildItem "$golden\*.txt") {
     if ($diff) { $bad++; Write-Host "DIFF $($g.Name) at $diff" } else { Write-Host "same $($g.Name)" }
 }
 Write-Host "tests: $((Get-Content "$out\tests.txt" -Tail 1))"
-if ($bad) { Write-Host "$bad file(s) differ"; exit 1 } else { Write-Host "all $((Get-ChildItem "$golden\*.txt").Count) files match the C results" }
+$choice = Get-Content "$out\choices.txt" -Tail 1
+Write-Host $choice
+if ($choice -notmatch ', 0 failures$') { Get-Content "$out\choices.txt"; $bad++ }
+if ($bad) { Write-Host "$bad check(s) failed"; exit 1 } else { Write-Host "all $((Get-ChildItem "$golden\*.txt").Count) files match the C results" }

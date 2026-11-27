@@ -52,6 +52,11 @@ namespace PhantasyStar2.EditorTools
             return $"mode {g.Mode}, map {map}, leader ({lead.x},{lead.y}) facing {lead.facing}, overlay: {(s.Overlay ?? "none").Split('\n')[0]}";
         }
 
+        static double pressUntil = -1;
+        static Buttons pressButton;
+        /// <summary>Holds a button long enough for the game to see it (one editor tick can be missed).</summary>
+        static void Press(Buttons b, double t) { pressButton = b; pressUntil = t + 0.3; }
+
         static void Shot(string dir, string name) => ScreenCapture.CaptureScreenshot(Path.Combine(dir, name));
 
         static void Tick()
@@ -67,12 +72,26 @@ namespace PhantasyStar2.EditorTools
             if (phase == 0 && t > 3) { Note("start: " + Where(s)); Shot(dir, "1-paseo-start.png"); phase = 1; }
             else if (phase == 1) { held = Buttons.Up; if (s.Overlay != null || t > 15) { Note("after walking north: " + Where(s)); phase = 2; t0 = EditorApplication.timeSinceStartup; } }
             else if (phase == 2 && t > 1) { Shot(dir, "2-north.png"); phase = 3; }
-            else if (phase == 3 && t > 2) { held = Buttons.A; phase = 4; }
-            else if (phase == 4 && t > 2.5) { held = Buttons.None; phase = 5; }
+            else if (phase == 3 && t > 2) { Press(Buttons.A, t); phase = 4; }
+            else if (phase == 4 && t > 2.5) { phase = 5; }
             else if (phase == 5) { held = t < 5 ? Buttons.Down : t < 9 ? Buttons.Left : Buttons.None; if (t > 10) { Note("after A, down, left: " + Where(s)); Shot(dir, "3-walk.png"); phase = 6; } }
-            else if (phase == 6 && t > 12) { held = Buttons.A; phase = 7; }
+            else if (phase == 6 && t > 12) { Press(Buttons.A, t); phase = 7; }
             else if (phase == 7 && t > 13) { Note("after A: " + Where(s) + $", messages waiting {s.PendingMessages}"); Shot(dir, "4-after-a.png"); phase = 8; }
-            else if (phase == 8 && t > 15)
+            // A closes that message, then a real question: the dungeon piano's event, queued as the engine does it
+            else if (phase == 8 && t > 15) { Press(Buttons.A, t); phase = 9; }
+            else if (phase == 9 && t > 16)
+            {
+                s.Session.Game.interaction_type = 0x0007;
+                s.Session.Game.interaction_pending = true;
+                phase = 10;
+            }
+            else if (phase == 10 && t > 17.5) { Note($"first page: waiting {s.Session.WaitingForAnswer}, choice window {s.Choosing}, pages left {s.PendingMessages}"); Press(Buttons.A, t); phase = 101; }
+            else if (phase == 101 && t > 19) { Note($"asked: waiting {s.Session.WaitingForAnswer}, choice window {s.Choosing}"); Shot(dir, "5-question.png"); phase = 11; }
+            else if (phase == 11 && t > 20) { Press(Buttons.Down, t); phase = 12; }
+            else if (phase == 12 && t > 21) { Shot(dir, "6-no-selected.png"); phase = 13; }
+            else if (phase == 13 && t > 23) { Press(Buttons.A, t); phase = 14; }
+            else if (phase == 14 && t > 25) { Note($"answered NO: waiting {s.Session.WaitingForAnswer}, {Where(s)}, messages waiting {s.PendingMessages}"); Shot(dir, "7-answered.png"); phase = 15; }
+            else if (phase == 15 && t > 27)
             {
                 File.WriteAllText(Path.Combine(dir, "playcheck.txt"), log.ToString());
                 SessionState.EraseString(KeyDir);
@@ -80,6 +99,7 @@ namespace PhantasyStar2.EditorTools
                 EditorApplication.Exit(0);
                 return;
             }
+            if (t < pressUntil) held = pressButton;
             Buttons h = held;
             s.scriptedInput = () => h;
         }

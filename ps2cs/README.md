@@ -28,11 +28,11 @@ line by line, checked to behave identically, and then removed from the repo
 var game = new Ps2Session(seed);
 game.Message += id => dialogue.Enqueue(id);       // script id; GetTextContext() for names/numbers
 game.Sound   += id => audio.Play(id);
-game.AskYesNo = () => lastYesNoAnswer;            // answered synchronously
 game.BeginMap();
 
 // fixed 60 Hz step
 var f = game.MapFrame(held, pressed, uiBusy: dialogue.Count > 0 || menuOpen);
+if (game.WaitingForAnswer) { /* show YES/NO; later: if (game.Answer(yes)) f = (FrameFlags)game.Result; */ }
 if (f.HasFlag(FrameFlags.MapChanged)) game.BeginMap();
 switch (game.Mode) { case GameMode.Battle: /* battle flow */ break;
                      case GameMode.Scene:  /* shop/house UI, then BeginMap */ break; }
@@ -51,8 +51,14 @@ ps2_battle_victory`, shops `ps2_shop_*`, saves `ps2_save_to / ps2_load_from`
 - **Always step at 60 Hz** and never skip or merge frames: movement, NPC timers
   and the random numbers are per frame, so a seed plays out like the cartridge.
 - **`uiBusy` must be true while any window is open.**
-- **Messages and YES/NO questions are synchronous**: all of an interaction's
-  messages arrive inside one `MapFrame` call; queue them.
+- **Messages are synchronous**: all of an interaction's messages arrive inside
+  one `MapFrame` call; queue them.
+- **YES/NO waits for the player** (`Ps2Transaction.cs`). A call that reaches a
+  question is undone and runs again once there is an answer, without repeating
+  its sounds and messages. While `WaitingForAnswer` is set, don't call
+  `MapFrame` or change the state. Outside the map, start any rules call that can
+  ask through `game.Run(...)`. A new field in `Ps2Game` must also go into
+  `CopyFrom` (the choice check fails if it doesn't).
 - Integer widths in the engine are the original 8/16/32-bit ones on purpose
   (wrap-around changes results). Keep the casts when editing.
 - `PS2_BUGFIXES` (Player Settings > Scripting Define Symbols) turns on the

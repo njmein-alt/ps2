@@ -7,7 +7,7 @@
 //
 //   Arrows / WASD   walk            Z / Space   A (talk, close a message)
 //   X               B               C           C
-//   Y               toggle the answer to YES/NO questions
+//   Up / Down       choose YES or NO when asked (A confirms, B = NO)
 //   P               pause           N           one frame while paused
 //   F (hold)        fast forward x4
 //   R               new game          G           art / collision tiles
@@ -27,7 +27,7 @@ namespace PhantasyStar2
     public sealed class Ps2TestScene : MonoBehaviour
     {
         public uint seed = 0x2A6D365A;
-        public bool yesNoAnswer = true;
+        bool choiceYes = true;                // the highlighted answer
         /// <summary>Draw the collision tiles and boxes instead of the art (G toggles).</summary>
         public bool showTiles;
         /// <summary>When set, read instead of the keyboard (used by the editor play check).</summary>
@@ -35,6 +35,8 @@ namespace PhantasyStar2
         public Ps2Session Session => game;
         public string Overlay => overlay;
         public int PendingMessages => messages.Count;
+        /// <summary>The YES/NO window is showing (the question's last message stays above it).</summary>
+        public bool Choosing => game != null && game.WaitingForAnswer && messages.Count <= 1;
 
         const int W = 320, H = 224;           // the Mega Drive screen
         const double FrameTime = 1.0 / 60.0;
@@ -70,7 +72,6 @@ namespace PhantasyStar2
             game = new Ps2Session(seed);
             game.Message += OnMessage;
             game.Sound += id => lastSound = id;
-            game.AskYesNo = () => { Log("YES/NO asked: answered " + (yesNoAnswer ? "YES" : "NO")); return yesNoAnswer; };
             messages.Clear();
             overlay = null;
             tileMap = -1;
@@ -115,7 +116,6 @@ namespace PhantasyStar2
         }
         static bool PausePressed => KDown(Key.P);
         static bool StepPressed => KDown(Key.N);
-        static bool YesNoPressed => KDown(Key.Y);
         static bool ResetPressed => KDown(Key.R);
         static bool TilesPressed => KDown(Key.G);
         static bool FastHeld => K(Key.F);
@@ -136,7 +136,6 @@ namespace PhantasyStar2
         }
         static bool PausePressed => Input.GetKeyDown(KeyCode.P);
         static bool StepPressed => Input.GetKeyDown(KeyCode.N);
-        static bool YesNoPressed => Input.GetKeyDown(KeyCode.Y);
         static bool ResetPressed => Input.GetKeyDown(KeyCode.R);
         static bool TilesPressed => Input.GetKeyDown(KeyCode.G);
         static bool FastHeld => K(KeyCode.F);
@@ -150,7 +149,6 @@ namespace PhantasyStar2
             if (ResetPressed) NewGame();
             if (PausePressed) paused = !paused;
             if (StepPressed) stepOnce = true;
-            if (YesNoPressed) yesNoAnswer = !yesNoAnswer;
             if (TilesPressed) showTiles = !showTiles;
 
             Buttons held = scriptedInput != null ? scriptedInput() : ReadHeld();
@@ -172,6 +170,24 @@ namespace PhantasyStar2
             Buttons pressed = held & ~prevHeld;
             prevHeld = held;
 
+            // a question: read its messages, then choose. The game waits meanwhile.
+            if (game.WaitingForAnswer)
+            {
+                if (!Choosing)
+                {
+                    if ((pressed & Buttons.A) != 0) messages.Dequeue();
+                    return;
+                }
+                if ((pressed & (Buttons.Up | Buttons.Down)) != 0) choiceYes = !choiceYes;
+                if ((pressed & (Buttons.A | Buttons.B)) == 0) return;
+                bool yes = (pressed & Buttons.A) != 0 && choiceYes;
+                messages.Clear();                  // the question has been read
+                Log(yes ? "answered YES" : "answered NO");
+                choiceYes = true;
+                if (game.Answer(yes)) AfterFrame((FrameFlags)game.Result);
+                return;
+            }
+
             // A closes the message or overlay that is showing; the game doesn't see it
             if ((pressed & Buttons.A) != 0 && (messages.Count > 0 || overlay != null))
             {
@@ -183,6 +199,12 @@ namespace PhantasyStar2
 
             bool busy = messages.Count > 0;
             var f = game.MapFrame(held, pressed, busy);
+            if (game.WaitingForAnswer) return;     // the frame finishes when the player answers
+            AfterFrame(f);
+        }
+
+        void AfterFrame(FrameFlags f)
+        {
             frames++;
             if (f != FrameFlags.None && f != FrameFlags.Step) lastFlags = f;
 
@@ -364,7 +386,7 @@ namespace PhantasyStar2
             game.GetActor(0, out var lead);
             var sb = new StringBuilder();
             sb.Append($"map {map}  leader ({lead.x:X},{lead.y:X}) facing {lead.facing} frame {lead.frame}   frame {frames}   last flags {lastFlags}   sound {lastSound:X2}");
-            sb.Append($"   YES/NO answer: <b>{(yesNoAnswer ? "YES" : "NO")}</b> (Y){(paused ? "   <b>PAUSED</b> (P, N to step)" : "")}\n");
+            sb.Append($"{(paused ? "   <b>PAUSED</b> (P, N to step)" : "")}\n");
             for (int i = 0; i < Ps2.ps2_get_party_count(game.Game); i++)
             {
                 var ch = game.GetChar(Ps2.ps2_get_party_member(game.Game, i));
@@ -374,7 +396,7 @@ namespace PhantasyStar2
             foreach (var l in log) sb.Append(l).Append("   ");
             GUI.Label(new Rect(8, r.yMax + 6, Screen.width - 16, 130), sb.ToString(), style);
 
-            string box = overlay ?? (messages.Count > 0 ? messages.Peek() + "\n<size=" + (int)(7 * scale) + "><color=#aaaaaa>" + (messages.Count > 1 ? $"(+{messages.Count - 1} more)  " : "") + "Z / Space: next</color></size>" : null);
+            string box = overlay ?? (messages.Count > 0 ? messages.Peek() + "\n<size=" + (int)(7 * scale) + "><color=#aaaaaa>" + (messages.Count > 1 ? $"(+{messages.Count - 1} more)  " : "") + (Choosing ? "Up / Down, then Z / Space" : "Z / Space: next") + "</color></size>" : null);
             if (box != null)
             {
                 // a message window like the original's: lower part of the screen, white on dark blue
@@ -389,6 +411,16 @@ namespace PhantasyStar2
                 GUI.DrawTexture(wr, Texture2D.whiteTexture);
                 GUI.color = old;
                 GUI.Label(wr, box, boxStyle);
+            }
+
+            if (Choosing)
+            {
+                var cr = new Rect(r.xMax - 76 * scale, r.y + 108 * scale, 60 * scale, 38 * scale);
+                var old = GUI.color;
+                GUI.color = new Color(0.1f, 0.15f, 0.45f, 0.95f);
+                GUI.DrawTexture(cr, Texture2D.whiteTexture);
+                GUI.color = old;
+                GUI.Label(cr, choiceYes ? "> YES\n   NO" : "   YES\n> NO", boxStyle);
             }
         }
     }

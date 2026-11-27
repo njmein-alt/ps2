@@ -59,27 +59,54 @@ namespace PhantasyStar2
 
         public event Action<int> Sound;              // SFX / music id
         public event Action<int> Message;            // script id; see GetTextContext()
-        public Func<bool> AskYesNo = () => false;    // answer the YES/NO window
         public Func<bool> CanLand = () => false;     // getting off the Jet Scooter
         public event Action<BattleAction> BattleActionPlayed;
         public event Action<int, bool> BattleHit;
         public event Action<int> BattleDeath;
 
         readonly Ps2CharInfo charBuf = new Ps2CharInfo();
+        readonly Ps2Transaction transaction;
+        readonly Func<int> mapFrameCall;             // cached: a 60 Hz frame allocates no delegate
+        int mapHeld, mapPressed, mapBusy;
+
+        // ---- YES/NO: see Ps2Transaction.cs ------------------------------------------
+
+        /// <summary>A YES/NO question is waiting for <see cref="Answer"/>. Until then the state is
+        /// as it was before the call that asked; do not change it or start another call.</summary>
+        public bool WaitingForAnswer => transaction.Waiting;
+
+        /// <summary>The return value of the last finished call (a MapFrame's FrameFlags, or a Run result).</summary>
+        public int Result => transaction.Result;
+
+        /// <summary>Runs a rules call that may ask YES/NO, e.g. Run(() => Ps2.ps2_ustvestia_talk(Game) ? 1 : 0).
+        /// True if it finished; false if a question is waiting.</summary>
+        public bool Run(Func<int> call) => transaction.Run(call);
+
+        /// <summary>Answers the waiting question. True if the call finished; false if it asked again.</summary>
+        public bool Answer(bool yes) => transaction.Answer(yes);
+
+        /// <summary>Drops a waiting question without running its call.</summary>
+        public void CancelQuestion() => transaction.Cancel();
 
         public Ps2Session(uint seed)
         {
             Game = Ps2.ps2_create(seed);
+            transaction = new Ps2Transaction(Game);
+            mapFrameCall = () => Ps2.ps2_map_frame(Game, mapHeld, mapPressed, mapBusy);
             Ps2.ps2_set_callbacks(Game, new Ps2Callbacks
             {
-                sound = id => Sound?.Invoke(id),
-                message = s => Message?.Invoke(s),
-                yes_no = () => AskYesNo(),
+                sound = id => { if (transaction.ShouldDeliver()) Sound?.Invoke(id); },
+                message = s => { if (transaction.ShouldDeliver()) Message?.Invoke(s); },
+                yes_no = () => transaction.OnQuestion(),
                 can_land = () => CanLand(),
-                battle_action = a => BattleActionPlayed?.Invoke(new BattleAction
-                    { kind = a.kind, actor = a.actor, anim = a.anim, sound = a.sound, targets = a.targets }),
-                battle_hit = (f, nd) => BattleHit?.Invoke(f, nd),
-                battle_death = f => BattleDeath?.Invoke(f),
+                battle_action = a =>
+                {
+                    if (transaction.ShouldDeliver())
+                        BattleActionPlayed?.Invoke(new BattleAction
+                            { kind = a.kind, actor = a.actor, anim = a.anim, sound = a.sound, targets = a.targets });
+                },
+                battle_hit = (f, nd) => { if (transaction.ShouldDeliver()) BattleHit?.Invoke(f, nd); },
+                battle_death = f => { if (transaction.ShouldDeliver()) BattleDeath?.Invoke(f); },
             });
         }
 
@@ -102,9 +129,14 @@ namespace PhantasyStar2
 
         /// <summary>Enter the map (after a new game, a battle, a scene, or FrameFlags.MapChanged).</summary>
         public void BeginMap() => Ps2.ps2_map_begin(Game);
-        /// <summary>One 60 Hz map frame. uiBusy: a message / menu window is still open.</summary>
-        public FrameFlags MapFrame(Buttons held, Buttons pressed, bool uiBusy) =>
-            (FrameFlags)Ps2.ps2_map_frame(Game, (int)held, (int)pressed, uiBusy ? 1 : 0);
+        /// <summary>One 60 Hz map frame. uiBusy: a message / menu window is still open.
+        /// If the frame asks YES/NO it returns None and <see cref="WaitingForAnswer"/> is set; once
+        /// <see cref="Answer"/> returns true, the frame's flags are in <see cref="Result"/>.</summary>
+        public FrameFlags MapFrame(Buttons held, Buttons pressed, bool uiBusy)
+        {
+            mapHeld = (int)held; mapPressed = (int)pressed; mapBusy = uiBusy ? 1 : 0;
+            return transaction.Run(mapFrameCall) ? (FrameFlags)transaction.Result : FrameFlags.None;
+        }
 
         public bool GetActor(int slot, out ActorInfo a)
         {
