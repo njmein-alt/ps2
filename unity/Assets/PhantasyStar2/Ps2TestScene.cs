@@ -10,7 +10,7 @@
 //   Y               toggle the answer to YES/NO questions
 //   P               pause           N           one frame while paused
 //   F (hold)        fast forward x4
-//   R               new game
+//   R               new game          G           art / collision tiles
 //
 // Battles are fought automatically (default commands). Scenes (shops,
 // houses) just show their number; press A to go back to the map.
@@ -28,6 +28,8 @@ namespace PhantasyStar2
     {
         public uint seed = 0x2A6D365A;
         public bool yesNoAnswer = true;
+        /// <summary>Draw the collision tiles and boxes instead of the art (G toggles).</summary>
+        public bool showTiles;
         /// <summary>When set, read instead of the keyboard (used by the editor play check).</summary>
         public Func<Buttons> scriptedInput;
         public Ps2Session Session => game;
@@ -114,6 +116,7 @@ namespace PhantasyStar2
         static bool StepPressed => KDown(Key.N);
         static bool YesNoPressed => KDown(Key.Y);
         static bool ResetPressed => KDown(Key.R);
+        static bool TilesPressed => KDown(Key.G);
         static bool FastHeld => K(Key.F);
 #else
         static bool K(KeyCode k) => Input.GetKey(k);
@@ -134,6 +137,7 @@ namespace PhantasyStar2
         static bool StepPressed => Input.GetKeyDown(KeyCode.N);
         static bool YesNoPressed => Input.GetKeyDown(KeyCode.Y);
         static bool ResetPressed => Input.GetKeyDown(KeyCode.R);
+        static bool TilesPressed => Input.GetKeyDown(KeyCode.G);
         static bool FastHeld => K(KeyCode.F);
 #endif
 
@@ -146,6 +150,7 @@ namespace PhantasyStar2
             if (PausePressed) paused = !paused;
             if (StepPressed) stepOnce = true;
             if (YesNoPressed) yesNoAnswer = !yesNoAnswer;
+            if (TilesPressed) showTiles = !showTiles;
 
             Buttons held = scriptedInput != null ? scriptedInput() : ReadHeld();
             int n;
@@ -280,8 +285,12 @@ namespace PhantasyStar2
             if (c.a == 0) return;
             for (int y = Math.Max(0, y0); y < Math.Min(H, y0 + h); y++)
                 for (int x = Math.Max(0, x0); x < Math.Min(W, x0 + w); x++)
-                    pixels[(H - 1 - y) * W + x] = c;                         // texture rows go up
+                    screenTop[y * W + x] = c;
         }
+
+        readonly Color32[] screenTop = new Color32[W * H];     // the frame, top row first
+        readonly List<int> drawOrder = new List<int>();
+        readonly ActorInfo[] actors = new ActorInfo[Ps2Session.ActorSlots];
 
         void Draw()
         {
@@ -292,25 +301,43 @@ namespace PhantasyStar2
             Ps2.ps2_get_screen_shake(game.Game, shake);
             camX += shake[3]; camY += shake[1];
 
+            // the map: the town's picture where there is one, else the collision tiles
+            Ps2Image town = showTiles ? null : Ps2Art.Town(MapNumber());
             for (int sy = 0; sy < H; sy++)
             {
                 int wy = ((camY + sy) % mapH + mapH) % mapH;
                 int row = (wy >> 4) * tilesW;
-                int dst = (H - 1 - sy) * W;
+                int dst = sy * W;
                 for (int sx = 0; sx < W; sx++)
                 {
                     int wx = ((camX + sx) % mapW + mapW) % mapW;
+                    if (town != null && wx < town.w && wy < town.h) { screenTop[dst + sx] = town.px[wy * town.w + wx]; continue; }
                     var c = TileColour(tiles[row + (wx >> 4)]);
                     if ((wx & 15) == 0 || (wy & 15) == 0) { c.r = (byte)(c.r * 7 / 8); c.g = (byte)(c.g * 7 / 8); c.b = (byte)(c.b * 7 / 8); }
-                    pixels[dst + sx] = c;
+                    screenTop[dst + sx] = c;
                 }
             }
 
+            // actors, back to front (higher on screen first)
+            drawOrder.Clear();
             for (int slot = 0; slot < Ps2Session.ActorSlots; slot++)
             {
-                if (!game.GetActor(slot, out var a)) continue;
-                if ((a.Flags & ActorFlags.OnScreen) == 0) continue;
+                if (!game.GetActor(slot, out actors[slot])) continue;
+                if ((actors[slot].Flags & ActorFlags.OnScreen) == 0) continue;
+                drawOrder.Add(slot);
+            }
+            drawOrder.Sort((p, q) => actors[p].screenY != actors[q].screenY ? actors[p].screenY.CompareTo(actors[q].screenY) : q.CompareTo(p));
+            foreach (int slot in drawOrder)
+            {
+                var a = actors[slot];
                 int sx = a.screenX - 128, sy = a.screenY - 128;
+                int character = slot < 16 ? Ps2.ps2_get_party_member(game.Game, slot) : 0;
+                if (!showTiles && Ps2Art.Sprite(a.id, character, a.frame, out var sheet, out int cell))
+                {
+                    Ps2Art.Blit(sheet, cell, screenTop, W, H, sx, sy);
+                    continue;
+                }
+                if (a.id == Ids.OBJ_INVISIBLE_BLOCK || a.id == Ids.OBJ_INVISIBLE_BLOCK2) continue;
                 var c = ActorColour(a.id, slot);
                 if ((a.Flags & ActorFlags.Frozen) != 0) c = new Color32(255, 255, 255, 255);
                 Fill(sx - 7, sy - 7, 14, 14, c);
@@ -318,6 +345,8 @@ namespace PhantasyStar2
                 int mx = dir == 2 ? -6 : dir == 3 ? 4 : -1, my = dir == 0 ? -6 : dir == 1 ? 4 : -1;
                 Fill(sx + mx, sy + my, 2, 2, new Color32(20, 20, 20, 255));
             }
+
+            for (int y = 0; y < H; y++) Array.Copy(screenTop, y * W, pixels, (H - 1 - y) * W, W);   // texture rows go up
             screen.SetPixels32(pixels);
             screen.Apply(false);
         }
