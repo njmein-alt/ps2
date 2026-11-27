@@ -103,7 +103,7 @@ namespace PhantasyStar2.EditorTools
         {
             var s = Party(77, 2, 200);
             Ps2Game g = s.Game;
-            var m = new Ps2BattleMenu(s, 1);
+            var m = new Ps2BattleMenu(s, 20);               // sturdy enough to last two rounds
             ReadPages(m);
             Expect(!m.Done, "orders: the battle ended before an order could be given");
 
@@ -111,13 +111,26 @@ namespace PhantasyStar2.EditorTools
             Expect(Pick(m, 1) && Pick(m, CHAR_ROLF) && Pick(m, CMD_DEFEND), "orders: could not order DEFEND");
             Expect(g.battle.cmd[CHAR_ROLF].command == CMD_DEFEND, "orders: DEFEND did not reach the engine");
 
-            // technique: refused politely, the order stays
-            Expect(Pick(m, CHAR_ROLF) && Pick(m, CMD_TECH), "orders: could not open TECHNIQUE");
-            Expect(m.Message != null, "orders: TECHNIQUE showed no message");
+            // technique: too little TP is refused and the order stays; with TP it is given and costs TP
+            int first = ps2_known_techs(g, CHAR_ROLF, true)[0];
+            ushort tp = g.chars[CHAR_ROLF].tp;
+            g.chars[CHAR_ROLF].tp = 0;
+            Expect(Pick(m, CHAR_ROLF) && Pick(m, CMD_TECH) && Pick(m, first), "orders: could not open TECHNIQUE");
+            Expect(m.Message != null, "orders: a technique without TP was not refused");
             ReadPages(m);
-            Expect(g.battle.cmd[CHAR_ROLF].command == CMD_DEFEND, "orders: TECHNIQUE changed the order");
-            m.Press(Buttons.B);
-            m.Press(Buttons.B);
+            Expect(g.battle.cmd[CHAR_ROLF].command == CMD_DEFEND, "orders: a refused technique changed the order");
+            g.chars[CHAR_ROLF].tp = tp;
+            Expect(Pick(m, first), "orders: could not pick the technique");
+            Expect(g.battle.cmd[CHAR_ROLF].command == CMD_TECH && g.battle.cmd[CHAR_ROLF].arg == first,
+                   "orders: the technique did not reach the engine");
+            Pick(m, -1);                                 // Done
+            var cast = new StringBuilder();
+            Pick(m, 0);                                  // FIGHT
+            while (m.Message != null) { cast.Append(m.Message).Append(" | "); m.Press(Buttons.A); }
+            Expect(g.chars[CHAR_ROLF].tp == tp - ps2_techs[first].tp,
+                   $"orders: TP went from {tp} to {g.chars[CHAR_ROLF].tp} casting {ps2_tech_name(first)}");
+            Expect(cast.ToString().Contains("uses " + ps2_tech_name(first)), "orders: the technique was not reported: " + cast);
+            if (m.Done) { problems.Add("orders: the battle ended before the item test"); return; }
 
             // ORDERS > Rolf > ITEM > a Monomate > on Nei
             ps2_add_item(g, CHAR_ROLF, ITEM_MONOMATE);
@@ -191,6 +204,26 @@ namespace PhantasyStar2.EditorTools
             report.Append($"return after an encounter: met after {frames} frames at ({x},{y})\n");
         }
 
+        // ---- the technique lists agree with the level tables ----------------------------
+
+        static void TechLists(StringBuilder report)
+        {
+            for (int ch = 0; ch < 8; ch++)
+            {
+                int battle = ps2_level_table[ch][0].techs >> 4, map = ps2_level_table[ch][0].techs & 0x0F;
+                for (int level = 1; level < PS2_LEVELS; level++)
+                {
+                    battle += ps2_level_table[ch][level].techs >> 4;
+                    map += ps2_level_table[ch][level].techs & 0x0F;
+                }
+                Expect(battle <= ps2_char_battle_techs[ch].Length && map <= ps2_char_map_techs[ch].Length,
+                       $"tech lists: character {ch} learns {battle}/{map} but the lists hold " +
+                       $"{ps2_char_battle_techs[ch].Length}/{ps2_char_map_techs[ch].Length}");
+                report.Append($"tech lists: character {ch} learns {battle} battle of {ps2_char_battle_techs[ch].Length}, " +
+                              $"{map} map of {ps2_char_map_techs[ch].Length}\n");
+            }
+        }
+
         // ---- 3. random presses ---------------------------------------------------------
 
         static uint noise;
@@ -206,7 +239,14 @@ namespace PhantasyStar2.EditorTools
                 try
                 {
                     var s = Party((uint)formation, 1 + formation % 4, (formation * 13) % 500);
-                    for (int ch = 0; ch < 4; ch++)
+                    int shift = formation % 5;               // other characters' technique lists too
+                    for (int i = 0; i <= s.Game.party_count_m1; i++) s.Game.party[i] = (ushort)(i + shift);
+                    for (int ch = 0; ch < 8; ch++)           // everything learned, plenty of TP
+                    {
+                        s.Game.chars[ch].battle_techs = (byte)ps2_char_battle_techs[ch].Length;
+                        s.Game.chars[ch].tp = s.Game.chars[ch].max_tp = 900;
+                    }
+                    for (int ch = 0; ch < 8; ch++)
                         for (int k = 0; k < 4; k++) ps2_add_item(s.Game, (uint)ch, (byte)(1 + Next() % 0x7F));
                     var m = new Ps2BattleMenu(s, formation);
                     for (int i = 0; i < 6000 && !m.Done; i++) m.Press(buttons[Next() % buttons.Length]);
@@ -232,6 +272,7 @@ namespace PhantasyStar2.EditorTools
             var report = new StringBuilder();
             int compared = FightOnly();
             report.Append($"fight only: {compared} formations compared with the rules\n");
+            TechLists(report);
             Orders();
             ReturnAfterEncounter(report);
             RandomPresses(report);

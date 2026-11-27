@@ -70,9 +70,11 @@ ps2_battle_victory`, shops `ps2_shop_*`, saves `ps2_save_to / ps2_load_from`
 - The engine records the party's position only on map changes, so
   `Ps2Session.MapFrame` records the leader's spot when a frame starts a battle;
   `BeginMap()` then puts the party back there.
-- Gaps: **techniques can't be chosen in battle** (the engine stores how many a
-  character knows; the lists of which ones are not in the data); shops and houses
-  have rule functions but no menus; title, intro and ending aren't translated.
+- **Which techniques a character knows**: `ps2_known_techs(game.Game, ch, battle)`.
+  The lists (`Core/TechLists.cs`) come from `ps2.asm` via
+  `ps2cs/tools/gen_tech_lists.py`.
+- Gaps: shops and houses have rule functions but no menus; there is no map menu
+  yet; title, intro and ending aren't translated.
 
 ## Checking after a change
 

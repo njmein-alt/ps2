@@ -9,9 +9,6 @@
 // with those orders, ORDERS changes them, RUN tries to escape. The engine resolves
 // a whole round at once; its events are queued as text pages, so the HP figures
 // already show the end of the round while the pages are read.
-//
-// Not available yet: choosing a technique. The engine stores how many techniques a
-// character knows, but the per-character technique lists are not in the data.
 using System;
 using System.Collections.Generic;
 using static PhantasyStar2.Consts;
@@ -23,7 +20,7 @@ namespace PhantasyStar2
 
     public sealed class Ps2BattleMenu : IDisposable
     {
-        enum State { Top, Who, What, Item, TargetGroup, TargetCharacter, Over }
+        enum State { Top, Who, What, Tech, Item, TargetGroup, TargetCharacter, Over }
 
         readonly Ps2Session session;
         readonly Ps2Game g;
@@ -98,10 +95,13 @@ namespace PhantasyStar2
             {
                 case State.Who: Top(); break;
                 case State.What: Who(); break;
+                case State.Tech:
                 case State.Item: What(); break;
                 case State.TargetGroup:
                 case State.TargetCharacter:
-                    if (command == CMD_ITEM) Items(); else What();
+                    if (command == CMD_ITEM) Items();
+                    else if (command == CMD_TECH) Techs();
+                    else What();
                     break;
             }
         }
@@ -126,14 +126,18 @@ namespace PhantasyStar2
                     if (command == CMD_ITEM) { if (Allowed(0)) Items(); }
                     else if (command == CMD_TECH)
                     {
-                        if (g.chars[who].battle_techs == 0) Refused(0x1207);
-                        else pages.Enqueue("Techniques can't be chosen yet:\nthe lists of who knows which\nare not in the game data.");
+                        if (Ps2.ps2_known_techs(g, (uint)who, true).Count == 0) Refused(0x1207);
+                        else Techs();
                     }
                     else if (Allowed(0))
                     {
                         if (command == CMD_ATTACK && BothGroups()) TargetGroup();
                         else Give(0);
                     }
+                    break;
+                case State.Tech:
+                    argument = (ushort)v;
+                    if (Allowed(argument)) Aim(argument);          // not enough TP is refused
                     break;
                 case State.Item:
                     argument = (ushort)(g.chars[who].items[v] & 0x7F);
@@ -165,6 +169,12 @@ namespace PhantasyStar2
         {
             int tech = Ps2.ps2_battle_item_tech((byte)argument, out bool selfOnly);
             if (tech < 0 || selfOnly) { Give(0); return; }       // nothing to aim
+            Aim(tech);
+        }
+
+        /// <summary>Asks for the target a technique needs, if any, then gives the order.</summary>
+        void Aim(int tech)
+        {
             int flags = Ps2.ps2_techs[tech & 63].flags;
             if ((flags & TECHF_ENEMY_TARGET) != 0)
             {
@@ -225,6 +235,13 @@ namespace PhantasyStar2
             Add("TECHNIQUE", CMD_TECH);
             Add("ITEM", CMD_ITEM);
             Add("DEFEND", CMD_DEFEND);
+        }
+
+        void Techs()
+        {
+            Menu(State.Tech, $"{Name(who)}: technique  (TP {g.chars[who].tp})");
+            foreach (byte t in Ps2.ps2_known_techs(g, (uint)who, true))
+                Add($"{Ps2.ps2_tech_name(t),-6} {Ps2.ps2_techs[t & 63].tp} TP", t);
         }
 
         void Items()
@@ -361,7 +378,11 @@ namespace PhantasyStar2
             {
                 case ActionKind.Attack:
                 case ActionKind.EnemyAttack: text = actor + " attacks."; break;
-                case ActionKind.Technique:
+                case ActionKind.Technique:                       // an item can act as a technique
+                    text = g.battle.command_used == CMD_ITEM
+                        ? $"{actor} uses {Ps2.ps2_item_name(g.battle.item & 0x7F)}."
+                        : $"{actor} uses {Ps2.ps2_tech_name(g.battle.technique)}.";
+                    break;
                 case ActionKind.EnemyTechnique: text = actor + " uses a technique."; break;
                 case ActionKind.Defend: text = actor + " defends."; break;
                 case ActionKind.LoseTurn: text = actor + " can't move."; break;
