@@ -73,8 +73,15 @@ ps2_battle_victory`, shops `ps2_shop_*`, saves `ps2_save_to / ps2_load_from`
 - **Which techniques a character knows**: `ps2_known_techs(game.Game, ch, battle)`.
   The lists (`Core/TechLists.cs`) come from `ps2.asm` via
   `ps2cs/tools/gen_tech_lists.py`.
-- Gaps: shops and houses have rule functions but no menus; there is no map menu
-  yet; title, intro and ending aren't translated.
+- **Buildings and story scenes**: `Ps2SceneMenu` runs one when `game.Mode` is
+  `Scene` (shops, hospital, clone lab, Data Memory, teleport, Rolf's house,
+  Central Tower, library and the rest), with the same `Press` / `Message` /
+  `Options` interface. Pass it an `IPs2SaveSlots` for the Data Memory, and say
+  whether a cutscene led there. The order of questions around each rules call is
+  decided there; naming companions isn't offered, and the song list shows numbers.
+- A new game starts on the map and skips the opening, so the first visit to
+  Rolf's house plays the scene where Nei joins.
+- Gaps: there is no map menu yet; title, intro and ending aren't translated.
 
 ## Checking after a change
 

@@ -57,6 +57,9 @@ namespace PhantasyStar2.EditorTools
         /// <summary>Holds a button long enough for the game to see it (one editor tick can be missed).</summary>
         static void Press(Buttons b, double t) { pressButton = b; pressUntil = t + 0.3; }
 
+        static string SceneText(Ps2TestScene s) => s.SceneMenu == null ? "no scene screen" :
+            $"scene {s.SceneMenu.Scene}, page '{s.SceneMenu.Message?.Replace('\n', ' ')}', choices [{string.Join(", ", s.SceneMenu.Options)}]";
+
         static void Shot(string dir, string name) => ScreenCapture.CaptureScreenshot(Path.Combine(dir, name));
 
         static void Tick()
@@ -70,10 +73,15 @@ namespace PhantasyStar2.EditorTools
 
             Buttons held = Buttons.None;
             if (phase == 0 && t > 3) { Note("start: " + Where(s)); Shot(dir, "1-paseo-start.png"); phase = 1; }
-            else if (phase == 1) { held = Buttons.Up; if (s.Overlay != null || t > 15) { Note("after walking north: " + Where(s)); phase = 2; t0 = EditorApplication.timeSinceStartup; } }
-            else if (phase == 2 && t > 1) { Shot(dir, "2-north.png"); phase = 3; }
-            else if (phase == 3 && t > 2) { Press(Buttons.A, t); phase = 4; }
-            else if (phase == 4 && t > 2.5) { phase = 5; }
+            // north into Rolf's house, then leave it with B
+            else if (phase == 1) { held = Buttons.Up; if (s.SceneMenu != null || t > 15) { Note("after walking north: " + Where(s)); phase = 2; nextPress = t + 1; } }
+            else if (phase == 2 && t > nextPress) { Note("house: " + SceneText(s)); Shot(dir, "2-rolf-house.png"); nextPress = t + 1; phase = 3; }
+            else if (phase == 3 && t > nextPress)
+            {
+                if (s.SceneMenu != null && t < 60) { Press(Buttons.B, t); nextPress = t + 0.6; }
+                else { Note("left the house: " + Where(s)); phase = 4; t0 = EditorApplication.timeSinceStartup; pressUntil = -1; }
+            }
+            else if (phase == 4 && t > 0.5) { phase = 5; }
             else if (phase == 5) { held = t < 5 ? Buttons.Down : t < 9 ? Buttons.Left : Buttons.None; if (t > 10) { Note("after A, down, left: " + Where(s)); Shot(dir, "3-walk.png"); phase = 6; } }
             else if (phase == 6 && t > 12) { Press(Buttons.A, t); phase = 7; }
             else if (phase == 7 && t > 13) { Note("after A: " + Where(s) + $", messages waiting {s.PendingMessages}"); Shot(dir, "4-after-a.png"); phase = 8; }
@@ -126,6 +134,27 @@ namespace PhantasyStar2.EditorTools
                 Shot(dir, "11-after-battle.png"); nextPress = t + 2; phase = 22;
             }
             else if (phase == 22 && t > nextPress)
+            {
+                var g = s.Session.Game;
+                g.scene = (ushort)Ids.SCENE_ITEM_STORE; g.portrait = 12; g.scene_param[0] = 4; g.scene_param[1] = 0;
+                g.game_mode = (byte)Ids.GAMEMODE_SCENE;
+                phase = 23; nextPress = t + 1.5;
+            }
+            else if (phase == 23 && t > nextPress) { Note("shop: " + SceneText(s)); Shot(dir, "12-shop.png"); nextPress = t + 1; phase = 24; }
+            else if (phase == 24 && t > nextPress) { Press(Buttons.A, t); nextPress = t + 1.2; phase = 25; }     // BUY
+            else if (phase == 25 && t > nextPress) { Note("shop stock: " + SceneText(s)); Shot(dir, "13-shop-stock.png"); nextPress = t + 1; phase = 26; }
+            else if (phase == 26 && t > nextPress) { Press(Buttons.A, t); nextPress = t + 1.2; phase = 27; }     // first item
+            else if (phase == 27 && t > nextPress) { Press(Buttons.A, t); nextPress = t + 1.2; phase = 28; }     // for Rolf
+            else if (phase == 28 && t > nextPress)
+            {
+                Note($"bought: money {s.Session.Game.money}, {SceneText(s)}"); Shot(dir, "14-bought.png"); nextPress = t + 1; phase = 29;
+            }
+            else if (phase == 29 && t > nextPress)
+            {
+                if (s.SceneMenu != null && t < 200) { Press(Buttons.B, t); nextPress = t + 0.6; }
+                else { Note("left the shop: " + Where(s)); phase = 30; nextPress = t + 2; }
+            }
+            else if (phase == 30 && t > nextPress)
             {
                 File.WriteAllText(Path.Combine(dir, "playcheck.txt"), log.ToString());
                 SessionState.EraseString(KeyDir);

@@ -57,4 +57,7 @@ if ($choice -notmatch ', 0 failures$') { Get-Content "$out\choices.txt"; $bad++ 
 $battle = Get-Content "$out\battlemenu.txt" -Tail 1
 Write-Host $battle
 if ($battle -notmatch ': 0 failures$') { Get-Content "$out\battlemenu.txt"; $bad++ }
+$scene = Get-Content "$out\scenes.txt" -Tail 1
+Write-Host $scene
+if ($scene -notmatch ': 0 failures$') { Get-Content "$out\scenes.txt"; $bad++ }
 if ($bad) { Write-Host "$bad check(s) failed"; exit 1 } else { Write-Host "all $((Get-ChildItem "$golden\*.txt").Count) files match the C results" }

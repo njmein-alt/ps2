@@ -36,6 +36,7 @@ def parse(path):
     lines = open(path, encoding='latin-1').read().split('\n')
     order = [m.group(1) for m in (re.match(r'\s*dc\.b\s+(\w+)-(\w+)', l) for l in lines) if m]
     bodies, cur, text = {}, None, []
+    last = {}
     for l in lines:
         m = re.match(r'^(\w+):', l)
         if m:
@@ -48,15 +49,22 @@ def parse(path):
             continue
         for tok in re.findall(r'"[^"]*"|\$[0-9A-Fa-f]+|\d+', m.group(1)):
             if tok.startswith('"'):
+                last[cur] = None
                 text.append(tok[1:-1])
             else:
                 v = int(tok[1:], 16) if tok.startswith('$') else int(tok)
+                last[cur] = v
                 if v not in CODES:
                     raise SystemExit(f'{path}: unknown byte {tok}')
                 text.append(CODES[v])
     if cur:
         bodies[cur] = ''.join(text)
-    return [bodies[lab] for lab in order]
+    # An entry that ends on a line or page break (no end code) is read on into the next one.
+    entries = [bodies[lab] for lab in order]
+    for i in range(len(order) - 2, -1, -1):
+        if last.get(order[i]) in (0xC1, 0xC3):
+            entries[i] += entries[i + 1]
+    return entries
 
 
 def main(src, dst):

@@ -56,6 +56,10 @@ namespace PhantasyStar2.EditorTools
             try { battles = Ps2BattleCheck.RunAll(); }
             catch (Exception e) { battles = "EXCEPTION " + e + "\n"; }
             File.WriteAllText(Path.Combine(outDir, "battlemenu.txt"), battles, utf8);
+            string scenes;
+            try { scenes = Ps2SceneCheck.RunAll(); }
+            catch (Exception e) { scenes = "EXCEPTION " + e + "\n"; }
+            File.WriteAllText(Path.Combine(outDir, "scenes.txt"), scenes, utf8);
             foreach (string job in jobs.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
             {
                 string j = job.Trim();

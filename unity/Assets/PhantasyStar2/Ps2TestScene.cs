@@ -11,10 +11,10 @@
 //   P               pause           N           one frame while paused
 //   F (hold)        fast forward x4
 //   R               new game          G           art / collision tiles
+//   L               load the newest Data Memory save
 //
 // Battles use the battle menu: Up / Down to choose, Z / Space to confirm,
-// X to go back. Scenes (shops, houses) just show their number; press A to
-// go back to the map.
+// X to go back. Buildings (shops, hospital, Rolf's house...) work the same way.
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -43,6 +43,11 @@ namespace PhantasyStar2
         public Ps2BattleMenu Battle => battle;
         Ps2BattleMenu battle;
         bool startingBattle;                  // its messages belong to the battle menu
+        /// <summary>The building screen showing, or null.</summary>
+        public Ps2SceneMenu SceneMenu => sceneMenu;
+        Ps2SceneMenu sceneMenu;
+        bool startingScene, sceneFromCutscene;
+        IPs2SaveSlots saves;
 
         const int W = 320, H = 224;           // the Mega Drive screen
         const double FrameTime = 1.0 / 60.0;
@@ -76,6 +81,8 @@ namespace PhantasyStar2
         {
             game?.Dispose();
             EndBattleMenu();
+            EndSceneMenu();
+            saves = saves ?? new FileSaves();
             game = new Ps2Session(seed);
             game.Message += OnMessage;
             game.Sound += id => lastSound = id;
@@ -91,7 +98,7 @@ namespace PhantasyStar2
 
         void OnMessage(int script)
         {
-            if (battle != null || startingBattle) return;
+            if (battle != null || startingBattle || sceneMenu != null || startingScene) return;
             // names and numbers are read now, while the engine's text context belongs to this message
             foreach (var page in Ps2Text.Pages(game, script)) messages.Enqueue(page);
             Log($"script ${script:X4}");
@@ -125,6 +132,7 @@ namespace PhantasyStar2
         static bool PausePressed => KDown(Key.P);
         static bool StepPressed => KDown(Key.N);
         static bool ResetPressed => KDown(Key.R);
+        static bool LoadPressed => KDown(Key.L);
         static bool TilesPressed => KDown(Key.G);
         static bool FastHeld => K(Key.F);
 #else
@@ -145,6 +153,7 @@ namespace PhantasyStar2
         static bool PausePressed => Input.GetKeyDown(KeyCode.P);
         static bool StepPressed => Input.GetKeyDown(KeyCode.N);
         static bool ResetPressed => Input.GetKeyDown(KeyCode.R);
+        static bool LoadPressed => Input.GetKeyDown(KeyCode.L);
         static bool TilesPressed => Input.GetKeyDown(KeyCode.G);
         static bool FastHeld => K(KeyCode.F);
 #endif
@@ -155,6 +164,7 @@ namespace PhantasyStar2
         {
             if (game == null) return;
             if (ResetPressed) NewGame();
+            if (LoadPressed) LoadGame();
             if (PausePressed) paused = !paused;
             if (StepPressed) stepOnce = true;
             if (TilesPressed) showTiles = !showTiles;
@@ -177,6 +187,8 @@ namespace PhantasyStar2
         {
             Buttons pressed = held & ~prevHeld;
             prevHeld = held;
+
+            if (sceneMenu != null || game.Mode == GameMode.Scene) { SceneFrame(pressed); return; }
 
             // a question: read its messages, then choose. The game waits meanwhile.
             if (game.WaitingForAnswer)
@@ -221,11 +233,8 @@ namespace PhantasyStar2
             switch (game.Mode)
             {
                 case GameMode.Battle: break;       // starts once the messages before it are read
-                case GameMode.Scene:
-                    int portrait, p0, p1;
-                    int scene = Ps2.ps2_get_scene(game.Game, out portrait, out p0, out p1);
-                    overlay = $"Scene {scene} (portrait {portrait}, params {p0}, {p1})\nThis test view has no scene UI. Press A to go back to the map.";
-                    Log("scene " + scene);
+                case GameMode.Scene:               // opens once the messages before it are read
+                    sceneFromCutscene = (f & FrameFlags.CutsceneEnd) != 0;
                     break;
                 case GameMode.Map:
                     if ((f & FrameFlags.MapChanged) != 0) { game.BeginMap(); Log("map " + MapNumber()); }
@@ -248,6 +257,69 @@ namespace PhantasyStar2
             else NewGame();
         }
 
+
+        void SceneFrame(Buttons pressed)
+        {
+            if (sceneMenu == null)
+            {
+                if (messages.Count > 0)
+                {
+                    if ((pressed & Buttons.A) != 0) messages.Dequeue();
+                    return;
+                }
+                Log($"scene {Ps2.ps2_get_scene(game.Game, out _, out _, out _)}");
+                startingScene = true;
+                sceneMenu = new Ps2SceneMenu(game, saves, sceneFromCutscene);
+                startingScene = false;
+                sceneFromCutscene = false;
+            }
+            else sceneMenu.Press(pressed);
+            if (!sceneMenu.Done) return;
+            EndSceneMenu();
+            if (game.Mode == GameMode.Map) game.BeginMap();
+            else overlay = $"Game mode {game.Mode} after the scene. Press A for a new game.";
+        }
+
+        void EndSceneMenu()
+        {
+            sceneMenu?.Dispose();
+            sceneMenu = null;
+        }
+
+        void LoadGame()
+        {
+            int slot = ((FileSaves)saves).Newest();
+            if (slot < 0) { Log("no save to load"); return; }
+            var image = saves.Read(slot);
+            NewGame();
+            if (Ps2.ps2_load_from(game.Game, image) == 0) { Log($"save {slot + 1} is damaged"); return; }
+            game.Game.game_mode = (byte)GameMode.Map;
+            tileMap = -1;
+            game.BeginMap();
+            Log($"loaded save {slot + 1}");
+        }
+
+        /// <summary>Data Memory slots as files in the app's data folder.</summary>
+        sealed class FileSaves : IPs2SaveSlots
+        {
+            readonly string folder = Application.persistentDataPath;
+            string PathOf(int slot) => System.IO.Path.Combine(folder, $"ps2_save_{slot + 1}.bin");
+            public byte[] Read(int slot) => System.IO.File.Exists(PathOf(slot)) ? System.IO.File.ReadAllBytes(PathOf(slot)) : null;
+            public void Write(int slot, byte[] image) => System.IO.File.WriteAllBytes(PathOf(slot), image);
+
+            public int Newest()
+            {
+                int best = -1;
+                DateTime when = DateTime.MinValue;
+                for (int s = 0; s < Ps2SceneMenu.SaveSlots; s++)
+                    if (System.IO.File.Exists(PathOf(s)) && System.IO.File.GetLastWriteTimeUtc(PathOf(s)) > when)
+                    {
+                        best = s;
+                        when = System.IO.File.GetLastWriteTimeUtc(PathOf(s));
+                    }
+                return best;
+            }
+        }
 
         void BattleFrame(Buttons pressed)
         {
@@ -330,7 +402,7 @@ namespace PhantasyStar2
 
         void Draw()
         {
-            if (battle != null)
+            if (battle != null || sceneMenu != null)
             {
                 var back = new Color32(8, 8, 24, 255);
                 for (int i = 0; i < pixels.Length; i++) pixels[i] = back;
@@ -411,6 +483,26 @@ namespace PhantasyStar2
             GUI.Label(wr, text, boxStyle);
         }
 
+        void DrawScene(Rect r, float scale)
+        {
+            if (sceneMenu.Options.Count > 0)
+                Window(r, scale, 104, 8, 208, 128, MenuText(sceneMenu.Title, sceneMenu.Options, sceneMenu.Cursor, 8));
+            if (sceneMenu.Message != null)
+                Window(r, scale, 16, 142, 288, 74, sceneMenu.Message + (sceneMenu.Choosing ? "" :
+                    "\n<size=" + (int)(7 * scale) + "><color=#aaaaaa>Z / Space: next</color></size>"));
+        }
+
+        /// <summary>Menu lines, scrolled so the highlighted one is visible.</summary>
+        static string MenuText(string title, IReadOnlyList<string> options, int cursor, int lines)
+        {
+            if (title.Length > 0) lines--;
+            int first = Mathf.Clamp(cursor - lines / 2, 0, Mathf.Max(0, options.Count - lines));
+            var menu = new StringBuilder(title.Length > 0 ? "<color=#aaaaaa>" + title + "</color>\n" : "");
+            for (int i = first; i < options.Count && i < first + lines; i++)
+                menu.Append(i == cursor ? "> " : "   ").Append(options[i]).Append('\n');
+            return menu.ToString();
+        }
+
         void DrawBattle(Rect r, float scale)
         {
             // the enemies still standing
@@ -422,12 +514,7 @@ namespace PhantasyStar2
             // the menu, scrolled so the highlighted line is visible
             if (battle.Message == null && battle.Options.Count > 0)
             {
-                const int Lines = 7;
-                int first = Mathf.Clamp(battle.Cursor - Lines / 2, 0, Mathf.Max(0, battle.Options.Count - Lines));
-                var menu = new StringBuilder(battle.Title.Length > 0 ? "<color=#aaaaaa>" + battle.Title + "</color>\n" : "");
-                for (int i = first; i < battle.Options.Count && i < first + Lines; i++)
-                    menu.Append(i == battle.Cursor ? "> " : "   ").Append(battle.Options[i]).Append('\n');
-                Window(r, scale, 164, 8, 148, 112, menu.ToString());
+                Window(r, scale, 164, 8, 148, 112, MenuText(battle.Title, battle.Options, battle.Cursor, 7));
             }
 
             // below: what is happening, or the party
@@ -469,6 +556,7 @@ namespace PhantasyStar2
             GUI.Label(new Rect(8, r.yMax + 6, Screen.width - 16, 130), sb.ToString(), style);
 
             if (battle != null) { DrawBattle(r, scale); return; }
+            if (sceneMenu != null) { DrawScene(r, scale); return; }
 
             string box = overlay ?? (messages.Count > 0 ? messages.Peek() + "\n<size=" + (int)(7 * scale) + "><color=#aaaaaa>" + (messages.Count > 1 ? $"(+{messages.Count - 1} more)  " : "") + (Choosing ? "Up / Down, then Z / Space" : "Z / Space: next") + "</color></size>" : null);
             if (box != null)

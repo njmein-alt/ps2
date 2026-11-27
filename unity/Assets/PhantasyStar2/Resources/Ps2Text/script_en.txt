@@ -76,7 +76,7 @@
 0405	Is there anyone else you\nwould like returned?
 0406	{char} is returned to\nlife!
 0407	Who would you like to\nhave returned?
-0408	Welcome to the Clone\nLabs! Who would you like\pto have returned to you?\nAhh, the one called Nei?\pI'm sorry, but we really\naren't able to return\ppeople who aren't human.\nIt just doesn't work.
+0408	Welcome to the Clone\nLabs! Who would you like\pto have returned to you?\nAhh, the one called Nei?\pI'm sorry, but we really\naren't able to return\ppeople who aren't human.\nIt just doesn't work.\pJust above Paseo is a\n\pto rest up there? Don't\nbe sad--everyone must\p\nfriend led a full life!
 0409	Just above Paseo is a\n\pto rest up there? Don't\nbe sad--everyone must\p\nfriend led a full life!
 040A	Have you never heard\nthat \IMoney makes the\pworld go round?\I...
 040B	What about that tired\nyoung one over there? It\pmay be possible to bring\nhim back to life.
@@ -151,16 +151,16 @@
 0919	I'm Shir of the wind,\nbecause the wind is all\nthat I have.
 091A	I will call you {char}!
 091B	Excuse me...
-091C	I'm sorry to intrude,\nbut I have heard that\n{char} and Nei are trying\nto solve the mystery of\pthe Biomonsters. I am a\nprofessional Biomonster\nhunter. I have little\ntalent, except that I am
+091C	I'm sorry to intrude,\nbut I have heard that\n{char} and Nei are trying\nto solve the mystery of\pthe Biomonsters. I am a\nprofessional Biomonster\nhunter. I have little\ntalent, except that I am\pgood with a gun.\nI also want to go with\nyou. My name is Rudo,\nwhich is short for\pRudolf Steiner. Maybe\nyou think you know a\nbetter name for me?
 091D	good with a gun.\nI also want to go with\nyou. My name is Rudo,\nwhich is short for\pRudolf Steiner. Maybe\nyou think you know a\nbetter name for me?
 091E	How do you do? I am Dr.\nAmy Sage. I heard that\nyou are seeking to\nsolve the mystery of the\pBiomonsters. I will be\nglad to assist you,\nthough I am not much of\na fighter.\pBut, I can heal wounds.\nGive me a new name, if\nyou wish, as a sign of\ncloseness.
-091F	How do you do, {char}. I\nam Hugh Thompson, a\nBiologist. I came when\nI heard about your\pquest. I value all\nlife, including\nBiomonsters.
+091F	How do you do, {char}. I\nam Hugh Thompson, a\nBiologist. I came when\nI heard about your\pquest. I value all\nlife, including\nBiomonsters.\nI am willing to fight\pto defend weaker life\nforms, though. Perhaps\nmy knowledge will be of\nhelp to you. I will feel\plike we are good friends\nif you give me a\nnickname.
 0920	I am willing to fight\pto defend weaker life\nforms, though. Perhaps\nmy knowledge will be of\nhelp to you. I will feel\plike we are good friends\nif you give me a\nnickname.
-0921	I have long wanted to\nmeet you. I am Anna\nZirski. I am known as\na guardian. Although\pmost hunters are good,\n\ntrack them down.
+0921	I have long wanted to\nmeet you. I am Anna\nZirski. I am known as\na guardian. Although\pmost hunters are good,\n\ntrack them down.\nMy job is to hunt evil\phunters,but I can hunt\nanything! I dislike\nguns, but give me a\nweapon with a blade, and\pI am deadly! I can help\nyou. Yes, give me a new\nname and I can forget\pthe past and concentrate\non the present...
 0922	My job is to hunt evil\phunters,but I can hunt\nanything! I dislike\nguns, but give me a\nweapon with a blade, and\pI am deadly! I can help\nyou. Yes, give me a new\nname and I can forget\pthe past and concentrate\non the present...
-0923	Howja do? I'se glad ta\nsee ya. Yup, I done\nheard you goin' out\n\pkin help ya. I ain't\nmuch fer them slimy\ncritters,but...
+0923	Howja do? I'se glad ta\nsee ya. Yup, I done\nheard you goin' out\n\pkin help ya. I ain't\nmuch fer them slimy\ncritters,but...\nif any machines or\probots git in yer way, I\nkin bust'em up real\ngood! My birthin' name\nbe Josh Kain.\pWatsamatta? Don'cha\nthink tha's a good\nname?
 0924	if any machines or\probots git in yer way, I\nkin bust'em up real\ngood! My birthin' name\nbe Josh Kain.\pWatsamatta? Don'cha\nthink tha's a good\nname?
-0925	Hello, {char}. You are\njust as handsome as they\nsay. I am Shir Gold.\nI am a thief. I care\plittle for peace and\njustice. I steal for\n\nthink your little outing\pwill be packed with\nthrills for me.
+0925	Hello, {char}. You are\njust as handsome as they\nsay. I am Shir Gold.\nI am a thief. I care\plittle for peace and\njustice. I steal for\n\nthink your little outing\pwill be packed with\nthrills for me.\nI think I'd like to go\nwith you. Remember, I'm\pShir of the wind!\nNothing can catch me! Do\nyou want me to come with\nyou? What, you want to\pgive me a new name?
 0926	I think I'd like to go\nwith you. Remember, I'm\pShir of the wind!\nNothing can catch me! Do\nyou want me to come with\nyou? What, you want to\pgive me a new name?
 0927	Hey,Shir is coming\nback!
 0928	Sorry to make you\nworry, but I felt the\nbreezes calling, so I\nwent for a little walk!\pWell, {char}, let's get\ngoing!
@@ -193,7 +193,7 @@
 0B07	That's too bad. Well\nthen, good-bye!
 0B08	Now, let me see,\nwhat can I work on?
 0C01	Welcome to the Teleport\nStation!
-0C02	Where would you like\nto teleport? want to
+0C02	Where would you like\nto teleport? want to\nFor just {value} meseta, we\ncan teleport you to any\ptown which you know of.\nIf you know the name of\pa town, you can use our\nservice!
 0C03	For just {value} meseta, we\ncan teleport you to any\ptown which you know of.\nIf you know the name of\pa town, you can use our\nservice!
 0C04	Well, then, come again\nlater!
 0C05	It will cost {value} meseta.\nWill you pay?
@@ -226,40 +226,40 @@
 1002	I see. Well, see you\nlater.
 1003	Is there anything else\nyou would like to know?
 1004	Mota used to be a\ndesert, but since\nMother Brain was \nbrought in, Mota has \pbecome a green planet.\nDevelopment was made\nbased on meticulous\nplans. Mother Brain\pcreated things like\nthe Biosystems lab,\nClimatrol, etc.
-1005	The Biosystems lab is\nwhere creatures suitable\nto live on Mota are\ncreated through breed
-1006	improvements. All DNA\ndata of Algo are stored\nthere. The reason why\nMota was turned into\pthe largest agricultural\nplanet in Algo is owed\nto the work of this Bio-\nsystems lab.
+1005	The Biosystems lab is\nwhere creatures suitable\nto live on Mota are\ncreated through breed\pimprovements. All DNA\ndata of Algo are stored\nthere. The reason why\nMota was turned into\pthe largest agricultural\nplanet in Algo is owed\nto the work of this Bio-\nsystems lab.\pHowever, two years ago,\none accident which\nhappened in the Bio-\nsystems lab brought\pabout a creature that is\ndangerous to humans.\nBiosystems lab was shut\ndown immediately, but\pno report on the cause\nor remedy has been made\nyet.
+1006	improvements. All DNA\ndata of Algo are stored\nthere. The reason why\nMota was turned into\pthe largest agricultural\nplanet in Algo is owed\nto the work of this Bio-\nsystems lab.\pHowever, two years ago,\none accident which\nhappened in the Bio-\nsystems lab brought\pabout a creature that is\ndangerous to humans.\nBiosystems lab was shut\ndown immediately, but\pno report on the cause\nor remedy has been made\nyet.
 1007	However, two years ago,\none accident which\nhappened in the Bio-\nsystems lab brought\pabout a creature that is\ndangerous to humans.\nBiosystems lab was shut\ndown immediately, but\pno report on the cause\nor remedy has been made\nyet.
-1008	Climatrol is a system\nto adjust the weather\nof Mota. It controls\nthe temperature and\pmaintains the proper\namount of rainfall
+1008	Climatrol is a system\nto adjust the weather\nof Mota. It controls\nthe temperature and\pmaintains the proper\namount of rainfall\nand so on. Mota was\noriginally a very dry\pplanet with no natural\nrainfall. So the\nexistence of Climatrol\nis essential now.
 1009	and so on. Mota was\noriginally a very dry\pplanet with no natural\nrainfall. So the\nexistence of Climatrol\nis essential now.
-100A	There are rivers run-\nning in all four direc-\ntions: east, west,\nsouth and north from a\plake. There are dams\nbuilt between each river\nand the lake. They\ncontrol the amount of
-100B	water flowing into the\nrivers. The names of the\ndams are Green dam,\nYellow dam, Red dam, and\pBlue dam. In order to\nenter each dam, a card\nwhose color matches\nthe color of the dam is\prequired.
+100A	There are rivers run-\nning in all four direc-\ntions: east, west,\nsouth and north from a\plake. There are dams\nbuilt between each river\nand the lake. They\ncontrol the amount of\pwater flowing into the\nrivers. The names of the\ndams are Green dam,\nYellow dam, Red dam, and\pBlue dam. In order to\nenter each dam, a card\nwhose color matches\nthe color of the dam is\prequired.\nThese cards are supposed\nto be in a control\ntower, but its location\pis a secret. Also, the\nsmallest dam is the\nRed dam, and the\nstructures get more\pcomplicated in the order\nof Yellow, Blue and\nGreen.
+100B	water flowing into the\nrivers. The names of the\ndams are Green dam,\nYellow dam, Red dam, and\pBlue dam. In order to\nenter each dam, a card\nwhose color matches\nthe color of the dam is\prequired.\nThese cards are supposed\nto be in a control\ntower, but its location\pis a secret. Also, the\nsmallest dam is the\nRed dam, and the\nstructures get more\pcomplicated in the order\nof Yellow, Blue and\nGreen.
 100C	These cards are supposed\nto be in a control\ntower, but its location\pis a secret. Also, the\nsmallest dam is the\nRed dam, and the\nstructures get more\pcomplicated in the order\nof Yellow, Blue and\nGreen.
-100D	Mother Brain is a huge\ncomputer with enough\npower to control every-\nthing in the world of\pAlgo. Our life is
-100E	monitored and is\nsupported by Mother\nBrain. Mother Brain was\pbrought into Palm in the\nyear AW845, then the\nnetwork spread to Mota\nand Dezo.
+100D	Mother Brain is a huge\ncomputer with enough\npower to control every-\nthing in the world of\pAlgo. Our life is\nmonitored and is\nsupported by Mother\nBrain. Mother Brain was\pbrought into Palm in the\nyear AW845, then the\nnetwork spread to Mota\nand Dezo.\pIt is Mother Brain which\ncontrols the systems\nsuch as the Biosystems\nlab, Climatrol, dams and\pso on. Thus Mother Brain\nis essential to our\nlife, but nobody knows\nwho made Mother Brain\por where it is.
+100E	monitored and is\nsupported by Mother\nBrain. Mother Brain was\pbrought into Palm in the\nyear AW845, then the\nnetwork spread to Mota\nand Dezo.\pIt is Mother Brain which\ncontrols the systems\nsuch as the Biosystems\nlab, Climatrol, dams and\pso on. Thus Mother Brain\nis essential to our\nlife, but nobody knows\nwho made Mother Brain\por where it is.
 100F	It is Mother Brain which\ncontrols the systems\nsuch as the Biosystems\nlab, Climatrol, dams and\pso on. Thus Mother Brain\nis essential to our\nlife, but nobody knows\nwho made Mother Brain\por where it is.
-1010	Analysis on recorder has\nbeen completed. The\ncause of the accident\nin the Biosystems lab\pwas an overload of\nenergy poured into the\nsystem all at once. As a\nresult, the creature
+1010	Analysis on recorder has\nbeen completed. The\ncause of the accident\nin the Biosystems lab\pwas an overload of\nenergy poured into the\nsystem all at once. As a\nresult, the creature\pmade a rapid evolution.\nThis creature does not\nfit into the cycle of\nnature, thus should not\pexist. And because this\nkind of creature was\ncreated, the natural\ncycles went out of\porder.
 1011	made a rapid evolution.\nThis creature does not\nfit into the cycle of\nnature, thus should not\pexist. And because this\nkind of creature was\ncreated, the natural\ncycles went out of\porder.
 1012	Please look at this\ngraph. It shows the\namount of energy\nconsumed in the last\pcouple of years. Let's\noverlap the graphs of\ntemperature and\nrainfall on it.
-1013	As you see, the energy\nwhich was to be used by\nClimatrol to control\ntemperature and rainfall\pseems to have flowed\ninto the Biosystems lab.\nBiohazard could be\nsomething that was
+1013	As you see, the energy\nwhich was to be used by\nClimatrol to control\ntemperature and rainfall\pseems to have flowed\ninto the Biosystems lab.\nBiohazard could be\nsomething that was\pschemed up by someone.\nPlease find out why the\nenergy leaked from\pClimatrol. Also, if you\nare going south, take\nthis with you. The\nbridge over the west\priver can be passed with\nthis. Good luck!
 1014	schemed up by someone.\nPlease find out why the\nenergy leaked from\pClimatrol. Also, if you\nare going south, take\nthis with you. The\nbridge over the west\priver can be passed with\nthis. Good luck!
 1015	If you want to find out\nabout something here,\pplease choose a file.
 1016	I understand that\n{char} and the others\nare going to the\nBiosystems lab to\pget the recorder.
 1017	Have you figured out the\ncause of the accident in\nwhich the energy leaked\ninto Biosystems lab\pfrom Climatrol?\nI am very worried about\nwhat is going on with\nClimatrol.
 1018	Is it true that Mota\nis going to be flooded?\nI hope those four dams\nwill somehow open.
 1019	Thanks to you all,\nMota was saved from\nbeing flooded.\nHow come you are wanted\pas criminals for making\nMother Brain go wrong?\nWhat! Someone who has a\nkey to Mother Brain is\pin Dezo?\pThat's right....now\nthat Palm is gone, those\pof us who are in Mota\nhave to sustain Algo.\n{char}, please do your\nbest!
-1101	Good morning, {char}.\nHow are you? Almost two\nyears have passed since\nyou started working for\pme, the Commander of\nMota. What I am going\nto ask you to do will\nbe the toughest job you
-1102	have ever done, but it\nis vital to the future\nof Mota. As you know,\nAlgo has been brought\pup by Mother Brain.
-1103	My work as a Commander\phas been to smoothly\npromote the plans of\nMother Brain. I had\nbelieved that Mother\pBrain never makes\nmistakes. But those\nmonsters all over Mota\nare just too much!
+1101	Good morning, {char}.\nHow are you? Almost two\nyears have passed since\nyou started working for\pme, the Commander of\nMota. What I am going\nto ask you to do will\nbe the toughest job you\phave ever done, but it\nis vital to the future\nof Mota. As you know,\nAlgo has been brought\pup by Mother Brain.\nMy work as a Commander\phas been to smoothly\npromote the plans of\nMother Brain. I had\nbelieved that Mother\pBrain never makes\nmistakes. But those\nmonsters all over Mota\nare just too much!\pWe must find out by our-\nselves why those\nmonsters were born, and\nhow to bring them under\pcontrol.
+1102	have ever done, but it\nis vital to the future\nof Mota. As you know,\nAlgo has been brought\pup by Mother Brain.\nMy work as a Commander\phas been to smoothly\npromote the plans of\nMother Brain. I had\nbelieved that Mother\pBrain never makes\nmistakes. But those\nmonsters all over Mota\nare just too much!\pWe must find out by our-\nselves why those\nmonsters were born, and\nhow to bring them under\pcontrol.
+1103	My work as a Commander\phas been to smoothly\npromote the plans of\nMother Brain. I had\nbelieved that Mother\pBrain never makes\nmistakes. But those\nmonsters all over Mota\nare just too much!\pWe must find out by our-\nselves why those\nmonsters were born, and\nhow to bring them under\pcontrol.
 1104	We must find out by our-\nselves why those\nmonsters were born, and\nhow to bring them under\pcontrol.
-1105	{char}, your mission is\nto go to the Biosystems\nlab and get the\precorder. If we look\ninto the data, we can\nfigure out how the\nBiosystems lab ended up
+1105	{char}, your mission is\nto go to the Biosystems\nlab and get the\precorder. If we look\ninto the data, we can\nfigure out how the\nBiosystems lab ended up\pmaking those monsters. \n{char}, I hope from the\nbottom of my heart that\nyou come back safely\pwith the recorder. We'll\nsee each other again!
 1106	making those monsters. \n{char}, I hope from the\nbottom of my heart that\nyou come back safely\pwith the recorder. We'll\nsee each other again!
-1107	Splendid work, {char}!\nI will immediately\ncompare the recorder\nwith the library data.\pI have always believed\nthat Mother Brain is\nabsolutely right all the
-1108	time, and that our life\pis protected by Mother\nBrain. But under the\nreign of Mother Brain,\nwe have turned into\pweak and lethargic
+1107	Splendid work, {char}!\nI will immediately\ncompare the recorder\nwith the library data.\pI have always believed\nthat Mother Brain is\nabsolutely right all the\ntime, and that our life\pis protected by Mother\nBrain. But under the\nreign of Mother Brain,\nwe have turned into\pweak and lethargic\nbeings. Under the\ncircumstances, we cannot\nhelp realizing that\pfact. The data must be\nready. You'd better get\ngoing to the library!
+1108	time, and that our life\pis protected by Mother\nBrain. But under the\nreign of Mother Brain,\nwe have turned into\pweak and lethargic\nbeings. Under the\ncircumstances, we cannot\nhelp realizing that\pfact. The data must be\nready. You'd better get\ngoing to the library!
 1109	beings. Under the\ncircumstances, we cannot\nhelp realizing that\pfact. The data must be\nready. You'd better get\ngoing to the library!
-110A	{char}, once again there's\na serious problem.\nJust when we were\nfeeling relieved that\pthose monsters had been\ntaken care of, this\nhappened! We could avoid\nthe worst case if the
+110A	{char}, once again there's\na serious problem.\nJust when we were\nfeeling relieved that\pthose monsters had been\ntaken care of, this\nhappened! We could avoid\nthe worst case if the\pdams could be opened...\nbut there's no control.\nSomeone must go there\pand open them.
 110B	dams could be opened...\nbut there's no control.\nSomeone must go there\pand open them.
 110C	Please let me do it!
-110D	Well...,but...,I'm sorry\nto say this, but the\ngovernment of Palm has\nannounced your names as\pthe ones who made Mother\nBrain go crazy. Right
+110D	Well...,but...,I'm sorry\nto say this, but the\ngovernment of Palm has\nannounced your names as\pthe ones who made Mother\nBrain go crazy. Right\nnow, the security system\nis desperately trying to\pcatch you guys. It is\ntoo dangerous to do\nanything that stands\nout.
 110E	now, the security system\nis desperately trying to\pcatch you guys. It is\ntoo dangerous to do\nanything that stands\nout.
 110F	But, even if we stay\ninside and hold our\nbreath, they will find\nus sooner or later.\pI'd rather go and open\nthose dams. I want to\nfind out who is trying\nto destroy Mota.
 1110	I see. I won't say\nany more. Take care of\nyourselves.
@@ -475,10 +475,10 @@
 168D	This man told us that\nhe would awaken when\pyou arrive.
 168E	This man wakes up once\nevery ten years.
 168F	Before the dark power\nreigns over Algo, we\pmust get the legendary\narms together.
-1690	Good job! You are\ntruly a descendant of\pAlis. I acknowledge that\nyou are qualified to\psucceed the power of\nlight and the memory of\pdarkness.\nOne thousand years ago,\pafter the battles of\nAlis, Algo obtained
-1691	peace for a short while.\nPeople were satisfied\pwith what was given to\nthem by those they\ploved, and did not ask\nfor more. And it was\ptheir pleasure to give\nto their loved ones more\pthan they wanted.
-1692	However, when Mother\pBrain arrived, Algo\nchanged. We got confused\pbecause Mother Brain\ncreated so many things,\pwe didn't really know\nwhat we needed.\pPeople started to fight
-1693	for what Mother Brain\pcreated. They no longer\nthought that kindly\pabout Alis. People even\nthought that they could\pnot live without\nMother Brain.\pI think that a devil's\ntrap is behind Mother
+1690	Good job! You are\ntruly a descendant of\pAlis. I acknowledge that\nyou are qualified to\psucceed the power of\nlight and the memory of\pdarkness.\nOne thousand years ago,\pafter the battles of\nAlis, Algo obtained\ppeace for a short while.\nPeople were satisfied\pwith what was given to\nthem by those they\ploved, and did not ask\nfor more. And it was\ptheir pleasure to give\nto their loved ones more\pthan they wanted.\nHowever, when Mother\pBrain arrived, Algo\nchanged. We got confused\pbecause Mother Brain\ncreated so many things,\pwe didn't really know\nwhat we needed.\pPeople started to fight\nfor what Mother Brain\pcreated. They no longer\nthought that kindly\pabout Alis. People even\nthought that they could\pnot live without\nMother Brain.\pI think that a devil's\ntrap is behind Mother\pBrain. This caused the\npeople's mind to weaken.\pThe trap also leads Algo\nto destruction.\pI don't know who made\nthe trap, or why. There\pis a Neisword in the\nbox. When you pick it\pup, it will rescue you\nfrom the evil side.
+1691	peace for a short while.\nPeople were satisfied\pwith what was given to\nthem by those they\ploved, and did not ask\nfor more. And it was\ptheir pleasure to give\nto their loved ones more\pthan they wanted.\nHowever, when Mother\pBrain arrived, Algo\nchanged. We got confused\pbecause Mother Brain\ncreated so many things,\pwe didn't really know\nwhat we needed.\pPeople started to fight\nfor what Mother Brain\pcreated. They no longer\nthought that kindly\pabout Alis. People even\nthought that they could\pnot live without\nMother Brain.\pI think that a devil's\ntrap is behind Mother\pBrain. This caused the\npeople's mind to weaken.\pThe trap also leads Algo\nto destruction.\pI don't know who made\nthe trap, or why. There\pis a Neisword in the\nbox. When you pick it\pup, it will rescue you\nfrom the evil side.
+1692	However, when Mother\pBrain arrived, Algo\nchanged. We got confused\pbecause Mother Brain\ncreated so many things,\pwe didn't really know\nwhat we needed.\pPeople started to fight\nfor what Mother Brain\pcreated. They no longer\nthought that kindly\pabout Alis. People even\nthought that they could\pnot live without\nMother Brain.\pI think that a devil's\ntrap is behind Mother\pBrain. This caused the\npeople's mind to weaken.\pThe trap also leads Algo\nto destruction.\pI don't know who made\nthe trap, or why. There\pis a Neisword in the\nbox. When you pick it\pup, it will rescue you\nfrom the evil side.
+1693	for what Mother Brain\pcreated. They no longer\nthought that kindly\pabout Alis. People even\nthought that they could\pnot live without\nMother Brain.\pI think that a devil's\ntrap is behind Mother\pBrain. This caused the\npeople's mind to weaken.\pThe trap also leads Algo\nto destruction.\pI don't know who made\nthe trap, or why. There\pis a Neisword in the\nbox. When you pick it\pup, it will rescue you\nfrom the evil side.
 1694	Brain. This caused the\npeople's mind to weaken.\pThe trap also leads Algo\nto destruction.\pI don't know who made\nthe trap, or why. There\pis a Neisword in the\nbox. When you pick it\pup, it will rescue you\nfrom the evil side.
 1695	I will leave the future\nof Algo up to you. I\ppray for your safety.\nUse the Neisword if you\prun out of power. It\nwill bring you back here\pright away! Now go to\nthose who watch us\pfrom outside of Algo.
 1696	Good grief! We now have\nto worry about the lake\pgetting flooded.
@@ -535,11 +535,11 @@
 1805	Uhhhh!\pFather! ...killing...\pTeim!! Oh, what have I\ndone? You won't die\nalone!
 1806	This is just one of the\nmany tragedies which\nhave come to pass as the\nworld falls into\pturmoil. Someone must\nsave us!
 1807	I'm Teim,daughter of\nDarum. My father\npromised me he would\ncome and help me,so I'm\pwaiting here to meet\nhim.
-1808	{char} hands over {item}\nTeim's hands are\nshaking. \IMy father has\nbecome a killer for my\psake? I must stop him!\nTake me to him!\I But\nthere are many who hate
+1808	{char} hands over {item}\nTeim's hands are\nshaking. \IMy father has\nbecome a killer for my\psake? I must stop him!\nTake me to him!\I But\nthere are many who hate\n\pwould be an easy target.\n{char} puts a veil over\nTeim to hide her\nidentity, and takes her\pto see her father.
 1809	would be an easy target.\n{char} puts a veil over\nTeim to hide her\nidentity, and takes her\pto see her father.
-180A	What's this? She looks\njust like Nei!\n\II am Neifirst, I was\nborn 2 years ago. I am\pthe product of a Bio-\nsystems experiment\ncombining humans with\nanimals. The people felt\pthe experiment was a\nfailure and thus tried\nto kill me.
+180A	What's this? She looks\njust like Nei!\n\II am Neifirst, I was\nborn 2 years ago. I am\pthe product of a Bio-\nsystems experiment\ncombining humans with\nanimals. The people felt\pthe experiment was a\nfailure and thus tried\nto kill me.\p\IBut I escaped,and stole\nDNA data from the\nBiosystem. I have\ncreated monsters to\pwreak revenge on the\npeople who so carelessly\nand selfishly played\nwith life. But there is\p\nNei who is trying to\nstop me.\I
 180B	\IBut I escaped,and stole\nDNA data from the\nBiosystem. I have\ncreated monsters to\pwreak revenge on the\npeople who so carelessly\nand selfishly played\nwith life. But there is\p\nNei who is trying to\nstop me.\I
-180C	It can't be...,you don't\nmean...?
+180C	It can't be...,you don't\nmean...?\p\IYes, that is the one\nthat you call Nei. The\pone you think is a\nfriend is a monster who\ndespises all people!\I
 180D	\IYes, that is the one\nthat you call Nei. The\pone you think is a\nfriend is a monster who\ndespises all people!\I
 180E	It matters not, because\nNei is dead.
 180F	\INo, I don't hate\nhumans!\I said Nei. \II\nseparated from Neifirst\nbecause it was so\pterrible in her! Of\ncourse it is terrible to\nbe born a monster! But\nI couldn't stand by\pwhile you tried to get\nrevenge by creating\nmonsters!\I
@@ -547,7 +547,7 @@
 1811	{char} hears a large\nexplosion and feels a\ptremendous force moving\nthe satellite.\p{char} better check the\ncontrol panel and fix\nthe Gaila's orbit!
 1812	{char} hears a large\nexplosion and feels a\ptremendous force moving\nthe satellite.\p{char} better check the\ncontrol panel and fix\nthe Gaila's orbit!
 1813	So this is the Mother\nBrain controlling Algo.\n{char} and the party are\novercome by the presence\pof the Mother Brain.\nBut the future of Algo\ndepends on them!\nWill they have to fight\pto pry Algo from the\ngrasp of Mother Brain?
-1814	The Mother Brain begins\nto grin.\p\IYou are such fools. If\nyou damage me, the world\nwill be thrown into a\npanic. Without me, the\ppeople of Algo are\nhelpless. They have
+1814	The Mother Brain begins\nto grin.\p\IYou are such fools. If\nyou damage me, the world\nwill be thrown into a\npanic. Without me, the\ppeople of Algo are\nhelpless. They have\nbecome too soft and used\nto comfort.\pIf I were to\nmalfunction, the people\pwould die cursing their\nfate. If that is your\naim, disable me! If not,\nreturn now!\I
 1815	become too soft and used\nto comfort.\pIf I were to\nmalfunction, the people\pwould die cursing their\nfate. If that is your\naim, disable me! If not,\nreturn now!\I
 1816	The Mother Brain laughed\nloudly and said,\I Just\nas I thought, you cannot\nharm me. I am like a\pmother protecting her\nchild. And now I will\ntake my child, Algo, by\pthe hand and lead it\ndown the path of\ndestruction.
 1817	destruction.\nOn your way, then,\pbecause there is nothing\nyou can do.\I
@@ -579,32 +579,32 @@
 1831	\I{char} wait!\I Lutz's\nvoice filled everybody's\nheart. \IThere is still\nsomebody in the ship!\pYou can't return again!\I\n\IWhat?\I
 1832	Who are these people?
 1833	\IWe are not people of\nAlgo. We are from a\nplace called Earth.\nOur planet was green and\plovely, and we had a\nhighly advanced\ncivilization.\pWe are the last of our\nrace.\I\p\IThe last...?\I\p\IYes. Our planet has\nbeen destroyed. Do you\nwant to know why?\I
-1834	\IWe were a weaker people\nthen. Even though we\nknew about the evil\ninside of us, we didn't\psuppress it. We took\njoy in controlling\n\nrealize we were\pdestroying ourselves\I\nuntil it was too late.
-1835	\IThe death rattle of our\nplanet alerted us to our\nfailure. With the time\nremaining to us, we\pbuilt a spaceship to\nwander among the stars.\nThen we found Algo.\nWe found the people\phere living in simple\nhappiness.\I
+1834	\IWe were a weaker people\nthen. Even though we\nknew about the evil\ninside of us, we didn't\psuppress it. We took\njoy in controlling\n\nrealize we were\pdestroying ourselves\I\nuntil it was too late.\p\IThe death rattle of our\nplanet alerted us to our\nfailure. With the time\nremaining to us, we\pbuilt a spaceship to\nwander among the stars.\nThen we found Algo.\nWe found the people\phere living in simple\nhappiness.\I\p\IWe decided we wanted\nthis planet. And do you\nthink you can stop us,\nwe who destroyed Palm?\pYou will die!\I
+1835	\IThe death rattle of our\nplanet alerted us to our\nfailure. With the time\nremaining to us, we\pbuilt a spaceship to\nwander among the stars.\nThen we found Algo.\nWe found the people\phere living in simple\nhappiness.\I\p\IWe decided we wanted\nthis planet. And do you\nthink you can stop us,\nwe who destroyed Palm?\pYou will die!\I
 1836	\IWe decided we wanted\nthis planet. And do you\nthink you can stop us,\nwe who destroyed Palm?\pYou will die!\I
 1837	\ISince you are going to\ndie anyway, you might\nas well know.
 1838	If you want to know, we\nwill tell you.\I
 1839	This is the satellite\nGaila. There is no\n\nspace. You are guilty\pof damaging the Mother\nBrain. You will be kept\nhere until your death\nsentence is carried out.
 183A	I tried to open the dams\nbecause I felt\nresponsible for making\ntoo much rain fall, but\pI was caught. I don't\nwant to die here not\neven knowing who was\ntrying to destroy\pMota by using the\nMother Brain.
-183B	{char}and the rest of the\ncompany stood in\namazement where the\nMother Brain once was.\pAlgo had been suddenly\nreleased from the Mother\nBrain's control. The\nBiosystems and weather
+183B	{char}and the rest of the\ncompany stood in\namazement where the\nMother Brain once was.\pAlgo had been suddenly\nreleased from the Mother\nBrain's control. The\nBiosystems and weather\pcontrol systems suddenly\nbecame useless. The\npeople of Algo awaited\nthe start of their hard\pand difficult life\nwithout the Mother\nBrain.\pBut {char} and the others\ncould feel a sense of\nhope.
 183C	control systems suddenly\nbecame useless. The\npeople of Algo awaited\nthe start of their hard\pand difficult life\nwithout the Mother\nBrain.\pBut {char} and the others\ncould feel a sense of\nhope.
-183D	Nei, hold on!\p\IThere's no hope left\nfor me. Please, {char}\ndon't let them ever\nrepeat the mistake they\pmade when they made me.\nI hope everyone on Algo\ncan find happiness in
+183D	Nei, hold on!\p\IThere's no hope left\nfor me. Please, {char}\ndon't let them ever\nrepeat the mistake they\pmade when they made me.\nI hope everyone on Algo\ncan find happiness in\ntheir new life.\I\pAfter saying this, Nei\ndied. {char} laid Nei's\nlifeless body gently on\nthe ground.\pNei! We will avenge you!
 183E	their new life.\I\pAfter saying this, Nei\ndied. {char} laid Nei's\nlifeless body gently on\nthe ground.\pNei! We will avenge you!
 183F	In place of the home we\nhave lost we will have\nto settle for this star.\nThe Mother Brain is\plost, but we can easily\ncreate another. The\nonly ones who are\nagainst us are you. If\pyou are eliminated, our\nplans can proceed.
 1901	Oh no! This satellite is\nheaded straight for\nPalm! There's no time!\nWhat should I do???
 1902	It was that same dream\nagain.
 1903	Help!!!
 1904	.....?!
-1905	Did I disturb you?\nI'm Tyler,a space\npirate. I left Palm\n\pMother Brain was not to\nmy liking. You were\nbeing held by Gaila,\nright? It's good for
+1905	Did I disturb you?\nI'm Tyler,a space\npirate. I left Palm\n\pMother Brain was not to\nmy liking. You were\nbeing held by Gaila,\nright? It's good for\pyou that I happened to\nbe close by. Your\nfriends are also being\n\pshould awake any moment.
 1906	you that I happened to\nbe close by. Your\nfriends are also being\n\pshould awake any moment.
 1907	It was terrible...this\nis all that is left of\nPalm.
-1908	One planet was\ndestroyed. Who knows\nwhat happened to Algo,\nI don't know what to\psay.\nAccording to the news,\nyou and your friends are\ncriminals charged with\pdestroying the Mother\nBrain. But I don't
-1909	believe you could have\ndone that, could you?\nAnyway, I'll take you\nto Paseo. I've already\pgot your belongings\nloaded.\nAh, I remember now! You\nwere heading for
+1908	One planet was\ndestroyed. Who knows\nwhat happened to Algo,\nI don't know what to\psay.\nAccording to the news,\nyou and your friends are\ncriminals charged with\pdestroying the Mother\nBrain. But I don't\pbelieve you could have\ndone that, could you?\nAnyway, I'll take you\nto Paseo. I've already\pgot your belongings\nloaded.\nAh, I remember now! You\nwere heading for\pDezo. I have heard\nthat there is someone\nthere who can do things\nthe Mother Brain can't.\pBut he might be of a\ncriminal nature! You\nnever can tell! Well,\nuntil we meet again!
+1909	believe you could have\ndone that, could you?\nAnyway, I'll take you\nto Paseo. I've already\pgot your belongings\nloaded.\nAh, I remember now! You\nwere heading for\pDezo. I have heard\nthat there is someone\nthere who can do things\nthe Mother Brain can't.\pBut he might be of a\ncriminal nature! You\nnever can tell! Well,\nuntil we meet again!
 190A	Dezo. I have heard\nthat there is someone\nthere who can do things\nthe Mother Brain can't.\pBut he might be of a\ncriminal nature! You\nnever can tell! Well,\nuntil we meet again!
-190B	You finally made it.\nI'm Lutz, the last\ntelemental on Algo.\nYou seem surprised that\pI know your name. Don't\nyou remember? This is\nthe second time we have\nmet. I saved you from\pdeath after an accident\non a spacetrip with your
-190C	parents when you were\n10.\pWhat woke me was Alis'\nscream. So you are the\nlast descendant of Alis\nwho fought to protect\pAlgo. Beautiful Alis,
+190B	You finally made it.\nI'm Lutz, the last\ntelemental on Algo.\nYou seem surprised that\pI know your name. Don't\nyou remember? This is\nthe second time we have\nmet. I saved you from\pdeath after an accident\non a spacetrip with your\nparents when you were\n10.\pWhat woke me was Alis'\nscream. So you are the\nlast descendant of Alis\nwho fought to protect\pAlgo. Beautiful Alis,\nthe symbol of Algo, was\nfighting the dark force\nin that dream. The dark\pforce was trying to\ndestroy Algo, but in\nthe end was itself\ndestroyed.
+190C	parents when you were\n10.\pWhat woke me was Alis'\nscream. So you are the\nlast descendant of Alis\nwho fought to protect\pAlgo. Beautiful Alis,\nthe symbol of Algo, was\nfighting the dark force\nin that dream. The dark\pforce was trying to\ndestroy Algo, but in\nthe end was itself\ndestroyed.
 190D	the symbol of Algo, was\nfighting the dark force\nin that dream. The dark\pforce was trying to\ndestroy Algo, but in\nthe end was itself\ndestroyed.
-190E	But that doesn't mean\nthat there is no longer\nanyone trying to destroy\nAlgo. You,{char}, must\parm yourself for battle.\nOne valuable item is the\naeroprism--it will let\nyou see that which
+190E	But that doesn't mean\nthat there is no longer\nanyone trying to destroy\nAlgo. You,{char}, must\parm yourself for battle.\nOne valuable item is the\naeroprism--it will let\nyou see that which\pcannot be seen. Also\narm yourself with Nei's\nweapons. Prepare\nyourself, and then I\pwill tell you about the\nenemy's plans.
 190F	cannot be seen. Also\narm yourself with Nei's\nweapons. Prepare\nyourself, and then I\pwill tell you about the\nenemy's plans.
 1910	Ha,ha,ha,ha,ha!\nThis is Pandora's box!\nIt contains all that is\nevil, all that you call\pthe dark force! This is\na present from our world\nto all of you! Take it!
 1911	{char}, are you brave\nenough to do battle with\nthe powers of evil?
