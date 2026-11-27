@@ -74,7 +74,7 @@ namespace PhantasyStar2
         long frames;
         FrameFlags lastFlags;
         int lastSound = -1;
-        GUIStyle style, boxStyle;
+        GUIStyle style, boxStyle, tagStyle;
 
         void Start()
         {
@@ -480,14 +480,8 @@ namespace PhantasyStar2
                 screen.Apply(false);
                 return;
             }
-            if (battle != null || sceneMenu != null)
-            {
-                var back = new Color32(8, 8, 24, 255);
-                for (int i = 0; i < pixels.Length; i++) pixels[i] = back;
-                screen.SetPixels32(pixels);
-                screen.Apply(false);
-                return;
-            }
+            if (battle != null) { PaintBattle(); return; }
+            if (sceneMenu != null) { PaintScene(); return; }
             if (MapNumber() != tileMap) LoadTiles();
             if (mapW <= 0 || mapH <= 0) return;
             Ps2.ps2_get_camera(game.Game, out int camX, out int camY, out _, out _);
@@ -573,6 +567,71 @@ namespace PhantasyStar2
             }
         }
 
+        // ---- battle and building pictures ----------------------------------------------
+
+        const int EnemyFloor = 132;            // where the enemies stand on the battle grid
+
+        /// <summary>Each used enemy slot's middle, side by side across the screen.</summary>
+        IEnumerable<(int slot, int middle)> EnemyPlaces()
+        {
+            int count = 0, widest = 24;
+            for (int slot = 0; slot < 8; slot++)
+            {
+                if (!battle.EnemyUsed(slot)) continue;
+                count = slot + 1;
+                var art = Ps2Art.Enemy(battle.EnemyId(slot));
+                if (art != null) widest = Mathf.Max(widest, art.w);
+            }
+            if (count == 0) yield break;
+            int apart = Mathf.Min(widest + 6, (W - 8) / count);
+            for (int slot = 0; slot < count; slot++)
+                if (battle.EnemyUsed(slot))
+                    yield return (slot, W / 2 + (2 * slot - (count - 1)) * apart / 2);
+        }
+
+        void PaintBack(string picture)
+        {
+            Ps2Image art = Ps2Art.Screen(picture);
+            var dark = new Color32(8, 8, 24, 255);
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++)
+                    screenTop[y * W + x] = art != null && x < art.w && y < art.h ? art.px[y * art.w + x] : dark;
+        }
+
+        void Present()
+        {
+            for (int y = 0; y < H; y++) Array.Copy(screenTop, y * W, pixels, (H - 1 - y) * W, W);   // texture rows go up
+            screen.SetPixels32(pixels);
+            screen.Apply(false);
+        }
+
+        void PaintBattle()
+        {
+            PaintBack("battle");
+            foreach (var (slot, middle) in EnemyPlaces())
+            {
+                if (!battle.EnemyAlive(slot)) continue;
+                var art = Ps2Art.Enemy(battle.EnemyId(slot));
+                if (art != null) Ps2Art.Draw(art, screenTop, W, H, middle - art.w / 2, Mathf.Max(12, EnemyFloor - art.h));
+                else Fill(middle - 8, EnemyFloor - 16, 16, 16, new Color32(200, 60, 200, 255));
+            }
+            Present();
+        }
+
+        void PaintScene()
+        {
+            string picture = sceneMenu.Picture;
+            bool full = picture == "lutz" || picture == "tyler";
+            PaintBack(full ? picture : null);
+            var art = full ? null : Ps2Art.Screen(picture);
+            if (art != null)
+            {
+                Fill(14, 22, art.w + 4, art.h + 4, new Color32(200, 200, 215, 255));     // a frame
+                Ps2Art.Draw(art, screenTop, W, H, 16, 24);
+            }
+            Present();
+        }
+
         void DrawDialogue(Rect r, float scale, Ps2DialogueMenu menu)
         {
             if (menu.Options.Count > 0)
@@ -595,32 +654,48 @@ namespace PhantasyStar2
 
         void DrawBattle(Rect r, float scale)
         {
-            // the enemies still standing
-            var foes = new StringBuilder("ENEMIES");
+            // who is left, along the top
+            var left = new Dictionary<string, int>();
             for (int slot = 0; slot < 8; slot++)
-                if (battle.EnemyAlive(slot)) foes.Append('\n').Append(battle.EnemyName(slot));
-            Window(r, scale, 8, 8, 150, 126, foes.ToString());
-
-            // the menu, scrolled so the highlighted line is visible
-            if (battle.Message == null && battle.Options.Count > 0)
-            {
-                Window(r, scale, 164, 8, 148, 112, MenuText(battle.Title, battle.Options, battle.Cursor, 7));
-            }
-
-            // below: what is happening, or the party
-            if (battle.Message != null)
-                Window(r, scale, 16, 142, 288, 74, battle.Message + "\n<size=" + (int)(7 * scale) + "><color=#aaaaaa>Z / Space: next</color></size>");
-            else
-            {
-                var party = new StringBuilder();
-                for (int i = 0; i < Ps2.ps2_get_party_count(game.Game); i++)
+                if (battle.EnemyAlive(slot))
                 {
-                    var ch = game.GetChar(Ps2.ps2_get_party_member(game.Game, i));
-                    if (i > 0) party.Append('\n');
-                    party.Append($"{ch.Name}   HP {ch.hp}/{ch.maxHp}   TP {ch.tp}/{ch.maxTp}");
+                    string kind = Ps2.ps2_enemy_name(battle.EnemyId(slot));
+                    left.TryGetValue(kind, out int n);
+                    left[kind] = n + 1;
                 }
-                Window(r, scale, 16, 142, 288, 74, party.ToString());
+            var names = new List<string>();
+            foreach (var kv in left) names.Add($"{kv.Key} x{kv.Value}");
+            if (names.Count > 0) Window(r, scale, 4, 2, 312, 25, string.Join("     ", names));
+
+            // the letter the messages use, under each enemy of a group
+            if (tagStyle == null) tagStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperCenter };
+            tagStyle.fontSize = (int)(7 * scale);
+            tagStyle.normal.textColor = Color.white;
+            foreach (var (slot, middle) in EnemyPlaces())
+            {
+                if (!battle.EnemyAlive(slot)) continue;
+                string name = battle.EnemyName(slot), kind = Ps2.ps2_enemy_name(battle.EnemyId(slot));
+                if (name.Length > kind.Length)
+                    GUI.Label(new Rect(r.x + (middle - 12) * scale, r.y + (EnemyFloor + 1) * scale, 24 * scale, 10 * scale),
+                              name.Substring(kind.Length + 1), tagStyle);
             }
+
+            // below: what is happening, or the party and the menu
+            if (battle.Message != null)
+            {
+                Window(r, scale, 16, 142, 288, 74, battle.Message + "\n<size=" + (int)(7 * scale) + "><color=#aaaaaa>Z / Space: next</color></size>");
+                return;
+            }
+            var party = new StringBuilder();
+            for (int i = 0; i < Ps2.ps2_get_party_count(game.Game); i++)
+            {
+                var ch = game.GetChar(Ps2.ps2_get_party_member(game.Game, i));
+                if (i > 0) party.Append('\n');
+                party.Append($"{ch.Name}  {ch.hp}/{ch.maxHp}  TP {ch.tp}");
+            }
+            Window(r, scale, 4, 142, 128, 78, party.ToString());
+            if (battle.Options.Count > 0)
+                Window(r, scale, 134, 142, 182, 78, MenuText(battle.Title, battle.Options, battle.Cursor, 5));
         }
 
         void OnGUI()

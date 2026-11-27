@@ -29,6 +29,7 @@ namespace PhantasyStar2
         static Dictionary<int, Ps2Image> towns;
         static Dictionary<string, Ps2Sheet> sheets;
         static Dictionary<string, Ps2Image> screens;
+        static Dictionary<int, Ps2Image> enemies;
 
         static void Load()
         {
@@ -36,6 +37,7 @@ namespace PhantasyStar2
             towns = new Dictionary<int, Ps2Image>();
             sheets = new Dictionary<string, Ps2Sheet>();
             screens = new Dictionary<string, Ps2Image>();
+            enemies = new Dictionary<int, Ps2Image>();
             var manifest = Resources.Load<TextAsset>("Ps2Art/manifest");
             if (manifest == null) { Debug.LogWarning("[ps2] no map art: run PS2 > Import Art"); return; }
             foreach (var line in manifest.text.Split('\n'))
@@ -46,6 +48,7 @@ namespace PhantasyStar2
                 if (img == null) continue;
                 if (f[0] == "town") towns[int.Parse(f[1])] = img;
                 else if (f[0] == "screen") screens[f[1]] = img;
+                else if (f[0] == "enemy") enemies[int.Parse(f[1])] = img;
                 else sheets[f[1]] = new Ps2Sheet
                 {
                     img = img, cols = int.Parse(f[3]), rows = int.Parse(f[4]), cellW = int.Parse(f[5]),
@@ -79,6 +82,24 @@ namespace PhantasyStar2
         {
             Load();
             return key != null && screens.TryGetValue(key, out var img) ? img : null;
+        }
+
+        /// <summary>An enemy's battle picture (transparent around it), or null.</summary>
+        public static Ps2Image Enemy(int id)
+        {
+            Load();
+            return enemies.TryGetValue(id, out var img) ? img : null;
+        }
+
+        /// <summary>Draws a picture with its top-left corner at (left, top), skipping transparent pixels.</summary>
+        public static void Draw(Ps2Image img, Color32[] dst, int dw, int dh, int left, int top)
+        {
+            for (int y = Math.Max(0, -top); y < img.h && top + y < dh; y++)
+                for (int x = Math.Max(0, -left); x < img.w && left + x < dw; x++)
+                {
+                    var c = img.px[y * img.w + x];
+                    if (c.a != 0) dst[(top + y) * dw + left + x] = c;
+                }
         }
 
         static string SheetFor(int obj)

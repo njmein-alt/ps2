@@ -256,6 +256,34 @@ namespace PhantasyStar2.EditorTools
             End(m, s, "Rolf's house");
         }
 
+        // ---- the pictures ----------------------------------------------------------------
+
+        static void Pictures()
+        {
+            for (int id = 1; id < PS2_ENEMY_COUNT; id++)
+            {
+                var art = Ps2Art.Enemy(id);
+                Expect(art != null && art.w >= 8 && art.h >= 8 && art.w <= 320 && art.h <= 224,
+                       $"enemy picture {id} {ps2_enemy_name(id)}: " + (art == null ? "missing" : art.w + "x" + art.h));
+            }
+            for (int who = 0; who < 8; who++) Expect(Ps2Art.Screen("face_" + who) != null, "face " + who);
+            Expect(Ps2Art.Screen("battle") != null, "battle background");
+            // every door in the game, and every story scene reached from another, has its picture
+            var wanted = new List<Door>(Doors());
+            wanted.Add(new Door { map = MAP_PASEO, scene = SCENE_CENTRAL_TOWER_GOVERNOR, portrait = 0x17 });
+            wanted.Add(new Door { map = MAP_PASEO, scene = SCENE_CENTRAL_TOWER_ROOM, portrait = 0x14 });
+            wanted.Add(new Door { map = MAP_PASEO, scene = SCENE_LIBRARY, portrait = 8 });
+            wanted.Add(new Door { map = MAP_PASEO, scene = SCENE_TYLER_SPACESHIP, portrait = 0x1C });
+            foreach (var d in wanted)
+            {
+                var s = new Ps2Session(1);
+                var m = Open(s, d);
+                var art = Ps2Art.Screen(m.Picture);
+                Expect(art != null, $"scene {d.scene} on map {d.map}, portrait {d.portrait}: no picture '{m.Picture}'");
+                m.Dispose();
+            }
+        }
+
         // ---- 2. everything survives random presses --------------------------------------
 
         static uint noise;
@@ -323,7 +351,7 @@ namespace PhantasyStar2.EditorTools
         {
             problems.Clear();
             var report = new StringBuilder();
-            foreach (var test in new Action[] { ItemShop, WeaponShop, HospitalAndCloneLab, SaveAndLoad, Teleport, Library, FirstArrivalHome, RolfHouse })
+            foreach (var test in new Action[] { ItemShop, WeaponShop, HospitalAndCloneLab, SaveAndLoad, Teleport, Library, FirstArrivalHome, RolfHouse, Pictures })
             {
                 try { test(); }
                 catch (Exception e) { problems.Add($"{test.Method.Name}: {e}"); }

@@ -23,6 +23,8 @@ namespace PhantasyStar2
             {
                 Scene = g.scene;
                 g.screen_changed = 0;
+                Picture = Scene == SCENE_ESPER_MANSION ? "lutz" : Scene == SCENE_TYLER_SPACESHIP ? "tyler"
+                        : Scene == SCENE_ROLF_HOUSE || Scene == SCENE_ROLF_HOUSE_START ? "face_0" : "portrait_" + g.portrait;
                 foreach (var p in Building(Scene)) yield return p;
                 // a scene can send the party straight on to another one
                 if (g.game_mode != GAMEMODE_SCENE || g.screen_changed == 0 || g.scene == Scene) break;
@@ -35,7 +37,7 @@ namespace PhantasyStar2
         {
             switch (scene)
             {
-                case SCENE_ROLF_HOUSE_START: Call(() => Ps2.ps2_rolf_house_start(g)); return Array.Empty<Prompt>();
+                case SCENE_ROLF_HOUSE_START: Picture = "face_1"; Call(() => Ps2.ps2_rolf_house_start(g)); return Array.Empty<Prompt>();
                 case SCENE_ROLF_HOUSE: return RolfHouse();
                 case SCENE_DATA_MEMORY: return DataMemory();
                 case SCENE_CLONE_LABS: return CloneLab();
@@ -279,6 +281,7 @@ namespace PhantasyStar2
                 // Nobody has joined yet. The story gets here through the Governor, whose first
                 // mission plays the start scene; the engine's new game skips that opening, so
                 // the first arrival home plays it (Nei joins).
+                Picture = "face_1";
                 Call(() => Ps2.ps2_rolf_house_start(g));
                 yield break;
             }
@@ -287,11 +290,13 @@ namespace PhantasyStar2
             if (what == PS2_HOUSE_NEW_MEMBER)
             {
                 int id = g.party_joined & 7;
+                Picture = "face_" + id;
                 if (introductions[id] != null)
                     foreach (int line in introductions[id]) Say(line, 0, 0, CHAR_ROLF);
                 Say(0x0913);
                 yield break;
             }
+            if (what == PS2_HOUSE_SHIR_RETURNS) Picture = "face_7";
             if (what != PS2_HOUSE_NOTHING_NEW) yield break;
 
             var companions = new List<int>();

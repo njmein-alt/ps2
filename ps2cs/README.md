@@ -87,8 +87,11 @@ ps2_battle_victory`, shops `ps2_shop_*`, saves `ps2_save_to / ps2_load_from`
   these parts of the original, so they are staged here: a title menu over the
   title background (no logo or name), the opening narration from the script, a
   picture of each companion at the ending (no credits), and game over.
-- Gaps: no sound or music; no overworld, dungeon, battle or portrait art in the
-  screens; the original's opening walk and name entry are not there.
+- **Battle and building pictures**: `Ps2Art.Enemy(id)` (each enemy's first
+  frame, no animation), the battle background, and portraits (`Ps2SceneMenu.Picture`
+  names the one to show).
+- Gaps: no sound or music; no overworld or dungeon art; no battle animations or
+  party battle sprites; the original's opening walk and name entry are not there.
 
 ## Checking after a change
 

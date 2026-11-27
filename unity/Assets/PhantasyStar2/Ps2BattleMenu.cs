@@ -340,6 +340,11 @@ namespace PhantasyStar2
             return count > 1 ? name + " " + (char)('A' + index) : name;
         }
 
+        public int EnemyId(int slot) => g.battle.enemy_id[g.battle.fighter[8 + (slot & 7)].fighter_id == 0 ? 0 : 1];
+
+        /// <summary>A slot that has held an enemy in this battle.</summary>
+        public bool EnemyUsed(int slot) => g.battle.enemies[slot & 7].max_hp != 0;
+
         public bool EnemyAlive(int slot) => g.battle.fighter[8 + (slot & 7)].obj_id != 0 && g.battle.enemies[slot & 7].hp != 0;
 
         string FighterName(int f) => f < 8 ? Name(f) : EnemyName(f - 8);

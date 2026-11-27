@@ -41,6 +41,9 @@ namespace PhantasyStar2
         readonly bool fromCutscene;
 
         public int Scene { get; private set; }
+        /// <summary>The picture to show (a Ps2Art screen key): "portrait_N", "face_N", or a
+        /// full-screen "lutz" / "tyler".</summary>
+        public string Picture { get; private set; }
 
         public Ps2SceneMenu(Ps2Session session, IPs2SaveSlots saves, bool fromCutscene = false) : base(session)
         {
