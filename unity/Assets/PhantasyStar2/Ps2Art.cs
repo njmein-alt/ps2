@@ -95,23 +95,64 @@ namespace PhantasyStar2
             if (sheet == null || mapW <= 0 || mapH <= 0) return false;
             int across = mapW >> 5;
             FullLayers(g.map, across * (mapH >> 5), out bool backFull, out bool frontFull);
+
+            // A strip is one whole 512x256 hardware plane (16x8 blocks), drawn once at the map's
+            // load and moved only by scrolling (asm: Map_LoadData, loc_8BBA, loc_8E00):
+            //  - front strip (scroll_mode bit 15, the dungeons): plane A follows the camera, twice
+            //    as fast when the map's flag bit 7 is set, starting from 0 at the load;
+            //  - back strip (bit 14, Gaira and Noah): plane B stays put, or drifts by itself.
+            bool frontStrip = (g.scroll_mode & 0x8000) != 0, backStrip = (g.scroll_mode & 0x4000) != 0;
+            if (stripMap != g.map || stripReset) { stripMap = g.map; stripReset = false; stripX0 = camX; stripY0 = camY; }
+            int speed = (Ps2.ps2_maps[g.map % Consts.PS2_MAP_COUNT].flags & 0x80) != 0 ? 2 : 1;
+            int fx0 = speed * (camX - stripX0), fy0 = speed * (camY - stripY0);
+            if (frontStrip) frontFull = true;
+            if (backStrip) backFull = true;
+
             var nothing = new Color32(0, 0, 0, 0);
             for (int sy = 0; sy < dh; sy++)
             {
                 int wy = ((camY + sy) % mapH + mapH) % mapH;
+                int fy = (fy0 + sy) & 255, by = (backY + sy) & 255;
                 for (int sx = 0; sx < dw; sx++)
                 {
                     int wx = ((camX + sx) % mapW + mapW) % mapW;
                     int k = (wy >> 5) * across + (wx >> 5);
                     if (k >= g.layout_bg.Length) continue;
                     // the front layer where it draws anything, else the back layer
-                    Color32 c = frontFull ? BlockPixel(sheet, covering ? 3 : 1, g.layout_fg[k], wx & 31, wy & 31) : nothing;
-                    if (c.a == 0 && backFull) c = BlockPixel(sheet, covering ? 2 : 0, g.layout_bg[k], wx & 31, wy & 31);
+                    Color32 c = nothing;
+                    if (frontStrip)
+                    {
+                        int fx = (fx0 + sx) & 511;
+                        c = BlockPixel(sheet, covering ? 3 : 1, g.layout_fg[(fy >> 5) * 16 + (fx >> 5)], fx & 31, fy & 31);
+                    }
+                    else if (frontFull) c = BlockPixel(sheet, covering ? 3 : 1, g.layout_fg[k], wx & 31, wy & 31);
+                    if (c.a == 0 && backStrip)
+                    {
+                        int bx = (backX + sx) & 511;
+                        c = BlockPixel(sheet, covering ? 2 : 0, g.layout_bg[(by >> 5) * 16 + (bx >> 5)], bx & 31, by & 31);
+                    }
+                    else if (c.a == 0 && backFull) c = BlockPixel(sheet, covering ? 2 : 0, g.layout_bg[k], wx & 31, wy & 31);
                     if (c.a != 0) dst[sy * dw + sx] = c;
                     else if (!covering && !backFull) dst[sy * dw + sx] = new Color32(0, 0, 0, 255);
                 }
             }
             return true;
+        }
+
+        static int stripMap = -1, stripX0, stripY0, backX, backY;
+        static bool stripReset;
+
+        /// <summary>Call after every map load (Ps2Session.BeginMap): the original draws a strip
+        /// plane afresh at each load, its scroll starting from 0.</summary>
+        public static void MapLoaded() { stripReset = true; backX = backY = 0; }
+
+        /// <summary>Call once per map frame: a back strip that moves by itself (asm: the map main
+        /// loop) - Noah's drifts 1 px down a frame, Gaira's 1 px up and left once the alarm goes.</summary>
+        public static void MapFrame(Ps2Game g)
+        {
+            if ((g.scroll_mode & 0x4000) == 0) return;
+            if (g.map >= Ids.MAP_NOAH_GROUND_F) backY -= 1;
+            else if (g.flags[Consts.FLAGS_EVENT + 0x2E] != 0) { backX += 1; backY += 1; }
         }
 
         static readonly Dictionary<int, int> layerSizes = new Dictionary<int, int>();

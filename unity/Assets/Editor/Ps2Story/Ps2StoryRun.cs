@@ -444,9 +444,11 @@ namespace PhantasyStar2.EditorTools
         /// gives itself for shops). True if it took the party out.</summary>
         static bool Escape()
         {
-            uint who = g.party[0];
+            int p = 0;
+            while (p <= Math.Min((int)g.party_count_m1, 3) && g.chars[g.party[p]].item_count >= 16) p++;
+            if (p > Math.Min((int)g.party_count_m1, 3)) { Note("  no room in anyone's bag for an Escapipe"); return false; }
+            uint who = g.party[p];
             var c = g.chars[who];
-            if (c.item_count >= 16) return false;
             ps2_add_item(g, who, (byte)ITEM_ESCAPIPE);
             int slot = c.item_count - 1;
             int before = g.map;
@@ -807,7 +809,7 @@ namespace PhantasyStar2.EditorTools
             {
                 int who = g.party[p];
                 var c = g.chars[who];
-                for (int slot = c.item_count - 1; slot >= 0 && c.item_count > 11; slot--)
+                for (int slot = c.item_count - 1; slot >= 0 && c.item_count > 8; slot--)
                 {
                     int item = c.items[slot] & 0x7F;
                     bool worn = (c.items[slot] & 0x80) != 0;
@@ -1000,6 +1002,14 @@ namespace PhantasyStar2.EditorTools
                 Note("story flags: " + string.Join(" ", SetFlags()));
                 Note("story items: " + string.Join(", ", itemsSeen));
                 Note($"party joined {g.party_joined}, next {g.party_join_next}; map {g.map}");
+                for (int p = 0; p <= Math.Min((int)g.party_count_m1, 3); p++)
+                {
+                    var c = g.chars[g.party[p]];
+                    var bag = new List<string>();
+                    for (int i = 0; i < PS2_MAX_ITEMS; i++)
+                        if (c.items[i] != 0) bag.Add(ps2_item_name(c.items[i] & 0x7F) + ((c.items[i] & 0x80) != 0 ? "*" : ""));
+                    Note($"  bag of character {g.party[p]} ({c.item_count}): {string.Join(", ", bag)}");
+                }
                 {
                     var L = g.party_objs[0]; var o0 = g.objects[0];
                     Note($"leader at {L.x:X},{L.y:X} facing {L.facing}; scooter {g.scooter_x:X},{g.scooter_y:X} riding {g.jet_scooter}; object 0 id {o0.id:X} at {o0.x:X},{o0.y:X} hitbox {o0.hitbox} render {o0.render}");

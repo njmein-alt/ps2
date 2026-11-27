@@ -133,7 +133,7 @@ namespace PhantasyStar2
             overlay = null;
             tileMap = -1;
             frames = 0;
-            game.BeginMap();
+            { game.BeginMap(); Ps2Art.MapLoaded(); }
             Log("new game, seed 0x" + seed.ToString("X8"));
         }
 
@@ -281,6 +281,7 @@ namespace PhantasyStar2
 
             bool busy = messages.Count > 0;
             var f = game.MapFrame(held, pressed, busy);
+            Ps2Art.MapFrame(game.Game);
             if (game.WaitingForAnswer) return;     // the frame finishes when the player answers
             AfterFrame(f);
         }
@@ -297,7 +298,7 @@ namespace PhantasyStar2
                     sceneFromCutscene = (f & FrameFlags.CutsceneEnd) != 0;
                     break;
                 case GameMode.Map:
-                    if ((f & FrameFlags.MapChanged) != 0) { game.BeginMap(); Log("map " + MapNumber()); }
+                    if ((f & FrameFlags.MapChanged) != 0) { { game.BeginMap(); Ps2Art.MapLoaded(); } Log("map " + MapNumber()); }
                     break;
                 default:
                     if (messages.Count == 0) GameEnded();      // otherwise once the last lines are read
@@ -312,7 +313,7 @@ namespace PhantasyStar2
             if (mode == GameMode.Scene || mode == GameMode.Map)
             {
                 Ps2.ps2_set_game_mode(game.Game, (int)GameMode.Map);
-                game.BeginMap();
+                { game.BeginMap(); Ps2Art.MapLoaded(); }
             }
             else NewGame();
         }
@@ -348,7 +349,7 @@ namespace PhantasyStar2
             else sceneMenu.Press(pressed);
             if (!sceneMenu.Done) return;
             EndSceneMenu();
-            if (game.Mode == GameMode.Map) game.BeginMap();
+            if (game.Mode == GameMode.Map) { game.BeginMap(); Ps2Art.MapLoaded(); }
         }
 
         void EndSceneMenu()
@@ -366,7 +367,7 @@ namespace PhantasyStar2
             if (Ps2.ps2_load_from(game.Game, image) == 0) { Log($"save {slot + 1} is damaged"); return; }
             game.Game.game_mode = (byte)GameMode.Map;
             tileMap = -1;
-            game.BeginMap();
+            { game.BeginMap(); Ps2Art.MapLoaded(); }
             Log($"loaded save {slot + 1}");
         }
 
@@ -413,7 +414,7 @@ namespace PhantasyStar2
             if (!battle.Done) return;
             Log($"battle {battle.Formation}: {battle.Outcome} after {battle.Rounds} rounds");
             EndBattleMenu();
-            if (game.Mode == GameMode.Map) game.BeginMap();
+            if (game.Mode == GameMode.Map) { game.BeginMap(); Ps2Art.MapLoaded(); }
         }
 
         void EndBattleMenu()
