@@ -234,6 +234,68 @@ namespace PhantasyStar2
             }
         }
 
+        /// <summary>A sheet by its manifest key ("bparty_0", "ebody_12", "fx_t-foi"...), or null.</summary>
+        public static Ps2Sheet Sheet(string key)
+        {
+            Load();
+            return key != null && sheets.TryGetValue(key, out var s) ? s : null;
+        }
+
+        static readonly Dictionary<Ps2Sheet, (int x0, int y0, int x1, int y1)> inked = new Dictionary<Ps2Sheet, (int, int, int, int)>();
+
+        /// <summary>What all of a sheet's frames draw, as one box within a cell.</summary>
+        static (int x0, int y0, int x1, int y1) Inked(Ps2Sheet s)
+        {
+            if (inked.TryGetValue(s, out var box)) return box;
+            int x0 = s.cellW, y0 = s.cellH, x1 = 0, y1 = 0;
+            for (int cell = 0; cell < s.frames; cell++)
+            {
+                int cx = (cell % s.cols) * s.cellW, cy = (cell / s.cols) * s.cellH;
+                for (int y = 0; y < s.cellH; y++)
+                    for (int x = 0; x < s.cellW; x++)
+                        if (s.img.px[(cy + y) * s.img.w + cx + x].a != 0)
+                        {
+                            if (x < x0) x0 = x; if (y < y0) y0 = y;
+                            if (x + 1 > x1) x1 = x + 1; if (y + 1 > y1) y1 = y + 1;
+                        }
+            }
+            return inked[s] = (x0, y0, x1, y1);
+        }
+
+        /// <summary>Draws a battle sprite (see Ps2BattleView): party frames by their origin (48, 72
+        /// in the cell), enemy bodies standing on their feet, effects by their middle.</summary>
+        public static void DrawBattleSprite(BattleSprite sp, Color32[] dst, int dw, int dh)
+        {
+            var s = Sheet(sp.sheet);
+            if (s == null || sp.frame < 0 || sp.frame >= s.frames) return;
+            int left, top;
+            switch (sp.anchor)
+            {
+                case BattleAnchor.PartyOrigin: left = sp.x - 48; top = sp.y - 72; break;
+                case BattleAnchor.Feet:
+                {
+                    var b = Inked(s);
+                    left = sp.x - (b.x0 + b.x1) / 2; top = sp.y - b.y1;
+                    break;
+                }
+                default: left = sp.x - s.cellW / 2; top = sp.y - s.cellH / 2; break;
+            }
+            int cx = (sp.frame % s.cols) * s.cellW, cy = (sp.frame / s.cols) * s.cellH;
+            for (int y = 0; y < s.cellH; y++)
+            {
+                int dy = top + y;
+                if (dy < 0 || dy >= dh) continue;
+                int src = (cy + y) * s.img.w + cx;
+                for (int x = 0; x < s.cellW; x++)
+                {
+                    int dx = left + x;
+                    if (dx < 0 || dx >= dw) continue;
+                    var c = s.img.px[src + x];
+                    if (c.a != 0) dst[dy * dw + dx] = c;
+                }
+            }
+        }
+
         /// <summary>The sheet and cell for an actor. `character` is the party member for party
         /// slots (ignored otherwise); `frame` is the engine's mapping frame.</summary>
         public static bool Sprite(int obj, int character, int frame, out Ps2Sheet sheet, out int cell)

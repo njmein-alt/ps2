@@ -1,0 +1,293 @@
+// Ps2BattleView.cs - the battle picture: who stands where, and the animation of each action,
+// played from the original's animation scripts (BattleAnims.cs, from ps2.asm) over the repo's
+// battle art (Ps2Art sheets "bparty_N", "ebody_ID", "efx_ID", "fx_NAME").
+//
+// The engine applies a whole action at once; the picture plays it afterwards, page by page
+// (Ps2BattleMenu.Shot). Timing follows the original (asm: Battle_AnimateSprites):
+//  - one script byte per tick; a tick is 4 frames for party bodies, 2 for weapon and technique
+//    effects, 3 for hit effects, the enemy's delay + 1 for enemy bodies, 2 for enemy effects;
+//  - 1..$7F shows mapping frame v-1, 0 hides, $FF ends (or loops an idle), $FE deletes an
+//    effect, $FD hits the target, $F3/$F4/$F5 start the technique/swing/shot, $F0/$EF the
+//    enemy's attack/technique effect, $FB/$F9/$FC/$FA put hit effects on the targets;
+//  - a hit blinks the target for 48 frames (the party: hidden but 1 frame in 16, the backdrop
+//    flashing red); a killed enemy disappears when its blinking ends.
+//
+// Positions: party slots and enemy x from the original's tables. What the repo's art lost (the
+// origin of enemy and effect frames) is approximated: enemies stand on their feet at the
+// original's floor line, effects are centred on the middle of the original frame's pieces.
+using System.Collections.Generic;
+using static PhantasyStar2.Ids;
+
+namespace PhantasyStar2
+{
+    public struct BattleSprite
+    {
+        public string sheet;
+        public int frame;
+        public int x, y;            // screen position of the anchor
+        public BattleAnchor anchor;
+    }
+
+    public enum BattleAnchor { PartyOrigin, Feet, Middle }
+
+    public sealed class Ps2BattleView
+    {
+        // asm: Battle_CharCoordinates - bottom centre of each party slot
+        static readonly int[] slotX = { 128, 192, 72, 248 }, slotY = { 168, 168, 176, 176 };
+        public const int EnemyFloor = 120;          // y $F8 - $80
+        const int HitFrames = 48;
+
+        readonly List<BattleSprite> sprites = new List<BattleSprite>();
+        public IReadOnlyList<BattleSprite> Sprites => sprites;
+        /// <summary>The backdrop flashes red while the party takes damage.</summary>
+        public bool RedFlash { get; private set; }
+        /// <summary>The animation of this page has played out.</summary>
+        public bool Finished { get; private set; }
+        /// <summary>For checks: the timeline last worked out.</summary>
+        public string Info { get; private set; } = "";
+
+        /// <summary>Screen x of each enemy slot (asm: EnemyXPosArray by the formation's layout).</summary>
+        public static int EnemyX(Ps2Game g, int slot)
+        {
+            var f = Ps2.ps2_formations[g.battle.formation % Ps2.ps2_formations.Length];
+            var row = BattleAnims.EnemyX[f.layout % BattleAnims.EnemyX.Length];
+            return row[slot % row.Length] - 0x80;
+        }
+
+        static int PartyX(int slot) => slotX[slot & 3];
+
+        /// <summary>Works out the picture `t` frames after the page `shot` came up.</summary>
+        public void Update(Ps2Game g, BattleShot shot, int t)
+        {
+            sprites.Clear();
+            RedFlash = false;
+            Finished = true;
+            var b = g.battle;
+
+            // ---- the action's timeline: actor script, its effect, the hit --------------------
+            int actor = shot.hasAction ? shot.action.actor : -1;
+            int hitAt = -1, actorEnd = 0;
+            byte[] actorScript = null;
+            int actorTick = 4;
+            int enemyAnim = 0;
+            var effects = new List<(string sheet, byte[] script, int start, int tick, int x, int y, int mapBase)>();
+
+            int partySlotOf(int ch)
+            {
+                for (int p = 0; p <= System.Math.Min((int)g.party_count_m1, 3); p++) if (g.party[p] == ch) return p;
+                return -1;
+            }
+            int firstTargetEnemy = -1, targetEnemies = 0;
+            for (int f = 8; f < 16; f++) if (((shot.hurt | shot.healed) & (1 << f)) != 0) { targetEnemies++; if (firstTargetEnemy < 0) firstTargetEnemy = f - 8; }
+            int actorX = 0, actorY = 0;
+
+            if (actor >= 0 && actor < 8)
+            {
+                int anim = shot.action.anim;
+                actorScript = anim >= 0 && anim < BattleAnims.Character.Length ? BattleAnims.Character[anim] : null;
+                int slot = partySlotOf(actor);
+                actorX = slot >= 0 ? PartyX(slot) : 160;
+                actorY = slot >= 0 ? slotY[slot] : 168;
+                bool melee = anim < 8;
+                if (firstTargetEnemy >= 0 && (melee || targetEnemies == 1)) actorX = EnemyX(g, firstTargetEnemy);
+                else if (targetEnemies > 1) actorX = 160;
+                if (melee) actorY = 128;
+            }
+            else if (actor >= 8)
+            {
+                var e = Ps2.ps2_enemies[EnemyIdOf(g, actor - 8)];
+                enemyAnim = e.anim[0];
+                actorTick = e.anim_delay + 1;
+                var table = shot.action.Kind == ActionKind.EnemyTechnique ? BattleAnims.EnemyUseSkill : BattleAnims.EnemyAct;
+                actorScript = enemyAnim < table.Length ? table[enemyAnim] : null;
+                actorX = EnemyX(g, actor - 8);
+            }
+
+            if (actorScript != null)
+            {
+                for (int i = 0; i < actorScript.Length; i++)
+                {
+                    int v = actorScript[i], at = i * actorTick;
+                    if (v == 0xFF) { actorEnd = at; break; }
+                    if (v == 0xFD && hitAt < 0) hitAt = at;
+                    if (v == 0xF3 || v == 0xF4 || v == 0xF5) AddCast(g, shot, v, at, actorX, effects, ref hitAt);
+                    if (v == 0xF0 || v == 0xEF) AddEnemyEffect(g, shot, actor - 8, enemyAnim, v == 0xEF, at, actorX, effects, ref hitAt);
+                    actorEnd = at + actorTick;
+                }
+            }
+            if (shot.hasAction && hitAt < 0) hitAt = actorEnd;          // no hit command: the result shows at the end
+            int end = System.Math.Max(actorEnd, hitAt + HitFrames);
+            foreach (var fx in effects) end = System.Math.Max(end, fx.start + fx.script.Length * fx.tick);
+            Finished = !shot.hasAction || t >= end;
+            Info = $"t {t} action {shot.hasAction} actor {actor} hit at {hitAt} end {end} hurt {shot.hurt:X} killed {shot.killed:X}";
+
+            // ---- enemies ------------------------------------------------------------------------
+            for (int slot = 0; slot < 8; slot++)
+            {
+                if ((shot.enemies & (1 << slot)) == 0) continue;
+                int f = 8 + slot;
+                bool hit = shot.hasAction && (shot.hurt & (1 << f)) != 0 && t >= hitAt;
+                if ((shot.killed & (1 << f)) != 0 && t >= hitAt + HitFrames) continue;      // gone
+                if (hit && t < hitAt + HitFrames && ((t - hitAt) & 15) >= 8) continue;      // blinking
+                int id = EnemyIdOf(g, slot);
+                var e = Ps2.ps2_enemies[id];
+                int tick = e.anim_delay + 1;
+                int frame;
+                if (f == actor && actorScript != null && t < actorEnd)
+                    frame = ScriptFrame(actorScript, t / tick, false, actorTick);
+                else
+                {
+                    var idle = e.anim[0] < BattleAnims.EnemyIdle.Length ? BattleAnims.EnemyIdle[e.anim[0]] : null;
+                    frame = idle != null ? ScriptFrame(idle, t / tick, true, tick) : 0;
+                }
+                if (frame < 0) continue;
+                sprites.Add(new BattleSprite { sheet = "ebody_" + id, frame = frame, x = EnemyX(g, slot), y = EnemyFloor, anchor = BattleAnchor.Feet });
+            }
+
+            // ---- the party: everyone while giving orders; in a fight, the actor and its targets --
+            for (int p = 0; p <= System.Math.Min((int)g.party_count_m1, 3); p++)
+            {
+                if ((shot.party & (1 << p)) == 0) continue;
+                int ch = g.party[p];
+                bool acting = ch == actor, targeted = ((shot.hurt | shot.healed) & (1 << ch)) != 0;
+                if (shot.hasAction && !acting && !targeted) continue;
+                if (!shot.hasAction && !(shot.enemies != 0)) continue;
+                int x = PartyX(p), y = slotY[p], frame = 0;
+                if (acting && actorScript != null && t < actorEnd)
+                {
+                    x = actorX; y = actorY;
+                    frame = ScriptFrame(actorScript, t / actorTick, false, actorTick);
+                    if (frame < 0) continue;
+                }
+                else if (targeted && actor >= 8) x = actorX;          // faces the enemy attacking it
+                bool hurt = (shot.hurt & (1 << ch)) != 0 && t >= hitAt && t < hitAt + HitFrames;
+                if (hurt)
+                {
+                    int k = (t - hitAt) & 15;
+                    if (k != 0) { if (k < 8) RedFlash = true; continue; }       // hidden but 1 frame in 16
+                }
+                if ((shot.killed & (1 << ch)) != 0 && t >= hitAt + HitFrames) continue;
+                sprites.Add(new BattleSprite { sheet = "bparty_" + ch, frame = frame, x = x, y = y, anchor = BattleAnchor.PartyOrigin });
+            }
+
+            // ---- effects, in front ------------------------------------------------------------
+            foreach (var fx in effects)
+            {
+                if (t < fx.start) continue;
+                int i = (t - fx.start) / fx.tick;
+                if (i >= fx.script.Length) continue;
+                int v = LastFrame(fx.script, i);
+                if (v <= 0) continue;
+                int mapping = v - 1;
+                if (!BattleAnims.FrameMiddles.TryGetValue(fx.sheet, out var mids) || mapping * 2 + 1 >= mids.Length)
+                {
+                    if (fx.sheet.StartsWith("efx_"))
+                    {
+                        int k = mapping - fx.mapBase;
+                        if (k >= 0) sprites.Add(new BattleSprite { sheet = fx.sheet, frame = k, x = fx.x, y = fx.y, anchor = BattleAnchor.Middle });
+                    }
+                    continue;
+                }
+                if (mids[mapping * 2] == int.MinValue) continue;
+                int png = mapping;                                   // frames with nothing in them were left out
+                for (int k = 0; k < mapping; k++) if (mids[k * 2] == int.MinValue) png--;
+                sprites.Add(new BattleSprite { sheet = "fx_" + fx.sheet, frame = png, x = fx.x + mids[mapping * 2], y = fx.y + mids[mapping * 2 + 1], anchor = BattleAnchor.Middle });
+            }
+        }
+
+        static int EnemyIdOf(Ps2Game g, int slot) =>
+            g.battle.enemy_id[g.battle.fighter[8 + (slot & 7)].fighter_id == 0 ? 0 : 1] % Ps2.ps2_enemies.Length;
+
+        /// <summary>The swing, shot or technique an actor's script starts ($F4 melee, $F5 range,
+        /// $F3 technique), and the hits on its targets.</summary>
+        static void AddCast(Ps2Game g, BattleShot shot, int cmd, int at, int actorX,
+                            List<(string, byte[], int, int, int, int, int)> effects, ref int hitAt)
+        {
+            BattleAnims.Fx fx;
+            byte[] script;
+            if (cmd == 0xF3 && shot.tech >= 0 && shot.tech < BattleAnims.TechFx.Length)
+            {
+                fx = BattleAnims.TechFx[shot.tech];
+                script = shot.tech < BattleAnims.Technique.Length ? BattleAnims.Technique[shot.tech] : null;
+            }
+            else
+            {
+                int w = shot.weapon - ITEM_KNIFE;
+                if (w < 0 || w >= BattleAnims.WeaponFx.Length) return;
+                fx = BattleAnims.WeaponFx[w];
+                script = w < BattleAnims.Weapon.Length ? BattleAnims.Weapon[w] : null;
+            }
+            if (fx.castSheet == null || script == null) return;
+            int x0 = actorX - 24, y0 = 72;
+            effects.Add((fx.castSheet, script, at, 2, x0, y0, 0));
+            // the hits: where the cast script says so ($FD on the target, $FB/$F9/$FC/$FA effects on each)
+            for (int i = 0; i < script.Length; i++)
+            {
+                int v = script[i], when = at + i * 2;
+                if (v == 0xFD || v == 0xF8) { if (hitAt < 0) hitAt = when; }
+                else if ((v == 0xFB || v == 0xF9 || v == 0xFC || v == 0xFA) && fx.hitSheet != null && fx.hitAnim < BattleAnims.Weapon.Length)
+                {
+                    var hit = BattleAnims.Weapon[fx.hitAnim];
+                    for (int f = 0; f < 16; f++)
+                    {
+                        if (((shot.hurt | shot.healed) & (1 << f)) == 0) continue;
+                        int tx = f >= 8 ? EnemyX(g, f - 8) : slotX[0];
+                        if (fx.hitAnim == 0x2B || fx.hitAnim == 0x2C) tx = 160;     // Gra: once, in the middle
+                        effects.Add((fx.hitSheet, hit, when, 3, tx - 24, y0, 0));
+                        int h = HitTick(hit);
+                        if (h >= 0 && (hitAt < 0 || when + h * 3 < hitAt)) hitAt = when + h * 3;
+                        if (fx.hitAnim == 0x2B || fx.hitAnim == 0x2C) break;
+                    }
+                }
+            }
+        }
+
+        /// <summary>An enemy's attack ($F0) or technique ($EF) effect: frames from the enemy's own
+        /// sheet (the effects the tools cut off from its body frames).</summary>
+        static void AddEnemyEffect(Ps2Game g, BattleShot shot, int slot, int anim, bool skill, int at, int x,
+                                   List<(string, byte[], int, int, int, int, int)> effects, ref int hitAt)
+        {
+            var table = skill ? BattleAnims.EnemySkill : BattleAnims.EnemyAttack;
+            if (anim >= table.Length) return;
+            var script = table[anim];
+            int id = EnemyIdOf(g, slot);
+            var body = Ps2Art.Sheet("ebody_" + id);
+            int mapBase = body != null ? body.frames : 0;        // effect frames follow the body frames
+            effects.Add(("efx_" + id, script, at, 2, x, 150, mapBase));
+            int h = HitTick(script);
+            if (h >= 0 && (hitAt < 0 || at + h * 2 < hitAt)) hitAt = at + h * 2;
+        }
+
+        static int HitTick(byte[] script)
+        {
+            for (int i = 0; i < script.Length; i++) if (script[i] == 0xFD || script[i] == 0xF8) return i;
+            return -1;
+        }
+
+        /// <summary>The mapping frame shown at tick `i` (-1: hidden). Command bytes keep the frame
+        /// before them; an idle script loops from its second byte.</summary>
+        static int ScriptFrame(byte[] s, int i, bool loop, int tick)
+        {
+            int n = 0;
+            while (n < s.Length && s[n] != 0xFF && s[n] != 0xFE) n++;
+            if (n == 0) return 0;
+            if (i >= n)
+            {
+                if (!loop) i = n - 1;
+                else i = n > 1 ? 1 + (i - n) % (n - 1) : 0;
+            }
+            int v = LastFrame(s, i);
+            return v <= 0 ? -1 : v - 1;
+        }
+
+        static int LastFrame(byte[] s, int i)
+        {
+            for (int k = System.Math.Min(i, s.Length - 1); k >= 0; k--)
+            {
+                int v = s[k];
+                if (v < 0x80) return v;
+            }
+            return 1;
+        }
+    }
+}

@@ -53,7 +53,7 @@ namespace PhantasyStar2.EditorTools
         }
 
         static int introPhase;
-        static double pressUntil = -1, nextPress;
+        static double pressUntil = -1, nextPress, shotAt;
         static Buttons pressButton;
         /// <summary>Holds a button long enough for the game to see it (one editor tick can be missed).</summary>
         static void Press(Buttons b, double t) { pressButton = b; pressUntil = t + 0.3; }
@@ -159,7 +159,10 @@ namespace PhantasyStar2.EditorTools
                 if (s.Battle != null && s.Battle.Message != null) { if (t > nextPress) { Press(Buttons.A, t); nextPress = t + 0.8; } }
                 else if (t > nextPress) { Shot(dir, "9-battle-menu.png"); nextPress = t + 1; phase = 18; }
             }
-            else if (phase == 18 && t > nextPress) { Press(Buttons.A, t); nextPress = t + 1.5; phase = 19; }      // FIGHT
+            else if (phase == 18 && t > nextPress) { Press(Buttons.A, t); nextPress = t + 1.5; shotAt = t; phase = 181; }      // FIGHT
+            // the first action's animation, early and late
+            else if (phase == 181 && t > shotAt + 0.3) { Shot(dir, "10a-action-early.png"); Note("early: " + s.BattleInfo); phase = 182; }
+            else if (phase == 182 && t > shotAt + 0.7) { Shot(dir, "10b-action-late.png"); Note("late: " + s.BattleInfo); phase = 19; }
             else if (phase == 19 && t > nextPress)
             {
                 Note($"after FIGHT: rounds {s.Battle?.Rounds}, page: {s.Battle?.Message?.Replace('\n', ' ')}, pages {s.Battle?.PendingPages}");

@@ -149,6 +149,72 @@ namespace PhantasyStar2.EditorTools
             }
         }
 
+        // the party seen from behind in battle (tools/battle.py: 96x96 cells, origin at 48,72), by character id
+        static readonly string[] BattleParty =
+        {
+            "b-sprites-r-battle-2", "b-sprites-n-battle", "b-sprites-r-battle", "b-sprites-a-battle",
+            "b-sprites-h-battle", "b-sprites-a-battle-2", "b-sprites-k-battle", "b-sprites-s-battle",
+        };
+
+        /// <summary>Battle animation sheets: the party's battle sprites ("bparty_N"), each enemy's
+        /// body frames ("ebody_ID") and its effect frames ("efx_ID"), and the weapon and technique
+        /// effects ("fx_NAME"). Frames are cells in order, as the tools laid them out.</summary>
+        static void ImportBattle(string assets, StringBuilder manifest)
+        {
+            for (int ch = 0; ch < BattleParty.Length; ch++)
+            {
+                var src = Load(Path.Combine(assets, "party", "battle_sprites", BattleParty[ch] + ".png"));
+                var img = Downsample(src, 3, SheetBg);
+                string key = "bparty_" + ch;
+                Save(img, key);
+                manifest.Append($"sheet {key} {key} {img.w / 96} 1 96 96 {img.w / 96} 0\n");
+            }
+
+            var bodies = new List<string>();
+            foreach (var f in Directory.GetFiles(Path.Combine(assets, "enemies"), "*.png", SearchOption.AllDirectories))
+                if (!Path.GetFileNameWithoutExtension(f).EndsWith("effects")) bodies.Add(f);
+            for (int id = 1; id < Ids.PS2_ENEMY_COUNT; id++)
+            {
+                string body = EnemyFile(bodies, id);
+                if (body == null) continue;
+                AddSheet(manifest, Load(body), 3, 8, "ebody_" + id);
+                // its effects: "<name>-effects", else the family's "<letter>-effects"
+                string dir = Path.GetDirectoryName(body), name = Path.GetFileNameWithoutExtension(body);
+                string fx = Path.Combine(dir, name + "-effects.png");
+                if (!File.Exists(fx)) fx = Path.Combine(dir, Path.GetFileName(dir) + "-effects.png");
+                if (File.Exists(fx)) AddSheet(manifest, Load(fx), 3, 8, "efx_" + id);
+            }
+
+            foreach (var f in Directory.GetFiles(Path.Combine(assets, "battle_effects"), "*.png", SearchOption.AllDirectories))
+                AddSheet(manifest, Load(f), 3, 8, "fx_" + Path.GetFileNameWithoutExtension(f));
+        }
+
+        static void AddSheet(StringBuilder manifest, Img src, int scale, int perRow, string key)
+        {
+            if (!FindGrid(src, scale, perRow, out int cols, out int rows, out int frames))
+            {
+                Debug.LogWarning($"[ps2 art] {key}: no frame grid ({src.w}x{src.h})");
+                return;
+            }
+            var img = Downsample(src, scale, SheetBg);
+            Save(img, key);
+            manifest.Append($"sheet {key} {key} {cols} {rows} {img.w / cols} {img.h / rows} {frames} 0\n");
+        }
+
+        static string EnemyFile(List<string> files, int id)
+        {
+            if (EnemyFiles.TryGetValue(id, out var fixedName))
+                return files.Find(f => Path.GetFileNameWithoutExtension(f) == fixedName);
+            string found = null, want = Letters(Ps2.ps2_enemies[id].name);
+            foreach (var f in files)
+            {
+                string have = Letters(Path.GetFileNameWithoutExtension(f));
+                if (want.Length > 0 && have.EndsWith(want) &&
+                    (found == null || have.Length < Letters(Path.GetFileNameWithoutExtension(found)).Length)) found = f;
+            }
+            return found;
+        }
+
         /// <summary>The top-left cell, cut down to what is drawn in it.</summary>
         static Img Trim(Img s, int cellW, int cellH)
         {
@@ -215,6 +281,7 @@ namespace PhantasyStar2.EditorTools
                 manifest.Append($"screen {key} {key} 1 1 {img.w} {img.h} 1 0\n");
             }
             ImportEnemies(assets, manifest);
+            ImportBattle(assets, manifest);
 
             File.WriteAllText(Path.Combine(OutDir, "manifest.txt"), manifest.ToString());
             AssetDatabase.Refresh();
@@ -236,7 +303,10 @@ namespace PhantasyStar2.EditorTools
             return img;
         }
 
-        static bool IsBg(Color32 c) => c.r == SheetBg.r && c.g == SheetBg.g && c.b == SheetBg.b;
+        static readonly Color32 EffectBg = new Color32(40, 40, 60, 255);   // tools/effects.py's background
+
+        static bool IsBg(Color32 c) => c.r == SheetBg.r && c.g == SheetBg.g && c.b == SheetBg.b ||
+                                       c.r == EffectBg.r && c.g == EffectBg.g && c.b == EffectBg.b;
 
         /// <summary>Every `scale`-th pixel; `transparent` becomes alpha 0.</summary>
         static Img Downsample(Img s, int scale, Color32? transparent)

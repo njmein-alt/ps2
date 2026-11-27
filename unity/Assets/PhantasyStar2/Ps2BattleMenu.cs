@@ -47,6 +47,34 @@ namespace PhantasyStar2
         public int CursorValue => values.Count > 0 ? values[Cursor] : 0;
         public int Rounds { get; private set; }
 
+        /// <summary>What the battle picture shows with the current page (or, with no page, the
+        /// command phase): the action to animate on its first page, and who is standing.</summary>
+        public BattleShot Shot => shots.Count > 0 ? shots.Peek() : Still();
+        /// <summary>Goes up each time a page is turned: the picture's animation starts again.</summary>
+        public int ShotNumber { get; private set; }
+
+        readonly Queue<BattleShot> shots = new Queue<BattleShot>();
+        BattleShot next;            // the action whose first page is about to be queued
+
+        void Page(string text)
+        {
+            if (pages.Count == 0) ShotNumber++;             // a page comes up: its picture starts
+            pages.Enqueue(text);
+            shots.Enqueue(next ?? Still());
+            next = null;
+        }
+
+        /// <summary>Who is standing now, with no action.</summary>
+        BattleShot Still()
+        {
+            var s = new BattleShot();
+            for (int f = 0; f < 8; f++)
+                if (g.battle.fighter[8 + f].obj_id != 0 && g.battle.enemies[f].hp != 0) s.enemies |= 1 << f;
+            for (int p = 0; p <= System.Math.Min((int)g.party_count_m1, 3); p++)
+                if (g.chars[g.party[p]].hp != 0) s.party |= 1 << p;
+            return s;
+        }
+
         public Ps2BattleMenu(Ps2Session session, int formation)
         {
             this.session = session;
@@ -57,10 +85,10 @@ namespace PhantasyStar2
             session.Message += OnMessage;
             session.BattleActionPlayed += OnAction;
             session.BattleDeath += OnDeath;
-            pages.Enqueue(EnemySummary() + "\nappeared!");
+            Page(EnemySummary() + "\nappeared!");
             if (ambush)
             {
-                pages.Enqueue("The enemies strike first!");
+                Page("The enemies strike first!");
                 Finish(Ps2.ps2_battle_enemies_round(g));
             }
             else Top();
@@ -79,7 +107,7 @@ namespace PhantasyStar2
         {
             if (pages.Count > 0)
             {
-                if ((pressed & (Buttons.A | Buttons.B)) != 0) pages.Dequeue();
+                if ((pressed & (Buttons.A | Buttons.B)) != 0) { pages.Dequeue(); shots.Dequeue(); ShotNumber++; }
                 return;
             }
             if (state == State.Over || options.Count == 0) return;
@@ -162,7 +190,7 @@ namespace PhantasyStar2
         {
             string line = Ps2Text.Raw(script) ?? "Can't do that.";
             foreach (var page in line.Replace("{char}", Name(who)).Replace("\\n", "\n").Split(new[] { "\\p" }, StringSplitOptions.None))
-                pages.Enqueue(page);
+                Page(page);
         }
 
         void ItemChosen()
@@ -366,13 +394,13 @@ namespace PhantasyStar2
 
         void OnMessage(int script)
         {
-            foreach (var page in Ps2Text.Pages(session, script)) pages.Enqueue(page);
+            foreach (var page in Ps2Text.Pages(session, script)) Page(page);
         }
 
         void OnDeath(int f)
         {
             // characters have the original's own line ($1206)
-            if (f >= 8) pages.Enqueue(EnemyName(f - 8) + " is destroyed.");
+            if (f >= 8) Page(EnemyName(f - 8) + " is destroyed.");
         }
 
         void OnAction(BattleAction a)
@@ -393,6 +421,18 @@ namespace PhantasyStar2
                 case ActionKind.LoseTurn: text = actor + " can't move."; break;
                 default: text = "Nothing happens."; break;
             }
+            // the picture: who stood before, who acts with what, who was hit
+            var shot = new BattleShot { action = a, hasAction = true };
+            for (int f = 0; f < 8; f++)
+                if (g.battle.fighter[8 + f].obj_id != 0 && enemyHp[f] != 0) shot.enemies |= 1 << f;
+            for (int p = 0; p <= System.Math.Min((int)g.party_count_m1, 3); p++)
+                if (charHp[g.party[p]] != 0) shot.party |= 1 << p;
+            if (a.actor < 8)
+            {
+                var c = g.chars[a.actor & 7];
+                shot.weapon = c.equip[1] != 0 ? c.equip[1] : c.equip[2];
+                if (a.Kind == ActionKind.Technique && g.battle.command_used != CMD_ITEM) shot.tech = g.battle.technique;
+            }
             // the rules have been applied: what changed is this action's doing
             var changes = new List<string>();
             for (int f = 0; f < 16; f++)
@@ -400,18 +440,37 @@ namespace PhantasyStar2
                 int now = f < 8 ? g.chars[f].hp : g.battle.enemies[f - 8].hp;
                 int was = f < 8 ? charHp[f] : enemyHp[f - 8];
                 if (now == was) continue;
+                if (now < was) shot.hurt |= 1 << f; else shot.healed |= 1 << f;
+                if (now == 0) shot.killed |= 1 << f;
                 changes.Add($"{FighterName(f)} {(now < was ? "takes " + (was - now) + " damage" : "recovers " + (now - was) + " HP")}.");
             }
             if (changes.Count == 0 && (a.Kind == ActionKind.Attack || a.Kind == ActionKind.EnemyAttack))
                 changes.Add("No damage.");
             Remember();
+            next = shot;
             // three lines to a page
             for (int i = 0; i < changes.Count || i == 0; i += 2)
             {
                 var page = i == 0 ? text : "";
                 for (int k = i; k < i + 2 && k < changes.Count; k++) page += (page.Length > 0 ? "\n" : "") + changes[k];
-                pages.Enqueue(page);
+                Page(page);
             }
         }
+    }
+}
+
+namespace PhantasyStar2
+{
+    /// <summary>What the battle picture shows for one page (see Ps2BattleMenu.Shot). Fighters are
+    /// numbered as the engine does: 0-7 characters, 8-15 enemy slots.</summary>
+    public sealed class BattleShot
+    {
+        public bool hasAction;
+        public BattleAction action;
+        public int weapon;          // the actor's weapon (item id), for its swing or shot
+        public int tech = -1;       // the technique used, or -1
+        public int enemies;         // enemy slots standing at the start (bit per slot)
+        public int party;           // party slots standing at the start (bit per slot)
+        public int hurt, healed, killed;    // fighters (bit per fighter 0-15) this action hit
     }
 }

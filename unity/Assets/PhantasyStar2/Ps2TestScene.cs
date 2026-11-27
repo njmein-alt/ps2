@@ -630,24 +630,13 @@ namespace PhantasyStar2
 
         // ---- battle and building pictures ----------------------------------------------
 
-        const int EnemyFloor = 132;            // where the enemies stand on the battle grid
+        const int EnemyFloor = Ps2BattleView.EnemyFloor;   // where the enemies stand on the battle grid
 
-        /// <summary>Each used enemy slot's middle, side by side across the screen.</summary>
+        /// <summary>Each used enemy slot's middle, where the original puts it (EnemyXPosArray).</summary>
         IEnumerable<(int slot, int middle)> EnemyPlaces()
         {
-            int count = 0, widest = 24;
             for (int slot = 0; slot < 8; slot++)
-            {
-                if (!battle.EnemyUsed(slot)) continue;
-                count = slot + 1;
-                var art = Ps2Art.Enemy(battle.EnemyId(slot));
-                if (art != null) widest = Mathf.Max(widest, art.w);
-            }
-            if (count == 0) yield break;
-            int apart = Mathf.Min(widest + 6, (W - 8) / count);
-            for (int slot = 0; slot < count; slot++)
-                if (battle.EnemyUsed(slot))
-                    yield return (slot, W / 2 + (2 * slot - (count - 1)) * apart / 2);
+                if (battle.EnemyUsed(slot)) yield return (slot, Ps2BattleView.EnemyX(game.Game, slot));
         }
 
         void PaintBack(string picture)
@@ -666,16 +655,50 @@ namespace PhantasyStar2
             screen.Apply(false);
         }
 
+        readonly Ps2BattleView battleView = new Ps2BattleView();
+        Color32? backdrop;
+
+        /// <summary>The battle picture's backdrop: its commonest colour.</summary>
+        Color32 Backdrop()
+        {
+            if (backdrop.HasValue) return backdrop.Value;
+            var art = Ps2Art.Screen("battle");
+            var count = new Dictionary<int, int>();
+            int best = 0, bestN = -1;
+            if (art != null)
+                foreach (var c in art.px)
+                {
+                    int k = c.r << 16 | c.g << 8 | c.b;
+                    count.TryGetValue(k, out int n);
+                    count[k] = ++n;
+                    if (n > bestN) { bestN = n; best = k; }
+                }
+            backdrop = new Color32((byte)(best >> 16), (byte)(best >> 8), (byte)best, 255);
+            return backdrop.Value;
+        }
+        public string BattleInfo => battleView.Info;
+        int shownShot = -1;
+        float shotStart;
+
         void PaintBattle()
         {
             PaintBack("battle");
-            foreach (var (slot, middle) in EnemyPlaces())
+            // the animation of the page on show, timed from when it came up (60 frames a second)
+            if (battle.ShotNumber != shownShot) { shownShot = battle.ShotNumber; shotStart = Time.unscaledTime; }
+            int t = (int)((Time.unscaledTime - shotStart) * 60 * (FastHeld ? 4 : 1));
+            battleView.Update(game.Game, battle.Shot, t);
+            if (battleView.RedFlash)
             {
-                if (!battle.EnemyAlive(slot)) continue;
-                var art = Ps2Art.Enemy(battle.EnemyId(slot));
-                if (art != null) Ps2Art.Draw(art, screenTop, W, H, middle - art.w / 2, Mathf.Max(12, EnemyFloor - art.h));
-                else Fill(middle - 8, EnemyFloor - 16, 16, 16, new Color32(200, 60, 200, 255));
+                // the backdrop colour (palette 0 colour 0) turns red ($000E); the grid and the enemies do not
+                var back = Backdrop();
+                var red = new Color32(238, 0, 0, 255);
+                for (int i = 0; i < screenTop.Length; i++)
+                {
+                    var c = screenTop[i];
+                    if (c.r == back.r && c.g == back.g && c.b == back.b) screenTop[i] = red;
+                }
             }
+            foreach (var sp in battleView.Sprites) Ps2Art.DrawBattleSprite(sp, screenTop, W, H);
             Present();
         }
 
@@ -726,7 +749,7 @@ namespace PhantasyStar2
                 }
             var names = new List<string>();
             foreach (var kv in left) names.Add($"{kv.Key} x{kv.Value}");
-            if (names.Count > 0) Window(r, scale, 4, 2, 312, 25, string.Join("     ", names));
+            if (names.Count > 0 && battle.Message == null) Window(r, scale, 4, 2, 312, 20, string.Join("     ", names));
 
             // the letter the messages use, under each enemy of a group
             if (tagStyle == null) tagStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperCenter, font = GameFont };
@@ -741,22 +764,22 @@ namespace PhantasyStar2
                               name.Substring(kind.Length + 1), tagStyle);
             }
 
-            // below: what is happening, or the party and the menu
-            if (battle.Message != null)
-            {
-                Window(r, scale, 16, 142, 288, 74, battle.Message + "\n<size=" + (int)(7 * scale) + "><color=#aaaaaa>Z / Space: next</color></size>");
-                return;
-            }
-            var party = new StringBuilder();
-            for (int i = 0; i < Ps2.ps2_get_party_count(game.Game); i++)
+            // the party's state along the bottom, one box each, under their sprites
+            int members = Ps2.ps2_get_party_count(game.Game);
+            for (int i = 0; i < members; i++)
             {
                 var ch = game.GetChar(Ps2.ps2_get_party_member(game.Game, i));
-                if (i > 0) party.Append('\n');
-                party.Append($"{ch.Name}  {ch.hp}/{ch.maxHp}  TP {ch.tp}");
+                Window(r, scale, 4 + i * 78, 190, 76, 32, $"{ch.Name}\nHP {ch.hp}\nTP {ch.tp}");
             }
-            Window(r, scale, 4, 142, 128, 78, party.ToString());
+
+            // above the enemies: what is happening, or the orders being given
+            if (battle.Message != null)
+            {
+                Window(r, scale, 4, 2, 312, 48, battle.Message + "\n<size=" + (int)(6 * scale) + "><color=#aaaaaa>Z / Space: next</color></size>");
+                return;
+            }
             if (battle.Options.Count > 0)
-                Window(r, scale, 134, 142, 182, 78, MenuText(battle.Title, battle.Options, battle.Cursor, 5));
+                Window(r, scale, 4, 24, 160, 62, MenuText(battle.Title, battle.Options, battle.Cursor, 5));
         }
 
         void OnGUI()
