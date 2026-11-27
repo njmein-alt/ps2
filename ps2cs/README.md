@@ -1,0 +1,78 @@
+# The game logic, in C#
+
+The Phantasy Star II game rules (battles, field menu, shops and scenes, events,
+saves and the frame-by-frame map) are C# scripts in
+`unity/Assets/PhantasyStar2/Core/`. Unity compiles them like any other script:
+there is no native plugin or DLL to build, on any platform.
+
+They started as a C translation of the Mega Drive disassembly
+(innocenthedgehog/ps2disasm, US revision 2). That C version was converted to C#
+line by line, checked to behave identically, and then removed from the repo
+(it is in git history before the commit that deleted `ps2c/`).
+
+## Where things are
+
+| Path | What |
+|---|---|
+| `unity/Assets/PhantasyStar2/Core/` | The engine: `Ps2.Battle.cs`, `Ps2.Motion.cs` (map frame loop), `Ps2.Map.cs`, `Ps2.Interact.cs`, `Ps2.Field.cs`, `Ps2.Services.cs`, `Ps2.Scenes.cs`, `Ps2.Save.cs`, `Ps2.Core.cs`, `Ps2.Api.cs`; `Types.cs` (game state), `Consts.cs`, `Ids.cs`, `Data.cs` (ROM tables). |
+| `unity/Assets/PhantasyStar2/Ps2Session.cs` | What the game uses: one running game with C# events for sound, messages, YES/NO and battle beats. |
+| `unity/Assets/PhantasyStar2/Ps2TestScene.cs` | Debug view: collision-tile map, coloured boxes for actors, keyboard input. Scene: `Assets/Scenes/Ps2Test.unity`. |
+| `unity/Assets/Editor/` | Menu **PS2 > Create Test Scene**, **PS2 > Verify** (650 checks), **PS2 > Logic Check**; the play check and the trace runner. |
+| `ps2cs/golden/` | Results recorded from the C version, for checking the C# after changes. |
+| `ps2cs/verify.ps1` | Runs the checks and the trace scenarios in Unity and compares them with `golden/`. |
+| `ps2cs/core`, `ps2cs/tests` | .NET projects that compile the same code outside Unity (build check only). |
+
+## Driving the game
+
+```csharp
+var game = new Ps2Session(seed);
+game.Message += id => dialogue.Enqueue(id);       // script id; GetTextContext() for names/numbers
+game.Sound   += id => audio.Play(id);
+game.AskYesNo = () => lastYesNoAnswer;            // answered synchronously
+game.BeginMap();
+
+// fixed 60 Hz step
+var f = game.MapFrame(held, pressed, uiBusy: dialogue.Count > 0 || menuOpen);
+if (f.HasFlag(FrameFlags.MapChanged)) game.BeginMap();
+switch (game.Mode) { case GameMode.Battle: /* battle flow */ break;
+                     case GameMode.Scene:  /* shop/house UI, then BeginMap */ break; }
+
+for (int s = 0; s < Ps2Session.ActorSlots; s++)
+    if (game.GetActor(s, out var a) && a.Flags.HasFlag(ActorFlags.OnScreen))
+        Draw(a.id, a.frame, a.screenX - 128, a.screenY - 128);   // screen pixels, 320x224
+Ps2.ps2_get_camera(game.Game, out var camX, out var camY, out var mapW, out var mapH);
+```
+
+The rules functions are static methods on `Ps2` taking `game.Game`:
+battles `ps2_battle_start / ps2_battle_set_command / ps2_battle_round /
+ps2_battle_victory`, shops `ps2_shop_*`, saves `ps2_save_to / ps2_load_from`
+(1024-byte buffers in the cartridge's battery-RAM format), and so on.
+
+- **Always step at 60 Hz** and never skip or merge frames: movement, NPC timers
+  and the random numbers are per frame, so a seed plays out like the cartridge.
+- **`uiBusy` must be true while any window is open.**
+- **Messages and YES/NO questions are synchronous**: all of an interaction's
+  messages arrive inside one `MapFrame` call; queue them.
+- Integer widths in the engine are the original 8/16/32-bit ones on purpose
+  (wrap-around changes results). Keep the casts when editing.
+- `PS2_BUGFIXES` (Player Settings > Scripting Define Symbols) turns on the
+  disassembly's bug fixes. Only the default, cartridge-faithful build was
+  compared with the C version.
+- Gaps: message text is script ids only (no text engine yet); shops and houses
+  have rule functions but no menus; title, intro and ending aren't translated.
+
+## Checking after a change
+
+```
+powershell -ExecutionPolicy Bypass -File ps2cs\verify.ps1
+```
+
+Runs the 650 checks and 28 random scenarios (map walking, all 259 battle
+formations, and random menu, shop, scene, event, save and map calls) inside
+Unity, and compares them with the C version's recorded results. Each line holds
+a hash of the whole game state and of every sound, message and battle event, so
+any change in behaviour shows up. If you change the rules on purpose, the
+scenarios will differ from `golden/` from then on.
+
+The C# runs inside Unity in batch mode for this because Windows Application
+Control on this PC blocks freshly built .NET programs.

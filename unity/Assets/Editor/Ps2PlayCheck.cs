@@ -1,0 +1,124 @@
+// Ps2PlayCheck.cs - presses Play on the test scene, walks Rolf with scripted input,
+// saves screenshots and logs what happened, then quits the editor.
+//
+//   Unity -projectPath unity -executeMethod PhantasyStar2.EditorTools.Ps2PlayCheck.Run -ps2shots <folder>
+//
+// (Not batch mode: the Game view has to draw for the screenshots.)
+// Logic() runs the same walk headlessly and can be used from batch mode.
+using System;
+using System.IO;
+using System.Text;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+namespace PhantasyStar2.EditorTools
+{
+    [InitializeOnLoad]
+    public static class Ps2PlayCheck
+    {
+        const string KeyDir = "ps2playcheck.dir";
+        static double t0 = -1;
+        static int phase;
+        static readonly StringBuilder log = new StringBuilder();
+
+        static Ps2PlayCheck()
+        {
+            if (string.IsNullOrEmpty(SessionState.GetString(KeyDir, ""))) return;
+            EditorApplication.update += Tick;
+        }
+
+        public static void Run()
+        {
+            string dir = Path.GetFullPath("PlayCheck");
+            string[] a = Environment.GetCommandLineArgs();
+            for (int i = 0; i + 1 < a.Length; i++) if (a[i] == "-ps2shots") dir = a[i + 1];
+            Directory.CreateDirectory(dir);
+            SessionState.SetString(KeyDir, dir);
+            EditorSceneManager.OpenScene("Assets/Scenes/Ps2Test.unity");
+            var gv = EditorWindow.GetWindow(Type.GetType("UnityEditor.GameView,UnityEditor"));
+            gv.maximized = true;
+            gv.Focus();
+            EditorApplication.EnterPlaymode();
+        }
+
+        static void Note(string s) { log.Append(s).Append('\n'); Debug.Log("[ps2 play] " + s); }
+
+        static string Where(Ps2TestScene s)
+        {
+            var g = s.Session;
+            Ps2.ps2_get_position(g.Game, out int map, out _, out _);
+            g.GetActor(0, out var lead);
+            return $"mode {g.Mode}, map {map}, leader ({lead.x},{lead.y}) facing {lead.facing}, overlay: {(s.Overlay ?? "none").Split('\n')[0]}";
+        }
+
+        static void Shot(string dir, string name) => ScreenCapture.CaptureScreenshot(Path.Combine(dir, name));
+
+        static void Tick()
+        {
+            string dir = SessionState.GetString(KeyDir, "");
+            if (!EditorApplication.isPlaying) return;
+            var s = UnityEngine.Object.FindFirstObjectByType<Ps2TestScene>();
+            if (s == null || s.Session == null) return;
+            if (t0 < 0) t0 = EditorApplication.timeSinceStartup;
+            double t = EditorApplication.timeSinceStartup - t0;
+
+            Buttons held = Buttons.None;
+            if (phase == 0 && t > 3) { Note("start: " + Where(s)); Shot(dir, "1-paseo-start.png"); phase = 1; }
+            else if (phase == 1) { held = Buttons.Up; if (s.Overlay != null || t > 15) { Note("after walking north: " + Where(s)); phase = 2; t0 = EditorApplication.timeSinceStartup; } }
+            else if (phase == 2 && t > 1) { Shot(dir, "2-north.png"); phase = 3; }
+            else if (phase == 3 && t > 2) { held = Buttons.A; phase = 4; }
+            else if (phase == 4 && t > 2.5) { held = Buttons.None; phase = 5; }
+            else if (phase == 5) { held = t < 5 ? Buttons.Down : t < 9 ? Buttons.Left : Buttons.None; if (t > 10) { Note("after A, down, left: " + Where(s)); Shot(dir, "3-walk.png"); phase = 6; } }
+            else if (phase == 6 && t > 12) { held = Buttons.A; phase = 7; }
+            else if (phase == 7 && t > 13) { Note("after A: " + Where(s) + $", messages waiting {s.PendingMessages}"); Shot(dir, "4-after-a.png"); phase = 8; }
+            else if (phase == 8 && t > 15)
+            {
+                File.WriteAllText(Path.Combine(dir, "playcheck.txt"), log.ToString());
+                SessionState.EraseString(KeyDir);
+                EditorApplication.update -= Tick;
+                EditorApplication.Exit(0);
+                return;
+            }
+            Buttons h = held;
+            s.scriptedInput = () => h;
+        }
+
+        /// <summary>The handoff's checks, run on the engine without a scene.</summary>
+        [MenuItem("PS2/Logic Check")]
+        public static void Logic()
+        {
+            var sb = new StringBuilder();
+            var game = new Ps2Session(0x2A6D365A);
+            int messages = 0;
+            game.Message += _ => messages++;
+            game.BeginMap();
+            game.GetActor(0, out var start);
+            sb.Append($"start: map {Map(game)} leader ({start.x},{start.y})\n");
+            int lastY = start.y, lastChange = -1;
+            var steps = new StringBuilder();
+            for (int f = 0; f < 1200; f++)
+            {
+                Buttons dir = f < 96 ? Buttons.Down : Buttons.Up;    // 96 frames down (6 tiles at 16 frames), then back north
+                var fl = game.MapFrame(dir, (f == 0 || f == 96) ? dir : Buttons.None, false);
+                game.GetActor(0, out var a);
+                if (f < 96 && a.y != lastY && a.y % 16 == 0) { if (lastChange >= 0) steps.Append(f - lastChange).Append(' '); lastChange = f; }
+                lastY = a.y;
+                if (f == 95) sb.Append($"after 96 frames south: leader ({a.x},{a.y})\n");
+                if (game.Mode != GameMode.Map || (fl & FrameFlags.MapChanged) != 0)
+                {
+                    sb.Append($"frame {f}: mode {game.Mode}, flags {fl}, scene {Ps2.ps2_get_scene(game.Game, out _, out _, out _)}, map {Map(game)}\n");
+                    break;
+                }
+            }
+            sb.Append("frames per tile walking south: ").Append(steps).Append('\n');
+            sb.Append($"messages so far: {messages}\n");
+            string text = sb.ToString();
+            Debug.Log("[ps2 logic]\n" + text);
+            string[] a2 = Environment.GetCommandLineArgs();
+            for (int i = 0; i + 1 < a2.Length; i++) if (a2[i] == "-ps2shots") File.WriteAllText(Path.Combine(a2[i + 1], "logic.txt"), text);
+        }
+
+        static int Map(Ps2Session g) { Ps2.ps2_get_position(g.Game, out int m, out _, out _); return m; }
+    }
+}

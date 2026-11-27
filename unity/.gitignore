@@ -1,0 +1,14 @@
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+*.csproj
+*.sln
+*.user
+# native plugin binaries are built from ../ps2c (see ps2c/HANDOFF_UNITY.md), not committed
+/Assets/Plugins/**/*.dll
+/Assets/Plugins/**/*.so
+/Assets/Plugins/**/*.bundle

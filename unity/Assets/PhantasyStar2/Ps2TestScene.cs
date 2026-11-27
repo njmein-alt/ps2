@@ -1,0 +1,352 @@
+// Ps2TestScene.cs - a throwaway debug view for the C# engine (Core/).
+//
+// Add this component to any GameObject in an empty scene and press Play.
+// It runs the game at 60 frames a second through Ps2Session and draws the
+// map as coloured tiles from the collision data, with every actor as a
+// coloured box. No art, no text engine: messages show as script ids.
+//
+//   Arrows / WASD   walk            Z / Space   A (talk, close a message)
+//   X               B               C           C
+//   Y               toggle the answer to YES/NO questions
+//   P               pause           N           one frame while paused
+//   F (hold)        fast forward x4
+//   R               new game
+//
+// Battles are fought automatically (default commands). Scenes (shops,
+// houses) just show their number; press A to go back to the map.
+using System;
+using System.Collections.Generic;
+using System.Text;
+using UnityEngine;
+#if ENABLE_INPUT_SYSTEM && !ENABLE_LEGACY_INPUT_MANAGER
+using UnityEngine.InputSystem;
+#endif
+
+namespace PhantasyStar2
+{
+    public sealed class Ps2TestScene : MonoBehaviour
+    {
+        public uint seed = 0x2A6D365A;
+        public bool yesNoAnswer = true;
+        /// <summary>When set, read instead of the keyboard (used by the editor play check).</summary>
+        public Func<Buttons> scriptedInput;
+        public Ps2Session Session => game;
+        public string Overlay => overlay;
+        public int PendingMessages => messages.Count;
+
+        const int W = 320, H = 224;           // the Mega Drive screen
+        const double FrameTime = 1.0 / 60.0;
+
+        Ps2Session game;
+        Texture2D screen;
+        Color32[] pixels = new Color32[W * H];
+        int[] tiles;                          // ps2_get_tile_flags per 16x16 tile
+        int tilesW, tilesH, mapW, mapH, tileMap = -1;
+
+        readonly Queue<string> messages = new Queue<string>();
+        readonly List<string> log = new List<string>();
+        string overlay;                       // scene or game over: waits for A
+        Buttons prevHeld;
+        double acc;
+        bool paused, stepOnce;
+        long frames;
+        FrameFlags lastFlags;
+        int lastSound = -1;
+        GUIStyle style;
+
+        void Start()
+        {
+            if (Ps2.ps2_api_version() < 2)
+                Debug.LogError("ps2 plugin is too old: rebuild it from this source tree");
+            screen = new Texture2D(W, H, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            NewGame();
+        }
+
+        void NewGame()
+        {
+            game?.Dispose();
+            game = new Ps2Session(seed);
+            game.Message += OnMessage;
+            game.Sound += id => lastSound = id;
+            game.AskYesNo = () => { Log("YES/NO asked: answered " + (yesNoAnswer ? "YES" : "NO")); return yesNoAnswer; };
+            messages.Clear();
+            overlay = null;
+            tileMap = -1;
+            frames = 0;
+            game.BeginMap();
+            Log("new game, seed 0x" + seed.ToString("X8"));
+        }
+
+        void OnDestroy() { game?.Dispose(); game = null; }
+
+        void OnMessage(int script)
+        {
+            var t = game.GetTextContext();
+            messages.Enqueue($"Script ${script:X4}  (char {t.character}, item {t.item}, value {t.value})");
+        }
+
+        void Log(string s)
+        {
+            log.Add(s);
+            if (log.Count > 8) log.RemoveAt(0);
+            Debug.Log("[ps2] " + s);
+        }
+
+        // ---- input --------------------------------------------------------------------
+
+#if ENABLE_INPUT_SYSTEM && !ENABLE_LEGACY_INPUT_MANAGER
+        static bool K(Key k) => Keyboard.current != null && Keyboard.current[k].isPressed;
+        static bool KDown(Key k) => Keyboard.current != null && Keyboard.current[k].wasPressedThisFrame;
+        static Buttons ReadHeld()
+        {
+            Buttons b = Buttons.None;
+            if (K(Key.UpArrow) || K(Key.W)) b |= Buttons.Up;
+            if (K(Key.DownArrow) || K(Key.S)) b |= Buttons.Down;
+            if (K(Key.LeftArrow) || K(Key.A)) b |= Buttons.Left;
+            if (K(Key.RightArrow) || K(Key.D)) b |= Buttons.Right;
+            if (K(Key.Z) || K(Key.Space)) b |= Buttons.A;
+            if (K(Key.X)) b |= Buttons.B;
+            if (K(Key.C)) b |= Buttons.C;
+            if (K(Key.Enter)) b |= Buttons.Start;
+            return b;
+        }
+        static bool PausePressed => KDown(Key.P);
+        static bool StepPressed => KDown(Key.N);
+        static bool YesNoPressed => KDown(Key.Y);
+        static bool ResetPressed => KDown(Key.R);
+        static bool FastHeld => K(Key.F);
+#else
+        static bool K(KeyCode k) => Input.GetKey(k);
+        static Buttons ReadHeld()
+        {
+            Buttons b = Buttons.None;
+            if (K(KeyCode.UpArrow) || K(KeyCode.W)) b |= Buttons.Up;
+            if (K(KeyCode.DownArrow) || K(KeyCode.S)) b |= Buttons.Down;
+            if (K(KeyCode.LeftArrow) || K(KeyCode.A)) b |= Buttons.Left;
+            if (K(KeyCode.RightArrow) || K(KeyCode.D)) b |= Buttons.Right;
+            if (K(KeyCode.Z) || K(KeyCode.Space)) b |= Buttons.A;
+            if (K(KeyCode.X)) b |= Buttons.B;
+            if (K(KeyCode.C)) b |= Buttons.C;
+            if (K(KeyCode.Return)) b |= Buttons.Start;
+            return b;
+        }
+        static bool PausePressed => Input.GetKeyDown(KeyCode.P);
+        static bool StepPressed => Input.GetKeyDown(KeyCode.N);
+        static bool YesNoPressed => Input.GetKeyDown(KeyCode.Y);
+        static bool ResetPressed => Input.GetKeyDown(KeyCode.R);
+        static bool FastHeld => K(KeyCode.F);
+#endif
+
+        // ---- the 60 Hz loop -----------------------------------------------------------
+
+        void Update()
+        {
+            if (game == null) return;
+            if (ResetPressed) NewGame();
+            if (PausePressed) paused = !paused;
+            if (StepPressed) stepOnce = true;
+            if (YesNoPressed) yesNoAnswer = !yesNoAnswer;
+
+            Buttons held = scriptedInput != null ? scriptedInput() : ReadHeld();
+            int n;
+            if (paused) { n = stepOnce ? 1 : 0; stepOnce = false; acc = 0; }
+            else
+            {
+                acc += Time.unscaledDeltaTime * (FastHeld ? 4 : 1);
+                n = 0;
+                while (acc >= FrameTime && n < 8) { acc -= FrameTime; n++; }
+                if (n == 8) acc = 0;              // too far behind: drop time
+            }
+            for (int i = 0; i < n; i++) GameFrame(held);
+            Draw();
+        }
+
+        void GameFrame(Buttons held)
+        {
+            Buttons pressed = held & ~prevHeld;
+            prevHeld = held;
+
+            // A closes the message or overlay that is showing; the game doesn't see it
+            if ((pressed & Buttons.A) != 0 && (messages.Count > 0 || overlay != null))
+            {
+                pressed &= ~Buttons.A;
+                if (messages.Count > 0) messages.Dequeue();
+                else LeaveOverlay();
+            }
+            if (overlay != null) return;
+
+            bool busy = messages.Count > 0;
+            var f = game.MapFrame(held, pressed, busy);
+            frames++;
+            if (f != FrameFlags.None && f != FrameFlags.Step) lastFlags = f;
+
+            switch (game.Mode)
+            {
+                case GameMode.Battle: AutoBattle(); break;
+                case GameMode.Scene:
+                    int portrait, p0, p1;
+                    int scene = Ps2.ps2_get_scene(game.Game, out portrait, out p0, out p1);
+                    overlay = $"Scene {scene} (portrait {portrait}, params {p0}, {p1})\nThis test view has no scene UI. Press A to go back to the map.";
+                    Log("scene " + scene);
+                    break;
+                case GameMode.Map:
+                    if ((f & FrameFlags.MapChanged) != 0) { game.BeginMap(); Log("map " + MapNumber()); }
+                    break;
+                default:
+                    overlay = $"Game mode {game.Mode} (0x{(int)game.Mode:X2}). Press A for a new game.";
+                    break;
+            }
+        }
+
+        void LeaveOverlay()
+        {
+            var mode = game.Mode;
+            overlay = null;
+            if (mode == GameMode.Scene || mode == GameMode.Map)
+            {
+                Ps2.ps2_set_game_mode(game.Game, (int)GameMode.Map);
+                game.BeginMap();
+            }
+            else NewGame();
+        }
+
+
+        void AutoBattle()
+        {
+            int formation = Ps2.ps2_battle_formation(game.Game);
+            bool ambush = Ps2.ps2_battle_start(game.Game, (ushort)formation);
+            int r = ambush ? Ps2.ps2_battle_enemies_round(game.Game) : (int)BattleResult.Continue;
+            int rounds = 0;
+            while (r == (int)BattleResult.Continue && rounds < 200) { r = Ps2.ps2_battle_round(game.Game); rounds++; }
+            messages.Clear();                      // battle text isn't shown here
+            switch ((BattleResult)r)
+            {
+                case BattleResult.Won:
+                    Ps2.ps2_battle_victory(game.Game);
+                    messages.Clear();
+                    Log($"battle {formation}: won in {rounds} rounds");
+                    break;
+                case BattleResult.Lost:
+                    bool over = Ps2.ps2_battle_defeat(game.Game);
+                    Log($"battle {formation}: lost" + (over ? " - game over" : ""));
+                    break;
+                default:
+                    Ps2.ps2_battle_escaped(game.Game);
+                    Log($"battle {formation}: escaped");
+                    break;
+            }
+            if (game.Mode == GameMode.Map) game.BeginMap();
+            else overlay = $"Game mode {game.Mode} after the battle. Press A for a new game.";
+        }
+
+        int MapNumber() { Ps2.ps2_get_position(game.Game, out int map, out _, out _); return map; }
+
+        // ---- drawing ------------------------------------------------------------------
+
+        void LoadTiles()
+        {
+            Ps2.ps2_get_camera(game.Game, out _, out _, out mapW, out mapH);
+            tilesW = Math.Max(1, mapW / 16); tilesH = Math.Max(1, mapH / 16);
+            tiles = new int[tilesW * tilesH];
+            for (int ty = 0; ty < tilesH; ty++)
+                for (int tx = 0; tx < tilesW; tx++)
+                    tiles[ty * tilesW + tx] = Ps2.ps2_get_tile_flags(game.Game, ty * 16, tx * 16);
+            tileMap = MapNumber();
+        }
+
+        static Color32 TileColour(int f)
+        {
+            if ((f & 2) != 0) return new Color32(70, 110, 220, 255);        // exit / door / hole
+            int b = (f >> 8) & 0xFF;
+            byte v = (byte)(b * 37 % 24);                                     // vary by block, a little
+            if ((f & 1) != 0) return new Color32((byte)(40 + v), (byte)(40 + v), (byte)(48 + v), 255);
+            return new Color32((byte)(170 + v), (byte)(176 + v), (byte)(150 + v), 255);
+        }
+
+        static Color32 ActorColour(int id, int slot)
+        {
+            if (slot == 0) return new Color32(230, 40, 40, 255);              // leader
+            if (slot < 16) return new Color32(250, 150, 40, 255);             // party
+            if (id >= 0x16 && id <= 0x21) return new Color32(40, 170, 60, 255); // townspeople
+            if (id == 0x22) return new Color32(40, 220, 230, 255);            // Jet Scooter
+            if (id == 0x39 || id == 0x3A) return new Color32(240, 210, 40, 255); // chests
+            if (id == 0x3B || id == 0x3C) return new Color32(140, 90, 40, 255);  // doors
+            if (id == 0x37 || id == 0x38) return new Color32(0, 0, 0, 0);     // invisible blocks
+            return new Color32(200, 60, 200, 255);
+        }
+
+        void Fill(int x0, int y0, int w, int h, Color32 c)
+        {
+            if (c.a == 0) return;
+            for (int y = Math.Max(0, y0); y < Math.Min(H, y0 + h); y++)
+                for (int x = Math.Max(0, x0); x < Math.Min(W, x0 + w); x++)
+                    pixels[(H - 1 - y) * W + x] = c;                         // texture rows go up
+        }
+
+        void Draw()
+        {
+            if (MapNumber() != tileMap) LoadTiles();
+            if (mapW <= 0 || mapH <= 0) return;
+            Ps2.ps2_get_camera(game.Game, out int camX, out int camY, out _, out _);
+            int[] shake = new int[4];
+            Ps2.ps2_get_screen_shake(game.Game, shake);
+            camX += shake[3]; camY += shake[1];
+
+            for (int sy = 0; sy < H; sy++)
+            {
+                int wy = ((camY + sy) % mapH + mapH) % mapH;
+                int row = (wy >> 4) * tilesW;
+                int dst = (H - 1 - sy) * W;
+                for (int sx = 0; sx < W; sx++)
+                {
+                    int wx = ((camX + sx) % mapW + mapW) % mapW;
+                    var c = TileColour(tiles[row + (wx >> 4)]);
+                    if ((wx & 15) == 0 || (wy & 15) == 0) { c.r = (byte)(c.r * 7 / 8); c.g = (byte)(c.g * 7 / 8); c.b = (byte)(c.b * 7 / 8); }
+                    pixels[dst + sx] = c;
+                }
+            }
+
+            for (int slot = 0; slot < Ps2Session.ActorSlots; slot++)
+            {
+                if (!game.GetActor(slot, out var a)) continue;
+                if ((a.Flags & ActorFlags.OnScreen) == 0) continue;
+                int sx = a.screenX - 128, sy = a.screenY - 128;
+                var c = ActorColour(a.id, slot);
+                if ((a.Flags & ActorFlags.Frozen) != 0) c = new Color32(255, 255, 255, 255);
+                Fill(sx - 7, sy - 7, 14, 14, c);
+                int dir = a.facing >= 9 ? 3 : a.facing >= 6 ? 2 : a.facing >= 3 ? 1 : 0;   // up, down, left, right
+                int mx = dir == 2 ? -6 : dir == 3 ? 4 : -1, my = dir == 0 ? -6 : dir == 1 ? 4 : -1;
+                Fill(sx + mx, sy + my, 2, 2, new Color32(20, 20, 20, 255));
+            }
+            screen.SetPixels32(pixels);
+            screen.Apply(false);
+        }
+
+        void OnGUI()
+        {
+            if (game == null || screen == null) return;
+            float scale = Mathf.Max(1f, Mathf.Floor(Mathf.Min(Screen.width / (float)W, (Screen.height - 140) / (float)H)));
+            var r = new Rect((Screen.width - W * scale) / 2, 4, W * scale, H * scale);
+            GUI.DrawTexture(r, screen, ScaleMode.StretchToFill, false);
+
+            if (style == null) style = new GUIStyle(GUI.skin.label) { fontSize = 13, richText = true };
+            Ps2.ps2_get_position(game.Game, out int map, out int my, out int mx);
+            game.GetActor(0, out var lead);
+            var sb = new StringBuilder();
+            sb.Append($"map {map}  leader ({lead.x:X},{lead.y:X}) facing {lead.facing} frame {lead.frame}   frame {frames}   last flags {lastFlags}   sound {lastSound:X2}");
+            sb.Append($"   YES/NO answer: <b>{(yesNoAnswer ? "YES" : "NO")}</b> (Y){(paused ? "   <b>PAUSED</b> (P, N to step)" : "")}\n");
+            for (int i = 0; i < Ps2.ps2_get_party_count(game.Game); i++)
+            {
+                var ch = game.GetChar(Ps2.ps2_get_party_member(game.Game, i));
+                sb.Append($"{ch.Name} L{ch.level} HP {ch.hp}/{ch.maxHp} TP {ch.tp}/{ch.maxTp}    ");
+            }
+            sb.Append($"meseta {Ps2.ps2_get_money(game.Game)}\n");
+            foreach (var l in log) sb.Append(l).Append("   ");
+            GUI.Label(new Rect(8, r.yMax + 6, Screen.width - 16, 130), sb.ToString(), style);
+
+            string box = overlay ?? (messages.Count > 0 ? messages.Peek() + (messages.Count > 1 ? $"   (+{messages.Count - 1} more)" : "") + "\nZ / Space: next" : null);
+            if (box != null)
+                GUI.Box(new Rect(r.x + 16, r.yMax - 70 * Mathf.Min(scale, 2f), r.width - 32, 60 * Mathf.Min(scale, 2f)), box);
+        }
+    }
+}
