@@ -28,12 +28,14 @@ namespace PhantasyStar2
     {
         static Dictionary<int, Ps2Image> towns;
         static Dictionary<string, Ps2Sheet> sheets;
+        static Dictionary<string, Ps2Image> screens;
 
         static void Load()
         {
             if (sheets != null) return;
             towns = new Dictionary<int, Ps2Image>();
             sheets = new Dictionary<string, Ps2Sheet>();
+            screens = new Dictionary<string, Ps2Image>();
             var manifest = Resources.Load<TextAsset>("Ps2Art/manifest");
             if (manifest == null) { Debug.LogWarning("[ps2] no map art: run PS2 > Import Art"); return; }
             foreach (var line in manifest.text.Split('\n'))
@@ -43,6 +45,7 @@ namespace PhantasyStar2
                 var img = LoadImage("Ps2Art/" + f[2] + ".png");
                 if (img == null) continue;
                 if (f[0] == "town") towns[int.Parse(f[1])] = img;
+                else if (f[0] == "screen") screens[f[1]] = img;
                 else sheets[f[1]] = new Ps2Sheet
                 {
                     img = img, cols = int.Parse(f[3]), rows = int.Parse(f[4]), cellW = int.Parse(f[5]),
@@ -69,6 +72,13 @@ namespace PhantasyStar2
         {
             Load();
             return towns.TryGetValue(map, out var img) ? img : null;
+        }
+
+        /// <summary>A full 320x224 picture ("title", "gameover", "ending", "ending_0"...), or null.</summary>
+        public static Ps2Image Screen(string key)
+        {
+            Load();
+            return key != null && screens.TryGetValue(key, out var img) ? img : null;
         }
 
         static string SheetFor(int obj)

@@ -181,6 +181,50 @@ namespace PhantasyStar2.EditorTools
             Expect((flags & FrameFlags.MapChanged) != 0, "telepipe: the map frame did not report the change");
         }
 
+        // ---- the title, narration, ending and game over -----------------------------------
+
+        static void FrontEnd()
+        {
+            var title = Ps2FrontEnd.Title(false);
+            title.Press(Buttons.Down); title.Press(Buttons.A);
+            Expect(title.Choice == FrontChoice.NewGame, $"title: {title.Choice}");
+            title = Ps2FrontEnd.Title(true);
+            title.Press(Buttons.A);
+            Expect(title.Choice == FrontChoice.Continue, $"title with a save: {title.Choice}");
+
+            var intro = Ps2FrontEnd.Intro("ROLF");
+            var told = new StringBuilder();
+            for (int i = 0; i < 80 && intro.Choice == FrontChoice.None; i++)
+            {
+                Expect(intro.Message != null && intro.Message.Split('\n').Length <= 3 && !intro.Message.Contains("{"),
+                       "intro: bad page " + intro.Message);
+                told.Append(intro.Message).Append(' ');
+                intro.Press(Buttons.A);
+            }
+            string story = told.ToString().Replace('\n', ' ');
+            Expect(intro.Choice == FrontChoice.NewGame && story.Contains("Mother Brain") && story.Contains("I am ROLF") &&
+                   story.Contains("fate"), "intro: incomplete: " + story);
+            intro = Ps2FrontEnd.Intro("ROLF");
+            intro.Press(Buttons.B);
+            Expect(intro.Choice == FrontChoice.NewGame, "intro: B did not skip");
+
+            var s = new Ps2Session(5);
+            s.Game.party_count_m1 = 2; s.Game.party[1] = CHAR_NEI; s.Game.party[2] = 3;
+            var ending = Ps2FrontEnd.Ending(s);
+            var shown = new List<string>();
+            for (int i = 0; i < 20 && ending.Choice == FrontChoice.None; i++) { shown.Add(ending.Picture); ending.Press(Buttons.A); }
+            Expect(string.Join(",", shown) == "ending_0,ending_3,ending" && ending.Choice == FrontChoice.ToTitle,
+                   "ending: " + string.Join(",", shown));
+            foreach (var key in new[] { "title", "gameover", "ending", "ending_0", "ending_2", "ending_3", "ending_4", "ending_5", "ending_6", "ending_7" })
+            {
+                var art = Ps2Art.Screen(key);
+                Expect(art != null && art.w == 320 && art.h == 224, "screen art: " + key);
+            }
+            var over = Ps2FrontEnd.GameOver();
+            over.Press(Buttons.A);
+            Expect(over.Choice == FrontChoice.ToTitle, "game over: " + over.Choice);
+        }
+
         // ---- random presses -------------------------------------------------------------
 
         static uint noise;
@@ -231,12 +275,12 @@ namespace PhantasyStar2.EditorTools
         {
             problems.Clear();
             var report = new StringBuilder();
-            foreach (var test in new Action[] { Items, Equipment, TechniqueAndOrder, Telepipe })
+            foreach (var test in new Action[] { Items, Equipment, TechniqueAndOrder, Telepipe, FrontEnd })
             {
                 try { test(); }
                 catch (Exception e) { problems.Add($"{test.Method.Name}: {e}"); }
             }
-            report.Append("actions: use, give, drop, equip, technique, order, status, Telepipe\n");
+            report.Append("actions: use, give, drop, equip, technique, order, status, Telepipe; title, intro, ending, game over\n");
             RandomPresses(report);
             foreach (var p in problems) report.Append("FAIL ").Append(p).Append('\n');
             report.Append($"map menu check: {problems.Count} failures\n");

@@ -1,0 +1,121 @@
+// Ps2FrontEnd.cs - what is shown around the game: the title menu, the opening
+// narration, the ending and the game over screen. No drawing: a view shows the
+// Picture (a Ps2Art screen), the Message and the Options.
+//
+// The title menu has no logo or name; the narration is the game's own script. The
+// engine does not run these parts of the original, so they are staged here: the
+// narration plays before a new game, and the ending shows each companion's picture.
+using System;
+using System.Collections.Generic;
+
+namespace PhantasyStar2
+{
+    public enum FrontKind { Title, Intro, Ending, GameOver }
+    public enum FrontChoice { None, NewGame, Continue, ToTitle }
+
+    public sealed class Ps2FrontEnd
+    {
+        struct Page
+        {
+            public string text, picture;
+        }
+
+        readonly List<Page> pages = new List<Page>();
+        readonly List<string> options = new List<string>();
+        readonly List<FrontChoice> choices = new List<FrontChoice>();
+        int at;
+        string picture = "title";
+
+        public FrontKind Kind { get; private set; }
+        /// <summary>Set once this screen is finished: what the game should do next.</summary>
+        public FrontChoice Choice { get; private set; }
+        public string Message => at < pages.Count ? pages[at].text : null;
+        public string Picture => at < pages.Count ? pages[at].picture : picture;
+        public IReadOnlyList<string> Options => options;
+        public int Cursor { get; private set; }
+
+        /// <summary>The title menu. CONTINUE is offered when there is a save to load.</summary>
+        public static Ps2FrontEnd Title(bool canContinue)
+        {
+            var f = new Ps2FrontEnd { Kind = FrontKind.Title };
+            f.Add("NEW GAME", FrontChoice.NewGame);
+            if (canContinue)
+            {
+                f.Add("CONTINUE", FrontChoice.Continue);
+                f.Cursor = 1;
+            }
+            return f;
+        }
+
+        /// <summary>The narration before a new game. B or Start skips it.</summary>
+        public static Ps2FrontEnd Intro(string leader)
+        {
+            var f = new Ps2FrontEnd { Kind = FrontKind.Intro };
+            for (int script = 0x1401; script <= 0x1406; script++) f.AddScript(script, "title", leader);
+            for (int script = 0x1501; script <= 0x1504; script++) f.AddScript(script, "title", leader);   // the dream
+            return f;
+        }
+
+        // the ending pictures, by character id (Nei, id 1, has none)
+        static readonly string[] ending_pictures = { "ending_0", null, "ending_2", "ending_3", "ending_4", "ending_5", "ending_6", "ending_7" };
+
+        /// <summary>After the last speech: the companions who made it, one picture each.</summary>
+        public static Ps2FrontEnd Ending(Ps2Session session)
+        {
+            var f = new Ps2FrontEnd { Kind = FrontKind.Ending, picture = "ending" };
+            Ps2Game g = session.Game;
+            for (int i = 0; i <= g.party_count_m1; i++)
+            {
+                int id = g.party[i] & 7;
+                if (ending_pictures[id] != null)
+                    f.pages.Add(new Page { text = session.GetChar(id).Name, picture = ending_pictures[id] });
+            }
+            f.pages.Add(new Page { text = "THE END", picture = "ending" });
+            return f;
+        }
+
+        public static Ps2FrontEnd GameOver()
+        {
+            var f = new Ps2FrontEnd { Kind = FrontKind.GameOver, picture = "gameover" };
+            f.pages.Add(new Page { text = "GAME OVER", picture = "gameover" });
+            return f;
+        }
+
+        public void Press(Buttons pressed)
+        {
+            if (Choice != FrontChoice.None) return;
+            if (Kind == FrontKind.Title)
+            {
+                if ((pressed & (Buttons.Up | Buttons.Down)) != 0 && options.Count > 1) Cursor = 1 - Cursor;
+                if ((pressed & (Buttons.A | Buttons.Start)) != 0) Choice = choices[Cursor];
+                return;
+            }
+            if (Kind == FrontKind.Intro && (pressed & (Buttons.B | Buttons.Start)) != 0) at = pages.Count;
+            else if ((pressed & (Buttons.A | Buttons.Start)) != 0) at++;
+            else return;
+            if (at >= pages.Count) Choice = Kind == FrontKind.Intro ? FrontChoice.NewGame : FrontChoice.ToTitle;
+        }
+
+        void Add(string label, FrontChoice choice)
+        {
+            options.Add(label);
+            choices.Add(choice);
+        }
+
+        /// <summary>A script line, at most three lines to a page.</summary>
+        void AddScript(int script, string pictureKey, string leader)
+        {
+            string raw = Ps2Text.Raw(script);
+            if (raw == null) return;
+            raw = raw.Replace("{char}", leader).Replace("\\n", "\n");
+            foreach (var screen in raw.Split(new[] { "\\p" }, StringSplitOptions.None))
+            {
+                var lines = new List<string>();
+                foreach (var line in screen.Split('\n'))
+                    if (line.Trim().Length > 0) lines.Add(line.Trim());
+                for (int i = 0; i < lines.Count; i += 3)
+                    pages.Add(new Page { text = string.Join("\n", lines.GetRange(i, Math.Min(3, lines.Count - i))), picture = pictureKey });
+            }
+        }
+    }
+}

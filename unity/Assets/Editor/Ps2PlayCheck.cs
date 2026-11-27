@@ -52,6 +52,7 @@ namespace PhantasyStar2.EditorTools
             return $"mode {g.Mode}, map {map}, leader ({lead.x},{lead.y}) facing {lead.facing}, overlay: {(s.Overlay ?? "none").Split('\n')[0]}";
         }
 
+        static int introPhase;
         static double pressUntil = -1, nextPress;
         static Buttons pressButton;
         /// <summary>Holds a button long enough for the game to see it (one editor tick can be missed).</summary>
@@ -72,6 +73,27 @@ namespace PhantasyStar2.EditorTools
             double t = EditorApplication.timeSinceStartup - t0;
 
             Buttons held = Buttons.None;
+            // the title and the narration come first
+            if (introPhase < 4)
+            {
+                if (introPhase == 0 && t > 3) { Note("front: " + (s.Front == null ? "none" : s.Front.Kind + " [" + string.Join(", ", s.Front.Options) + "]")); Shot(dir, "0-title.png"); introPhase = 1; nextPress = t + 1; }
+                else if (introPhase == 1 && t > nextPress)
+                {
+                    // choose NEW GAME (CONTINUE is highlighted when a save exists)
+                    if (s.Front != null && s.Front.Options.Count > 1 && s.Front.Cursor == 1) { Press(Buttons.Down, t); nextPress = t + 0.8; }
+                    else { Press(Buttons.A, t); introPhase = 2; nextPress = t + 1.5; }
+                }
+                else if (introPhase == 2 && t > nextPress) { Note("intro: " + s.Front?.Message?.Replace('\n', ' ')); Shot(dir, "0-intro.png"); introPhase = 3; nextPress = t + 1; }
+                else if (introPhase == 3 && t > nextPress)
+                {
+                    // press B until the narration closes, then start the walk on a fresh clock
+                    if (s.Front != null) { Press(Buttons.B, t); nextPress = t + 1; }
+                    else { introPhase = 4; t0 = -1; pressUntil = -1; }
+                }
+                Buttons front = t < pressUntil ? pressButton : Buttons.None;
+                s.scriptedInput = () => front;
+                return;
+            }
             if (phase == 0 && t > 3) { Note("start: " + Where(s)); Shot(dir, "1-paseo-start.png"); phase = 1; }
             // north into Rolf's house, then leave it with B
             else if (phase == 1) { held = Buttons.Up; if (s.SceneMenu != null || t > 15) { Note("after walking north: " + Where(s)); phase = 2; nextPress = t + 1; } }

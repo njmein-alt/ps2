@@ -83,8 +83,12 @@ ps2_battle_victory`, shops `ps2_shop_*`, saves `ps2_save_to / ps2_load_from`
   Rolf's house plays the scene where Nei joins.
 - **The map menu**: `Ps2MapMenu` (items, techniques, equipment, status, party
   order), opened when `Ps2MapMenu.CanOpen(game)`; same interface again.
-- Gaps: title, intro and ending aren't translated; no sound; overworld and
-  dungeon art is missing.
+- **Title, intro, ending, game over**: `Ps2FrontEnd`. The engine doesn't run
+  these parts of the original, so they are staged here: a title menu over the
+  title background (no logo or name), the opening narration from the script, a
+  picture of each companion at the ending (no credits), and game over.
+- Gaps: no sound or music; no overworld, dungeon, battle or portrait art in the
+  screens; the original's opening walk and name entry are not there.
 
 ## Checking after a change
 

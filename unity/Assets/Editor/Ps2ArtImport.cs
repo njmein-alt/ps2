@@ -61,6 +61,21 @@ namespace PhantasyStar2.EditorTools
             ("jet_scooter", "vehicles/v-jet-scooter"),
         };
 
+        // full-screen pictures: key -> file under assets/screens (320x224, drawn at 3x)
+        static readonly (string key, string file)[] Screens =
+        {
+            ("title", "title/t-background-only"),
+            ("gameover", "title/t-game-over-background"),
+            ("ending", "ending/e-background"),
+            ("ending_0", "ending/e-r"),     // by character id: Rolf
+            ("ending_2", "ending/e-r-2"),   // Rudo
+            ("ending_3", "ending/e-a-2"),   // Amy
+            ("ending_4", "ending/e-h"),     // Hugh
+            ("ending_5", "ending/e-a"),     // Anna
+            ("ending_6", "ending/e-k"),     // Kain
+            ("ending_7", "ending/e-s"),     // Shir
+        };
+
         [MenuItem("PS2/Import Art")]
         public static void Run()
         {
@@ -101,6 +116,16 @@ namespace PhantasyStar2.EditorTools
                 Save(img, name);
                 manifest.Append($"sheet {key} {name} {cols} {rows} {img.w / cols} {img.h / rows} {frames} 4\n");
                 Debug.Log($"[ps2 art] {key}: {frames} frames, {cols}x{rows} cells of {img.w / cols}x{img.h / rows}");
+            }
+
+            foreach (var (key, file) in Screens)
+            {
+                var src = Load(Path.Combine(assets, "screens", file + ".png"));
+                var img = Downsample(src, 3, null);
+                string name = "screen_" + key;
+                Save(img, name);
+                manifest.Append($"screen {key} {name} 1 1 {img.w} {img.h} 1 0\n");
+                Debug.Log($"[ps2 art] screen {key}: {img.w}x{img.h}");
             }
 
             File.WriteAllText(Path.Combine(OutDir, "manifest.txt"), manifest.ToString());

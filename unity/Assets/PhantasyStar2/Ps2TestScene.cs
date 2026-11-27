@@ -52,6 +52,9 @@ namespace PhantasyStar2
         public Ps2MapMenu MapMenu => mapMenu;
         Ps2MapMenu mapMenu;
         bool startingMenu;
+        /// <summary>The title, narration, ending or game over screen, while showing.</summary>
+        public Ps2FrontEnd Front => front;
+        Ps2FrontEnd front;
 
         const int W = 320, H = 224;           // the Mega Drive screen
         const double FrameTime = 1.0 / 60.0;
@@ -79,6 +82,38 @@ namespace PhantasyStar2
                 Debug.LogError("ps2 plugin is too old: rebuild it from this source tree");
             screen = new Texture2D(W, H, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
             NewGame();
+            ShowTitle();
+        }
+
+        void ShowTitle() => front = Ps2FrontEnd.Title(((FileSaves)saves).Newest() >= 0);
+
+        void FrontFrame(Buttons pressed)
+        {
+            front.Press(pressed);
+            switch (front.Choice)
+            {
+                case FrontChoice.NewGame:
+                    bool afterIntro = front.Kind == FrontKind.Intro;
+                    if (afterIntro) { front = null; return; }
+                    NewGame();
+                    front = Ps2FrontEnd.Intro(game.GetChar(Ids.CHAR_ROLF).Name);
+                    return;
+                case FrontChoice.Continue:
+                    front = null;
+                    LoadGame();
+                    return;
+                case FrontChoice.ToTitle:
+                    NewGame();
+                    ShowTitle();
+                    return;
+            }
+        }
+
+        /// <summary>The game has left the map for good: the ending, or game over.</summary>
+        void GameEnded()
+        {
+            front = game.Mode == GameMode.Ending ? Ps2FrontEnd.Ending(game) : Ps2FrontEnd.GameOver();
+            Log(front.Kind.ToString());
         }
 
         void NewGame()
@@ -168,8 +203,8 @@ namespace PhantasyStar2
         void Update()
         {
             if (game == null) return;
-            if (ResetPressed) NewGame();
-            if (LoadPressed) LoadGame();
+            if (ResetPressed) { NewGame(); front = null; }
+            if (LoadPressed) { front = null; LoadGame(); }
             if (PausePressed) paused = !paused;
             if (StepPressed) stepOnce = true;
             if (TilesPressed) showTiles = !showTiles;
@@ -193,8 +228,15 @@ namespace PhantasyStar2
             Buttons pressed = held & ~prevHeld;
             prevHeld = held;
 
+            if (front != null) { FrontFrame(pressed); return; }
             if (mapMenu != null) { MenuFrame(pressed); return; }
             if (sceneMenu != null || game.Mode == GameMode.Scene) { SceneFrame(pressed); return; }
+            if (battle == null && (game.Mode == GameMode.Ending || game.Mode == GameMode.Sega))
+            {
+                if (messages.Count == 0) GameEnded();
+                else if ((pressed & Buttons.A) != 0) messages.Dequeue();
+                return;
+            }
 
             // a question: read its messages, then choose. The game waits meanwhile.
             if (game.WaitingForAnswer)
@@ -255,7 +297,7 @@ namespace PhantasyStar2
                     if ((f & FrameFlags.MapChanged) != 0) { game.BeginMap(); Log("map " + MapNumber()); }
                     break;
                 default:
-                    overlay = $"Game mode {game.Mode} (0x{(int)game.Mode:X2}). Press A for a new game.";
+                    if (messages.Count == 0) GameEnded();      // otherwise once the last lines are read
                     break;
             }
         }
@@ -304,7 +346,6 @@ namespace PhantasyStar2
             if (!sceneMenu.Done) return;
             EndSceneMenu();
             if (game.Mode == GameMode.Map) game.BeginMap();
-            else overlay = $"Game mode {game.Mode} after the scene. Press A for a new game.";
         }
 
         void EndSceneMenu()
@@ -370,7 +411,6 @@ namespace PhantasyStar2
             Log($"battle {battle.Formation}: {battle.Outcome} after {battle.Rounds} rounds");
             EndBattleMenu();
             if (game.Mode == GameMode.Map) game.BeginMap();
-            else overlay = $"Game mode {game.Mode} after the battle. Press A for a new game.";
         }
 
         void EndBattleMenu()
@@ -429,6 +469,17 @@ namespace PhantasyStar2
 
         void Draw()
         {
+            if (front != null)
+            {
+                Ps2Image art = Ps2Art.Screen(front.Picture);
+                var dark = new Color32(0, 0, 0, 255);
+                for (int y = 0; y < H; y++)
+                    for (int x = 0; x < W; x++)
+                        pixels[(H - 1 - y) * W + x] = art != null && x < art.w && y < art.h ? art.px[y * art.w + x] : dark;
+                screen.SetPixels32(pixels);
+                screen.Apply(false);
+                return;
+            }
             if (battle != null || sceneMenu != null)
             {
                 var back = new Color32(8, 8, 24, 255);
@@ -510,6 +561,18 @@ namespace PhantasyStar2
             GUI.Label(wr, text, boxStyle);
         }
 
+        void DrawFront(Rect r, float scale)
+        {
+            if (front.Options.Count > 0)
+                Window(r, scale, 110, 150, 100, 40, MenuText("", front.Options, front.Cursor, 2));
+            if (front.Message != null)
+            {
+                bool narration = front.Kind == FrontKind.Intro;
+                Window(r, scale, narration ? 16 : 8, narration ? 142 : 190, narration ? 288 : 110, narration ? 74 : 28,
+                       front.Message + (narration ? "\n<size=" + (int)(7 * scale) + "><color=#aaaaaa>Z / Space: next    X: skip</color></size>" : ""));
+            }
+        }
+
         void DrawDialogue(Rect r, float scale, Ps2DialogueMenu menu)
         {
             if (menu.Options.Count > 0)
@@ -582,6 +645,7 @@ namespace PhantasyStar2
             foreach (var l in log) sb.Append(l).Append("   ");
             GUI.Label(new Rect(8, r.yMax + 6, Screen.width - 16, 130), sb.ToString(), style);
 
+            if (front != null) { DrawFront(r, scale); return; }
             if (battle != null) { DrawBattle(r, scale); return; }
             if (sceneMenu != null) { DrawDialogue(r, scale, sceneMenu); return; }
             if (mapMenu != null) { DrawDialogue(r, scale, mapMenu); return; }
