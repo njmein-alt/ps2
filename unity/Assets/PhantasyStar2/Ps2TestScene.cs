@@ -75,6 +75,10 @@ namespace PhantasyStar2
         int lastSound = -1;
         GUIStyle style, boxStyle, tagStyle;
 
+        // the game's own letters, smoothed (ps2cs/tools/gen_font.py); null falls back to Unity's font
+        static Font gameFont;
+        static Font GameFont => gameFont != null ? gameFont : (gameFont = Resources.Load<Font>("Ps2Text/ps2font"));
+
         void Start()
         {
             if (Ps2.ps2_api_version() < 2)
@@ -544,8 +548,8 @@ namespace PhantasyStar2
         void Window(Rect r, float scale, float x, float y, float w, float h, string text)
         {
             if (boxStyle == null)
-                boxStyle = new GUIStyle(GUI.skin.box) { alignment = TextAnchor.UpperLeft, richText = true, wordWrap = true };
-            boxStyle.fontSize = (int)(10 * scale);
+                boxStyle = new GUIStyle(GUI.skin.box) { alignment = TextAnchor.UpperLeft, richText = true, wordWrap = true, font = GameFont };
+            boxStyle.fontSize = (int)(8 * scale);           // the game's letters are 8 pixels
             boxStyle.padding = new RectOffset((int)(8 * scale), (int)(8 * scale), (int)(6 * scale), (int)(6 * scale));
             boxStyle.normal.textColor = Color.white;
             var wr = new Rect(r.x + x * scale, r.y + y * scale, w * scale, h * scale);
@@ -553,7 +557,62 @@ namespace PhantasyStar2
             GUI.color = new Color(0.1f, 0.15f, 0.45f, 0.95f);
             GUI.DrawTexture(wr, Texture2D.whiteTexture);
             GUI.color = old;
-            GUI.Label(wr, text, boxStyle);
+            if (!Columns(wr, scale, w, text)) GUI.Label(wr, text, boxStyle);
+        }
+
+        GUIStyle cellStyle;
+
+        /// <summary>Menus line up their columns with spaces, as the game does with its fixed-width
+        /// letters. The smooth font spaces letters by their width, so a line whose parts are
+        /// separated by two or more spaces is drawn part by part, each where the game would put it:
+        /// on its 8-pixel grid. False (draw it as one label) when no line needs that, or a line
+        /// would not fit as the game lays it out.</summary>
+        bool Columns(Rect wr, float scale, float w, string text)
+        {
+            var lines = text.Split('\n');
+            bool any = false;
+            foreach (var line in lines)
+            {
+                if (line.IndexOf('<') >= 0) continue;              // titles and hints: drawn whole
+                if (line.Length * 8 > w - 16) return false;      // a message that wraps
+                if (line.Contains("  ")) any = true;
+            }
+            if (!any) return false;
+            if (cellStyle == null)
+                cellStyle = new GUIStyle(GUI.skin.label)
+                    { richText = true, wordWrap = false, padding = new RectOffset(), margin = new RectOffset() };
+            cellStyle.font = boxStyle.font;
+            cellStyle.fontSize = boxStyle.fontSize;
+            cellStyle.normal.textColor = boxStyle.normal.textColor;
+            float x0 = wr.x + boxStyle.padding.left, y = wr.y + boxStyle.padding.top;
+            float lineH = cellStyle.lineHeight;
+            foreach (var line in lines)
+            {
+                if (line.IndexOf('<') >= 0 || !line.Contains("  ") && !line.StartsWith("> "))
+                {
+                    GUI.Label(new Rect(x0, y, wr.width, lineH * 1.5f), line, cellStyle);
+                }
+                else
+                {
+                    int i = 0;
+                    if (line.StartsWith("> "))                     // the cursor: its own column
+                    {
+                        GUI.Label(new Rect(x0, y, wr.width, lineH * 1.5f), ">", cellStyle);
+                        i = 1;
+                    }
+                    while (i < line.Length)
+                    {
+                        while (i < line.Length && line[i] == ' ') i++;
+                        int start = i;
+                        // a part ends at two spaces in a row (one space belongs to the part)
+                        while (i < line.Length && !(line[i] == ' ' && i + 1 < line.Length && line[i + 1] == ' ')) i++;
+                        if (i > start)
+                            GUI.Label(new Rect(x0 + start * 8 * scale, y, wr.width, lineH * 1.5f), line.Substring(start, i - start), cellStyle);
+                    }
+                }
+                y += lineH;
+            }
+            return true;
         }
 
         void DrawFront(Rect r, float scale)
@@ -649,7 +708,7 @@ namespace PhantasyStar2
             int first = Mathf.Clamp(cursor - lines / 2, 0, Mathf.Max(0, options.Count - lines));
             var menu = new StringBuilder(title.Length > 0 ? "<color=#aaaaaa>" + title + "</color>\n" : "");
             for (int i = first; i < options.Count && i < first + lines; i++)
-                menu.Append(i == cursor ? "> " : "   ").Append(options[i]).Append('\n');
+                menu.Append(i == cursor ? "> " : "  ").Append(options[i]).Append('\n');
             return menu.ToString();
         }
 
@@ -669,7 +728,7 @@ namespace PhantasyStar2
             if (names.Count > 0) Window(r, scale, 4, 2, 312, 25, string.Join("     ", names));
 
             // the letter the messages use, under each enemy of a group
-            if (tagStyle == null) tagStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperCenter };
+            if (tagStyle == null) tagStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperCenter, font = GameFont };
             tagStyle.fontSize = (int)(7 * scale);
             tagStyle.normal.textColor = Color.white;
             foreach (var (slot, middle) in EnemyPlaces())

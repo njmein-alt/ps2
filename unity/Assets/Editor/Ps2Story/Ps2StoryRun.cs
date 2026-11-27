@@ -425,7 +425,7 @@ namespace PhantasyStar2.EditorTools
 
         // ---- playing -----------------------------------------------------------------------
 
-        static int lostFights;
+        static int lostFights, problems;
 
         static void MakeUnbeatable()
         {
@@ -450,7 +450,9 @@ namespace PhantasyStar2.EditorTools
         {
             battles++;
             int formation = ps2_battle_formation(g);
-            MakeUnbeatable();
+            // Nei's fight with Neifirst is the story: she goes in alone, as she is, and loses
+            bool asIs = formation == FORMATION_NEIFIRST && g.party_count_m1 == 0;
+            if (!asIs) MakeUnbeatable();
             var before = new Ps2Game();
             before.CopyFrom(g);
             // Nei's fight with Neifirst is the story: she goes in alone, as she is
@@ -462,12 +464,16 @@ namespace PhantasyStar2.EditorTools
                 // a long fight: run, but never from a story fight (the original lets even a boss be fled
                 // 1 time in 256; fleeing Nei's lone fight with Neifirst leaves her the whole party)
                 if (menu.Rounds > 60 && formation < 0x100) { menu.Press(Buttons.Down); menu.Press(Buttons.Down); menu.Press(Buttons.A); continue; }
-                MakeUnbeatable();
+                if (!asIs) MakeUnbeatable();
                 menu.Press(Buttons.A);                      // FIGHT is the first choice
             }
             if (formation >= 0x100 || menu.Outcome != BattleOutcome.Won)
                 Note($"  battle {formation}: {menu.Outcome} after {menu.Rounds} rounds");
-            if (!menu.Done) Note($"  PROBLEM: battle {formation} did not end");
+            if (!menu.Done)
+            {
+                Note($"  PROBLEM: battle {formation} did not end");
+                problems++;
+            }
             menu.Dispose();
             if (game.Mode != GameMode.Map && g.map < 0x100 && menu.Outcome == BattleOutcome.GameOver)
             {
@@ -596,7 +602,7 @@ namespace PhantasyStar2.EditorTools
             int quiet = 0;
             for (int n = 0; n < 20000; n++)
             {
-                if (game.Mode == GameMode.Ending || game.Mode == GameMode.Sega) return false;
+                if (game.Mode == GameMode.Ending || game.Mode == GameMode.Sega || problems >= 20) return false;
                 if (game.WaitingForAnswer)
                 {
                     if (game.Answer(Answer())) After((FrameFlags)game.Result);
@@ -837,7 +843,7 @@ namespace PhantasyStar2.EditorTools
                 var clock = System.Diagnostics.Stopwatch.StartNew();
                 runTime.Restart();
                 if (!Settle("start")) return;
-                while (rounds++ < 6000 && clock.Elapsed.TotalMinutes < 40)
+                while (rounds++ < 6000 && clock.Elapsed.TotalMinutes < 40 && problems < 20)
                 {
                     if (!Settle("between visits")) break;
                     if (rounds % 40 == 0) blockedNow.Clear();
