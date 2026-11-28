@@ -871,7 +871,8 @@ namespace PhantasyStar2
             GUI.color = new Color(0.1f, 0.15f, 0.55f, 1f);
             GUI.DrawTexture(new Rect(wr.x + f1 + f2, wr.y + f1 + f2, wr.width - 2 * (f1 + f2), wr.height - 2 * (f1 + f2)), Texture2D.whiteTexture);
             GUI.color = old;
-            if (!Columns(wr, scale, w, text)) GUI.Label(wr, text, boxStyle);
+            if (text.IndexOf(Chosen) >= 0 || text.IndexOf(Choice) >= 0) MenuLines(wr, scale, text);
+            else if (!Columns(wr, scale, w, text)) GUI.Label(wr, text, boxStyle);
             windowPad = 8;
         }
 
@@ -884,6 +885,46 @@ namespace PhantasyStar2
         }
 
         GUIStyle cellStyle;
+
+        /// <summary>A menu: each choice's box (hollow, or red for the chosen one) and its text on
+        /// the 8-pixel grid, parts split by two spaces as in Columns; other lines as they are.</summary>
+        void MenuLines(Rect wr, float scale, string text)
+        {
+            if (cellStyle == null)
+                cellStyle = new GUIStyle(GUI.skin.label) { richText = true, wordWrap = false, padding = new RectOffset(), margin = new RectOffset() };
+            cellStyle.font = boxStyle.font;
+            cellStyle.fontSize = boxStyle.fontSize;
+            cellStyle.normal.textColor = Color.white;
+            bool tight = windowPad < 8;                         // a narrow window: the original's 8-pixel rows
+            float x0 = wr.x + boxStyle.padding.left, y = wr.y + (tight ? 5 * scale : boxStyle.padding.top), lineH = cellStyle.lineHeight;
+            float step = tight ? 8 * scale : lineH;
+            var old = GUI.color;
+            foreach (var line in text.Split('\n'))
+            {
+                if (line.Length > 0 && (line[0] == Chosen || line[0] == Choice))
+                {
+                    float bw = 7 * scale, bh = 6 * scale, by = y + lineH * 0.2f;
+                    float bx = line.Length == 1 ? wr.center.x - bw / 2 : x0;     // a box alone on its line: centred
+                    GUI.color = new Color(0.78f, 0.78f, 0.84f, 1f);
+                    GUI.DrawTexture(new Rect(bx, by, bw, bh), Texture2D.whiteTexture);
+                    GUI.color = line[0] == Chosen ? new Color(0.9f, 0.12f, 0.12f, 1f) : new Color(0.1f, 0.15f, 0.55f, 1f);
+                    GUI.DrawTexture(new Rect(bx + scale, by + scale, bw - 2 * scale, bh - 2 * scale), Texture2D.whiteTexture);
+                    GUI.color = old;
+                    int i = 1;
+                    while (i < line.Length)
+                    {
+                        while (i < line.Length && line[i] == ' ') i++;
+                        int start = i;
+                        while (i < line.Length && !(line[i] == ' ' && i + 1 < line.Length && line[i + 1] == ' ')) i++;
+                        if (i > start)
+                            GUI.Label(new Rect(x0 + (start + 0.25f) * 8 * scale, y, wr.width, lineH * 1.5f), line.Substring(start, i - start), cellStyle);
+                    }
+                }
+                else if (line.Length > 0) GUI.Label(new Rect(x0, y, wr.width, lineH * 1.5f), line, cellStyle);
+                y += step;
+            }
+            GUI.color = old;
+        }
 
         /// <summary>Menus line up their columns with spaces, as the game does with its fixed-width
         /// letters. The smooth font spaces letters by their width, so a line whose parts are
@@ -1091,7 +1132,7 @@ namespace PhantasyStar2
             bool top = o.Count > 0 && o[0] == "ITEM";
             string[] labels = { "ITEM", "STATE", "TECH", "STRNG", "EQP" };
             if (top) Window(r, scale, 8, 8, 72, 72, MenuText("", o, menu.Cursor, 5));
-            else Window(r, scale, 8, 8, 72, 72, "  " + string.Join("\n  ", labels));
+            else Window(r, scale, 8, 8, 72, 72, Choice + " " + string.Join("\n" + Choice + " ", labels));
             if (top) Window(r, scale, 16, 144, 104, 24, "MST " + Ps2.ps2_get_money(game.Game));   // WinID_MenuMeseta, with the menu itself only
             if (o.Count > 0 && !top)
             {
@@ -1230,13 +1271,18 @@ namespace PhantasyStar2
         }
 
         /// <summary>Menu lines, scrolled so the highlighted one is visible.</summary>
+        // The original's choices each have a small box before them (tiles $B4 $B5), the chosen
+        // one red (Obj_RedCursor over it). Menu lines start with one of these two marks and the
+        // windows draw the box.
+        const char Chosen = '\u0001', Choice = '\u0002';
+
         static string MenuText(string title, IReadOnlyList<string> options, int cursor, int lines)
         {
             if (title.Length > 0) lines--;
             int first = Mathf.Clamp(cursor - lines / 2, 0, Mathf.Max(0, options.Count - lines));
             var menu = new StringBuilder(title.Length > 0 ? "<color=#aaaaaa>" + title + "</color>\n" : "");
             for (int i = first; i < options.Count && i < first + lines; i++)
-                menu.Append(i == cursor ? "> " : "  ").Append(options[i]).Append('\n');
+                menu.Append(i == cursor ? Chosen : Choice).Append(' ').Append(options[i]).Append('\n');
             return menu.ToString();
         }
 
@@ -1286,8 +1332,9 @@ namespace PhantasyStar2
             }
             bool top = battle.ChoosingInBox;
             var labels = battle.BoxLabels;
-            NarrowWindow(r, scale, 136, 168, 48, 48, (top && battle.Cursor == 0 ? ">" : " ") + labels[0] + "\n\n" +
-                                                     (top && battle.Cursor == 1 ? ">" : " ") + labels[1]);
+            // each choice's box on its own line above it (PlaneMap_WinBattleOptions)
+            NarrowWindow(r, scale, 136, 168, 48, 48, (top && battle.Cursor == 0 ? Chosen : Choice) + "\n" + labels[0] + "\n" +
+                                                     (top && battle.Cursor == 1 ? Chosen : Choice) + "\n" + labels[1]);
 
             // what is happening: just above the boxes (WinID_BattleMessage is 72, 136, 176x32; wider
             // and taller here, as these pages say more than the original's)
@@ -1363,7 +1410,7 @@ namespace PhantasyStar2
 
             if (Choosing)
             {
-                Window(r, scale, 240, 88, 56, 40, choiceYes ? "> YES\n   NO" : "   YES\n> NO");
+                Window(r, scale, 240, 88, 56, 40, (choiceYes ? Chosen : Choice) + " YES\n" + (choiceYes ? Choice : Chosen) + " NO");
             }
         }
     }
