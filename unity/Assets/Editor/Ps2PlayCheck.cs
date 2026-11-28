@@ -49,7 +49,7 @@ namespace PhantasyStar2.EditorTools
             var g = s.Session;
             Ps2.ps2_get_position(g.Game, out int map, out _, out _);
             g.GetActor(0, out var lead);
-            return $"mode {g.Mode}, map {map}, leader ({lead.x},{lead.y}) facing {lead.facing}, overlay: {(s.Overlay ?? "none").Split('\n')[0]}";
+            return $"mode {g.Mode}, map {map}, leader ({lead.x},{lead.y}) facing {lead.facing}, overlay: {(s.Overlay ?? "none").Split('\n')[0]}, music {s.MusicPlaying:X}";
         }
 
         static int introPhase;
@@ -171,7 +171,7 @@ namespace PhantasyStar2.EditorTools
             else if (phase == 151 && t > 27.2) { Shot(dir, "7b-battle-fade.png"); phase = 16; }     // the fade to white
             else if (phase == 16 && t > 29)
             {
-                Note($"battle started: {s.Battle != null}, page: {s.Battle?.Message?.Replace('\n', ' ')}");
+                Note($"battle started: {s.Battle != null}, page: {s.Battle?.Message?.Replace('\n', ' ')}, music {s.MusicPlaying:X}");
                 Shot(dir, "8-battle-start.png"); nextPress = t + 1; phase = 17;
             }
             else if (phase == 17)                    // read the pages until the menu shows
@@ -217,7 +217,7 @@ namespace PhantasyStar2.EditorTools
                 g.game_mode = (byte)Ids.GAMEMODE_SCENE;
                 phase = 23; nextPress = t + 1.5;
             }
-            else if (phase == 23 && t > nextPress) { Note("shop: " + SceneText(s)); Shot(dir, "12-shop.png"); nextPress = t + 1; phase = 24; }
+            else if (phase == 23 && t > nextPress) { Note("shop: " + SceneText(s) + $", music {s.MusicPlaying:X}"); Shot(dir, "12-shop.png"); nextPress = t + 1; phase = 24; }
             else if (phase == 24 && t > nextPress) { Press(Buttons.A, t); nextPress = t + 1.2; phase = 25; }     // BUY
             else if (phase == 25 && t > nextPress) { Note("shop stock: " + SceneText(s)); Shot(dir, "13-shop-stock.png"); nextPress = t + 1; phase = 26; }
             else if (phase == 26 && t > nextPress) { Press(Buttons.A, t); nextPress = t + 1.2; phase = 27; }     // first item

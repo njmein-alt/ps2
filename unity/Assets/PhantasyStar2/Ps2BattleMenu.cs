@@ -37,6 +37,8 @@ namespace PhantasyStar2
         public BattleOutcome Outcome { get; private set; }
         /// <summary>The battle is over and every page has been read.</summary>
         public bool Done => state == State.Over && pages.Count == 0;
+        /// <summary>The fight is over (its last pages may still be up).</summary>
+        public bool Over => state == State.Over;
         /// <summary>The page to show, or null when the menu is showing.</summary>
         public string Message => pages.Count > 0 ? pages.Peek() : null;
         public int PendingPages => pages.Count;

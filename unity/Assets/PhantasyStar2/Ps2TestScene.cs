@@ -91,7 +91,69 @@ namespace PhantasyStar2
             ShowTitle();
         }
 
-        void ShowTitle() => front = Ps2FrontEnd.Title(((FileSaves)saves).Newest() >= 0);
+        void ShowTitle() { front = Ps2FrontEnd.Title(((FileSaves)saves).Newest() >= 0); PlayMusic(Ids.MUSIC_PHANTASY); }
+
+        // ---- music --------------------------------------------------------------------------
+        // The tracks are Ps2Music/music_XX (XX = the game's music number), cut from Luke Jansen's
+        // "Phantasy Star II - Compilation Remix" by ps2cs/tools/gen_music.py and kept out of git;
+        // without them the game is silent. What plays when is the original's: the map's own track
+        // (sent by the engine), $92 for a fight and $93 for a boss (GameMode_Battle), $94 once it
+        // is won, the scene's track (SceneMusicPtrs), $95 for game over, $81 for the title, $8F
+        // for the dream, $93 then $97 for the ending. The remix has no Bracky News (the shops):
+        // Step Up plays instead.
+
+        AudioSource music;
+        int musicNow = -1;
+        /// <summary>For checks: the music number playing, or -1.</summary>
+        public int MusicPlaying => music != null && music.isPlaying ? musicNow : -1;
+
+        static readonly int[] sceneMusic =
+        {
+            0x8D, 0x8D, 0x8B, 0x8C, 0x8B, 0x8C, 0x8C, 0x8B, 0x8E, 0x8B, 0x8E, 0x8E, 0x8B, 0x8B, 0x8E, 0x8B, 0x88, 0x8F, 0x90,
+        };
+
+        void PlayMusic(int id)
+        {
+            if (id == Ids.MUSIC_BRACKY_NEWS) id = Ids.MUSIC_STEP_UP;
+            if (id == musicNow) return;
+            if (music == null)
+            {
+                music = gameObject.AddComponent<AudioSource>();
+                music.loop = true;
+                music.volume = 0.6f;
+                if (FindObjectOfType<AudioListener>() == null) gameObject.AddComponent<AudioListener>();
+            }
+            var clip = Resources.Load<AudioClip>($"Ps2Music/music_{id:X2}");
+            musicNow = id;
+            if (clip == null) { music.Stop(); return; }
+            music.clip = clip;
+            music.Play();
+        }
+
+        void StopMusic() { if (music != null) music.Stop(); musicNow = -1; }
+
+        void OnSound(int id)
+        {
+            lastSound = id;
+            if (id >= Ids.MUSIC_PHANTASY && id <= Ids.MUSIC_NEVER_DREAM && !demo) PlayMusic(id);
+            else if (id == 0xE0 || id == 0xE1) StopMusic();              // the sound driver's fade / stop
+        }
+
+        /// <summary>Music that the screen on show calls for, beside what the engine asks.</summary>
+        void MusicFrame()
+        {
+            if (battle != null)
+                PlayMusic(battle.Over && battle.Outcome == BattleOutcome.Won ? Ids.MUSIC_MOVEMENT
+                          : game.Game.battle.formation >= 0x100 ? Ids.MUSIC_THE_PLACE_OF_DEATH : Ids.MUSIC_RISE_OR_FALL);
+            else if (sceneMenu != null && sceneMenu.Scene >= 0 && sceneMenu.Scene < sceneMusic.Length && !(sceneMenu.Picture == "lutz" || sceneMenu.Picture == "tyler"))
+                PlayMusic(sceneMusic[sceneMenu.Scene]);
+            else if (front != null && front.Kind == FrontKind.Intro) PlayMusic(Ids.MUSIC_DREAM);
+            else if (front != null && front.Kind == FrontKind.GameOver) PlayMusic(Ids.MUSIC_OVER);
+            else if (front != null && front.Kind == FrontKind.Ending) PlayMusic(front.Credits ? Ids.MUSIC_NEVER_DREAM : Ids.MUSIC_THE_PLACE_OF_DEATH);
+            else if (sceneLeft) { sceneLeft = false; musicNow = -1; PlayMusic(Ps2.ps2_maps[MapNumber() % Consts.PS2_MAP_COUNT].music); }
+        }
+
+        bool sceneLeft;
 
         /// <summary>For checks: a new game's title screen.</summary>
         public void BackToTitle() { demo = false; NewGame(); ShowTitle(); titleIdle = 0; }
@@ -202,7 +264,7 @@ namespace PhantasyStar2
             saves = saves ?? new FileSaves();
             game = new Ps2Session(seed);
             game.Message += OnMessage;
-            game.Sound += id => lastSound = id;
+            game.Sound += OnSound;
             messages.Clear();
             overlay = null;
             tileMap = -1;
@@ -298,6 +360,7 @@ namespace PhantasyStar2
             }
             if (fadeStage != Fade.None) AdvanceFade(n);       // the game waits while the screen fades
             else for (int i = 0; i < n && fadeStage == Fade.None; i++) GameFrame(held);
+            MusicFrame();
             Draw();
         }
 
@@ -471,6 +534,7 @@ namespace PhantasyStar2
 
         void EndSceneMenu()
         {
+            if (sceneMenu != null) sceneLeft = true;           // back to the map's own music
             sceneMenu?.Dispose();
             sceneMenu = null;
         }
@@ -545,6 +609,7 @@ namespace PhantasyStar2
 
         void EndBattleMenu()
         {
+            if (battle != null) sceneLeft = true;
             battle?.Dispose();
             battle = null;
         }
