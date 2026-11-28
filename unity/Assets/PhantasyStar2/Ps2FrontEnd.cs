@@ -18,6 +18,8 @@ namespace PhantasyStar2
         struct Page
         {
             public string text, picture;
+            public int x, y;            // > 0: the text is written straight on the picture there
+            public bool credits;        // a screen of the staff credits
         }
 
         readonly List<Page> pages = new List<Page>();
@@ -31,6 +33,11 @@ namespace PhantasyStar2
         public FrontChoice Choice { get; private set; }
         public string Message => at < pages.Count ? pages[at].text : null;
         public string Picture => at < pages.Count ? pages[at].picture : picture;
+        /// <summary>Where the page's text is written on the picture, with no window (0: in a window).</summary>
+        public int TextX => at < pages.Count ? pages[at].x : 0;
+        public int TextY => at < pages.Count ? pages[at].y : 0;
+        /// <summary>The page is a screen of the credits: lines centred, "~" lines are jobs.</summary>
+        public bool Credits => at < pages.Count && pages[at].credits;
         public IReadOnlyList<string> Options => options;
         public int Cursor { get; private set; }
 
@@ -67,17 +74,24 @@ namespace PhantasyStar2
         /// <summary>After the last speech: the companions who made it, one picture each.</summary>
         public static Ps2FrontEnd Ending(Ps2Session session)
         {
+            // asm: GameMode_Ending - every companion in turn, each with their last words written
+            // beside their picture (at (176, 88) when the picture is on the left, (16, 88) when on
+            // the right), then Rolf, then "$1830" over the planet, then the staff credits
             var f = new Ps2FrontEnd { Kind = FrontKind.Ending, picture = "ending" };
-            Ps2Game g = session.Game;
-            for (int i = 0; i <= Math.Min((int)g.party_count_m1, 3); i++)
-            {
-                int id = g.party[i] & 7;
-                if (ending_pictures[id] != null)
-                    f.pages.Add(new Page { text = session.GetChar(id).Name, picture = ending_pictures[id] });
-            }
-            f.pages.Add(new Page { text = "THE END", picture = "ending" });
+            foreach (var (id, script, textX) in new[] { (2, 0x182A, 176), (3, 0x182B, 16), (6, 0x182C, 176),
+                                                         (7, 0x182D, 176), (4, 0x182E, 16), (5, 0x182F, 176) })
+                f.pages.Add(new Page { text = Lines(script), picture = ending_pictures[id], x = textX, y = 88 });
+            f.pages.Add(new Page { text = "", picture = ending_pictures[0], x = 176, y = 88 });
+            f.pages.Add(new Page { text = Lines(0x1830), picture = "ending", x = 96, y = 64 });
+            var credits = UnityEngine.Resources.Load<UnityEngine.TextAsset>("Ps2Text/credits");
+            if (credits != null)
+                foreach (var screen in credits.text.Replace("\r", "").Split(new[] { "\n---\n" }, StringSplitOptions.None))
+                    f.pages.Add(new Page { text = screen.TrimEnd('\n'), picture = "ending", credits = true });
+            else f.pages.Add(new Page { text = "THE END", picture = "ending", credits = true });
             return f;
         }
+
+        static string Lines(int script) => (Ps2Text.Raw(script) ?? "").Replace("\\n", "\n").Replace("\\p", "\n");
 
         public static Ps2FrontEnd GameOver()
         {

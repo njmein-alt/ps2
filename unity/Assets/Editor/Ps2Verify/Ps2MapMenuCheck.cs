@@ -212,9 +212,19 @@ namespace PhantasyStar2.EditorTools
             s.Game.party_count_m1 = 2; s.Game.party[1] = CHAR_NEI; s.Game.party[2] = 3;
             var ending = Ps2FrontEnd.Ending(s);
             var shown = new List<string>();
-            for (int i = 0; i < 20 && ending.Choice == FrontChoice.None; i++) { shown.Add(ending.Picture); ending.Press(Buttons.A); }
-            Expect(string.Join(",", shown) == "ending_0,ending_3,ending" && ending.Choice == FrontChoice.ToTitle,
-                   "ending: " + string.Join(",", shown));
+            string first = ending.Message ?? "";
+            int credits = 0;
+            for (int i = 0; i < 40 && ending.Choice == FrontChoice.None; i++)
+            {
+                if (ending.Credits) credits++;
+                shown.Add(ending.Picture);
+                ending.Press(Buttons.A);
+            }
+            // every companion in the original's order (whoever is in the party), Rolf, the planet:
+            // the last words, then the staff credits
+            Expect(string.Join(",", shown).StartsWith("ending_2,ending_3,ending_6,ending_7,ending_4,ending_5,ending_0,ending,ending")
+                   && credits > 5 && first.Contains("We shall make") && ending.Choice == FrontChoice.ToTitle,
+                   $"ending: {string.Join(",", shown)}; credits {credits}; first '{first}'");
             foreach (var key in new[] { "title", "gameover", "ending", "ending_0", "ending_2", "ending_3", "ending_4", "ending_5", "ending_6", "ending_7" })
             {
                 var art = Ps2Art.Screen(key);

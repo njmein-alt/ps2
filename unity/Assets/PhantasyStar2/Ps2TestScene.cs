@@ -96,6 +96,9 @@ namespace PhantasyStar2
         /// <summary>For checks: a new game's title screen.</summary>
         public void BackToTitle() { demo = false; NewGame(); ShowTitle(); titleIdle = 0; }
 
+        /// <summary>For checks: the ending screens.</summary>
+        public void ShowEnding() { demo = false; front = Ps2FrontEnd.Ending(game); }
+
         void NamingFrame(Buttons pressed)
         {
             naming.Press(pressed);
@@ -838,6 +841,24 @@ namespace PhantasyStar2
         {
             if (front.Options.Count > 0)
                 Window(r, scale, 110, 150, 100, 40, MenuText("", front.Options, front.Cursor, 2));
+            if (front.Message != null && (front.TextX > 0 || front.Credits))
+            {
+                // the ending writes on the picture itself: the last words beside each companion,
+                // the credits in the middle with the jobs in blue
+                if (cellStyle == null) cellStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperLeft, font = GameFont, richText = true };
+                cellStyle.fontSize = (int)(8 * scale);
+                var lines = front.Message.Split('\n');
+                for (int i = 0; i < lines.Length; i++)
+                {
+                    string l = lines[i];
+                    bool job = l.StartsWith("~");
+                    if (job) l = l.Substring(1);
+                    cellStyle.normal.textColor = job ? new Color(0.45f, 0.55f, 1f) : Color.white;
+                    float x = front.Credits ? 160 - l.Length * 3.5f : front.TextX, y = front.Credits ? 112 - lines.Length * 6 + i * 12 : front.TextY + i * 10;
+                    GUI.Label(new Rect(r.x + x * scale, r.y + y * scale, 300 * scale, 12 * scale), l, cellStyle);
+                }
+                return;
+            }
             if (front.Message != null)
             {
                 bool narration = front.Kind == FrontKind.Intro;

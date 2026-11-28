@@ -54,7 +54,8 @@ namespace PhantasyStar2.EditorTools
 
         static int introPhase;
         static double pressUntil = -1, nextPress, shotAt;
-        static bool namedShot, openingShot, demoDone;
+        static bool namedShot, openingShot, demoDone, creditsShot;
+        static int endPage;
         static double demoAt, demoShot;
         static int demoShots;
         static int lastShot = -1, pageShots;
@@ -286,7 +287,16 @@ namespace PhantasyStar2.EditorTools
             else if (phase == 50 && s.Demo && t > demoShot + 4) { Note("demo: " + Where(s) + ", page: " + (s.PendingMessages > 0 ? "yes" : "no")); Shot(dir, $"0-demo-{++demoShots}.png"); demoShot = t; if (demoShots == 2) phase = 51; }
             else if (phase == 50 && t > demoAt + 30) { Note("demo: did not start"); phase = 52; }
             else if (phase == 51) { Press(Buttons.Start, t); nextPress = t + 1.5; phase = 52; }
-            else if (phase == 52 && t > nextPress) { Note($"after Start: demo {s.Demo}, title {s.Front?.Kind}"); demoDone = true; phase = 49; nextPress = t; }
+            else if (phase == 52 && t > nextPress) { Note($"after Start: demo {s.Demo}, title {s.Front?.Kind}"); demoDone = true; s.ShowEnding(); endPage = 0; phase = 53; nextPress = t + 1; }
+            // the ending: Kain's last words (the third page) and the first screen of credits
+            else if (phase == 53 && t > nextPress)
+            {
+                if (s.Front == null || s.Front.Kind != FrontKind.Ending) { phase = 49; nextPress = t; }
+                else if (endPage == 2) { Note("ending: " + s.Front.Message?.Replace('\n', ' ')); Shot(dir, "30-ending-kain.png"); endPage++; nextPress = t + 0.5; }
+                else if (s.Front.Credits && !creditsShot) { Note("credits: " + s.Front.Message?.Replace('\n', ' ')); Shot(dir, "31-credits.png"); creditsShot = true; nextPress = t + 0.5; }
+                else if (creditsShot) { phase = 49; nextPress = t; }
+                else { Press(Buttons.A, t); endPage++; nextPress = t + 0.6; }
+            }
             else if (phase == 49 && t > nextPress)
             {
                 File.WriteAllText(Path.Combine(dir, "playcheck.txt"), log.ToString());
