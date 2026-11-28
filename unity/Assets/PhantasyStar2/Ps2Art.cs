@@ -21,6 +21,7 @@ namespace PhantasyStar2
     public sealed class Ps2Sheet
     {
         public Ps2Image img;
+        public string key;
         public int cols, rows, cellW, cellH, frames, padBottom;
     }
 
@@ -49,7 +50,7 @@ namespace PhantasyStar2
                 else if (f[0] == "enemy") enemies[int.Parse(f[1])] = img;
                 else sheets[f[1]] = new Ps2Sheet
                 {
-                    img = img, cols = int.Parse(f[3]), rows = int.Parse(f[4]), cellW = int.Parse(f[5]),
+                    img = img, key = f[1], cols = int.Parse(f[3]), rows = int.Parse(f[4]), cellW = int.Parse(f[5]),
                     cellH = int.Parse(f[6]), frames = int.Parse(f[7]), padBottom = int.Parse(f[8]),
                 };
             }
@@ -223,6 +224,18 @@ namespace PhantasyStar2
                 }
         }
 
+        /// <summary>The sheets map actors are drawn from (for ps2cs/tools/gen_tweens.py).</summary>
+        public static List<string> MapSheetKeys()
+        {
+            var keys = new List<string> { "party" };
+            for (int obj = 0; obj < 256; obj++)
+            {
+                var k = SheetFor(obj);
+                if (k != null && !keys.Contains(k)) keys.Add(k);
+            }
+            return keys;
+        }
+
         static string SheetFor(int obj)
         {
             switch (obj)
@@ -280,13 +293,121 @@ namespace PhantasyStar2
             return inked[s] = (x0, y0, x1, y1);
         }
 
+        // ---- in-between frames ------------------------------------------------------------------
+        // Made by ps2cs/tools/gen_tweens.py (RIFE v4.25) for every pair of frames that can follow
+        // each other: Resources/Ps2Tween/index.txt lists, for a sheet's frames a -> b and step k
+        // (1..7 of 8), where the picture is in tw_SHEET.png and where it goes, from the top-left
+        // of frame a's cell. With them sprites change picture every 2 frames (30 a second).
+
+        /// <summary>Draw in-between frames (off: only the original's frames). A title menu
+        /// option; kept between runs (PlayerPrefs "ps2.smooth").</summary>
+        public static bool Tweening
+        {
+            get
+            {
+                if (tweening < 0) tweening = PlayerPrefs.GetInt("ps2.smooth", 1);
+                return tweening != 0;
+            }
+            set
+            {
+                tweening = value ? 1 : 0;
+                PlayerPrefs.SetInt("ps2.smooth", tweening);
+                PlayerPrefs.Save();
+            }
+        }
+        static int tweening = -1;
+        public const int TweenSteps = 8;
+
+        struct TweenPiece { public int ax, ay, w, h, ox, oy; }
+        static Dictionary<(string, int, int), TweenPiece[]> tweens;
+        static readonly Dictionary<string, Ps2Image> tweenAtlases = new Dictionary<string, Ps2Image>();
+
+        static void LoadTweens()
+        {
+            if (tweens != null) return;
+            tweens = new Dictionary<(string, int, int), TweenPiece[]>();
+            var index = Resources.Load<TextAsset>("Ps2Tween/index");
+            if (index == null) return;
+            foreach (var line in index.text.Split('\n'))
+            {
+                var f = line.Trim().Split(' ');
+                if (f.Length < 10 || f[0].StartsWith("#")) continue;
+                var key = (f[0], int.Parse(f[1]), int.Parse(f[2]));
+                if (!tweens.TryGetValue(key, out var steps)) tweens[key] = steps = new TweenPiece[TweenSteps];
+                int k = int.Parse(f[3]);
+                if (k <= 0 || k >= TweenSteps) continue;
+                steps[k] = new TweenPiece
+                {
+                    ax = int.Parse(f[4]), ay = int.Parse(f[5]), w = int.Parse(f[6]), h = int.Parse(f[7]),
+                    ox = int.Parse(f[8]), oy = int.Parse(f[9]),
+                };
+            }
+        }
+
+        /// <summary>True if there are in-between frames from cell a to cell b of the sheet.</summary>
+        public static bool HasTween(string sheet, int a, int b)
+        {
+            if (!Tweening || sheet == null || a == b) return false;
+            LoadTweens();
+            return tweens.ContainsKey((sheet, a, b));
+        }
+
+        /// <summary>Draws step k (1..7) of the way from cell a to cell b, frame a's cell having
+        /// its top-left at (left, top). False if there is no such picture.</summary>
+        static bool DrawTween(string sheet, int a, int b, int k, Color32[] dst, int dw, int dh, int left, int top)
+        {
+            if (k <= 0 || k >= TweenSteps || !HasTween(sheet, a, b)) return false;
+            var p = tweens[(sheet, a, b)][k];
+            if (p.w <= 0) return false;
+            if (!tweenAtlases.TryGetValue(sheet, out var atlas)) tweenAtlases[sheet] = atlas = LoadImage("Ps2Tween/tw_" + sheet + ".png");
+            if (atlas == null) return false;
+            for (int y = 0; y < p.h; y++)
+            {
+                int dy = top + p.oy + y;
+                if (dy < 0 || dy >= dh) continue;
+                int src = (p.ay + y) * atlas.w + p.ax;
+                for (int x = 0; x < p.w; x++)
+                {
+                    int dx = left + p.ox + x;
+                    if (dx < 0 || dx >= dw) continue;
+                    var c = atlas.px[src + x];
+                    if (c.a != 0) dst[dy * dw + dx] = c;
+                }
+            }
+            return true;
+        }
+
+        /// <summary>Where a battle sprite's cell goes: the top-left corner on the screen.</summary>
+        public static bool BattlePlace(BattleSprite sp, out int left, out int top)
+        {
+            left = top = 0;
+            var s = Sheet(sp.sheet);
+            if (s == null || sp.frame < 0 || sp.frame >= s.frames) return false;
+            switch (sp.anchor)
+            {
+                case BattleAnchor.PartyOrigin: left = sp.x - 48; top = sp.y - 72; break;
+                case BattleAnchor.TopLeft: left = sp.x; top = sp.y; break;
+                case BattleAnchor.Feet:
+                {
+                    var b = Inked(s);
+                    left = sp.x - (b.x0 + b.x1) / 2; top = sp.y - b.y1;
+                    break;
+                }
+                default: left = sp.x - s.cellW / 2; top = sp.y - s.cellH / 2; break;
+            }
+            return true;
+        }
+
         /// <summary>Draws a battle sprite (see Ps2BattleView): party frames by their origin (48, 72
-        /// in the cell), enemy bodies standing on their feet, effects by their middle.</summary>
+        /// in the cell), enemy bodies standing on their feet, effects by their middle. On its way
+        /// to another frame (tween > 0) the in-between picture is drawn instead.</summary>
         public static void DrawBattleSprite(BattleSprite sp, Color32[] dst, int dw, int dh)
         {
             var s = Sheet(sp.sheet);
             if (s == null || sp.frame < 0 || sp.frame >= s.frames) return;
             int left, top;
+            if (sp.tween > 0 && BattlePlace(sp, out left, out top) && DrawTween(sp.sheet, sp.frame, sp.next, sp.tween, dst, dw, dh, left, top))
+                return;
             switch (sp.anchor)
             {
                 case BattleAnchor.PartyOrigin: left = sp.x - 48; top = sp.y - 72; break;
@@ -338,10 +459,15 @@ namespace PhantasyStar2
 
         /// <summary>Draws a cell with its bottom centre on the tile under (sx, sy): the
         /// engine's screen position is the middle of the actor's 16x16 tile.</summary>
-        public static void Blit(Ps2Sheet s, int cell, Color32[] dst, int dw, int dh, int sx, int sy)
+        public static void Blit(Ps2Sheet s, int cell, Color32[] dst, int dw, int dh, int sx, int sy) =>
+            Blit(s, cell, -1, 0, dst, dw, dh, sx, sy);
+
+        /// <summary>As Blit, or step k (1..7) of the way from `cell` to `next`.</summary>
+        public static void Blit(Ps2Sheet s, int cell, int next, int k, Color32[] dst, int dw, int dh, int sx, int sy)
         {
             int cx = (cell % s.cols) * s.cellW, cy = (cell / s.cols) * s.cellH;
             int left = sx - s.cellW / 2, top = sy + 8 - (s.cellH - s.padBottom);
+            if (k > 0 && DrawTween(s.key, cell, next, k, dst, dw, dh, left, top)) return;
             for (int y = 0; y < s.cellH; y++)
             {
                 int dy = top + y;

@@ -11,7 +11,7 @@ using System.Collections.Generic;
 namespace PhantasyStar2
 {
     public enum FrontKind { Title, Intro, Ending, GameOver }
-    public enum FrontChoice { None, NewGame, Continue, ToTitle }
+    public enum FrontChoice { None, NewGame, Continue, ToTitle, Smooth }
 
     public sealed class Ps2FrontEnd
     {
@@ -51,6 +51,8 @@ namespace PhantasyStar2
                 f.Add("CONTINUE", FrontChoice.Continue);
                 f.Cursor = 1;
             }
+            // not in the original: in-between sprite frames (Ps2Art.Tweening), switched here
+            f.Add(SmoothLabel, FrontChoice.Smooth);
             return f;
         }
 
@@ -105,8 +107,17 @@ namespace PhantasyStar2
             if (Choice != FrontChoice.None) return;
             if (Kind == FrontKind.Title)
             {
-                if ((pressed & (Buttons.Up | Buttons.Down)) != 0 && options.Count > 1) Cursor = 1 - Cursor;
-                if ((pressed & (Buttons.A | Buttons.Start)) != 0) Choice = choices[Cursor];
+                if ((pressed & Buttons.Up) != 0) Cursor = (Cursor + options.Count - 1) % options.Count;
+                if ((pressed & Buttons.Down) != 0) Cursor = (Cursor + 1) % options.Count;
+                if ((pressed & (Buttons.A | Buttons.Start)) != 0)
+                {
+                    if (choices[Cursor] == FrontChoice.Smooth)
+                    {
+                        Ps2Art.Tweening = !Ps2Art.Tweening;         // switched in place, kept for next time
+                        options[Cursor] = SmoothLabel;
+                    }
+                    else Choice = choices[Cursor];
+                }
                 return;
             }
             if (Kind == FrontKind.Intro && (pressed & (Buttons.B | Buttons.Start)) != 0) at = pages.Count;
@@ -114,6 +125,8 @@ namespace PhantasyStar2
             else return;
             if (at >= pages.Count) Choice = Kind == FrontKind.Intro ? FrontChoice.NewGame : FrontChoice.ToTitle;
         }
+
+        static string SmoothLabel => Ps2Art.Tweening ? "SMOOTH ANIM ON" : "SMOOTH ANIM OFF";
 
         void Add(string label, FrontChoice choice)
         {

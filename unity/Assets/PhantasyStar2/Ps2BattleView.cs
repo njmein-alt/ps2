@@ -26,6 +26,7 @@ namespace PhantasyStar2
         public int frame;
         public int x, y;            // screen position of the anchor
         public BattleAnchor anchor;
+        public int next, tween;     // on the way to cell `next`: step `tween` of Ps2Art.TweenSteps (0: not)
     }
 
     public enum BattleAnchor { PartyOrigin, Feet, Middle, TopLeft }
@@ -149,15 +150,21 @@ namespace PhantasyStar2
                 var e = Ps2.ps2_enemies[id];
                 int tick = e.anim_delay + 1;
                 int frame;
+                (int next, int k) step = (-1, 0);
                 if (f == actor && actorScript != null && t < actorEnd)
+                {
                     frame = ScriptFrame(actorScript, t / tick, false, actorTick);
+                    step = ScriptStep(actorScript, t, tick, false);
+                }
                 else
                 {
                     var idle = e.anim[0] < BattleAnims.EnemyIdle.Length ? BattleAnims.EnemyIdle[e.anim[0]] : null;
                     frame = idle != null ? ScriptFrame(idle, t / tick, true, tick) : 0;
+                    if (idle != null) step = ScriptStep(idle, t, tick, true);
                 }
                 if (frame < 0) continue;
                 var sp = EnemySprite(id, frame, EnemyX(g, slot), EnemyFloor);
+                if (step.next >= 0) sp = Toward(sp, EnemySprite(id, step.next, EnemyX(g, slot), EnemyFloor), step.k);
                 if (sp.sheet != null) sprites.Add(sp);
             }
 
@@ -170,11 +177,13 @@ namespace PhantasyStar2
                 if (shot.hasAction && !acting && !targeted) continue;
                 if (!shot.hasAction && !(shot.enemies != 0)) continue;
                 int x = PartyX(p), y = slotY[p], frame = 0;
+                (int next, int k) step = (-1, 0);
                 if (acting && actorScript != null && t < actorEnd)
                 {
                     x = actorX; y = actorY;
                     frame = ScriptFrame(actorScript, t / actorTick, false, actorTick);
                     if (frame < 0) continue;
+                    step = ScriptStep(actorScript, t, actorTick, false);
                 }
                 else if (acting && !targeted) continue;      // done: off the screen while the hit plays (asm: Character_Fight)
                 // one character an enemy goes for faces it (asm: Enemy_TargetCharacter); when it hits
@@ -187,7 +196,9 @@ namespace PhantasyStar2
                     if (k != 0) { if (k < 8) RedFlash = true; continue; }       // hidden but 1 frame in 16
                 }
                 if ((shot.killed & (1 << ch)) != 0 && t >= hitAt + HitFrames) continue;
-                sprites.Add(new BattleSprite { sheet = "bparty_" + ch, frame = frame, x = x, y = y, anchor = BattleAnchor.PartyOrigin });
+                var body = new BattleSprite { sheet = "bparty_" + ch, frame = frame, x = x, y = y, anchor = BattleAnchor.PartyOrigin };
+                if (step.next >= 0) body = Toward(body, new BattleSprite { sheet = body.sheet, frame = step.next, x = x, y = y, anchor = body.anchor }, step.k);
+                sprites.Add(body);
             }
 
             // ---- effects, in front ------------------------------------------------------------
@@ -198,20 +209,11 @@ namespace PhantasyStar2
                 if (i >= fx.script.Length) continue;
                 int v = LastFrame(fx.script, i);
                 if (v <= 0) continue;
-                int mapping = v - 1;
-                if (!BattleAnims.FrameMiddles.TryGetValue(fx.sheet, out var mids) || mapping * 2 + 1 >= mids.Length)
-                {
-                    if (fx.sheet.StartsWith("efx_"))
-                    {
-                        var sp = EnemySprite(fx.mapBase, mapping, fx.x, fx.y);
-                        if (sp.sheet != null) sprites.Add(sp);
-                    }
-                    continue;
-                }
-                if (mids[mapping * 2] == int.MinValue) continue;
-                int png = mapping;                                   // frames with nothing in them were left out
-                for (int k = 0; k < mapping; k++) if (mids[k * 2] == int.MinValue) png--;
-                sprites.Add(new BattleSprite { sheet = "fx_" + fx.sheet, frame = png, x = fx.x + mids[mapping * 2], y = fx.y + mids[mapping * 2 + 1], anchor = BattleAnchor.Middle });
+                var sp = FxSprite(fx.sheet, v - 1, fx.x, fx.y, fx.mapBase);
+                if (sp.sheet == null) continue;
+                var step = ScriptStep(fx.script, t - fx.start, fx.tick, false);
+                if (step.next >= 0) sp = Toward(sp, FxSprite(fx.sheet, step.next, fx.x, fx.y, fx.mapBase), step.k);
+                sprites.Add(sp);
             }
         }
 
@@ -330,6 +332,108 @@ namespace PhantasyStar2
             }
             int v = LastFrame(s, i);
             return v <= 0 ? -1 : v - 1;
+        }
+
+        /// <summary>The frame a script shows after the one at frame `t` (ticks of `tick` frames),
+        /// and how far (0..TweenSteps-1, moving every 2 frames) the picture is on its way there;
+        /// (-1, 0) when nothing follows.</summary>
+        static (int next, int k) ScriptStep(byte[] s, int t, int tick, bool loop)
+        {
+            if (s == null || tick <= 0) return (-1, 0);
+            int n = 0;
+            while (n < s.Length && s[n] != 0xFF && s[n] != 0xFE) n++;
+            int i = t / tick, f = ScriptFrame(s, i, loop, tick);
+            if (f < 0 || n == 0) return (-1, 0);
+            int start = i;
+            while (start > 0 && i - start < n && ScriptFrame(s, start - 1, loop, tick) == f) start--;
+            int end = i + 1;
+            while (end - i <= n && (loop || end < n) && ScriptFrame(s, end, loop, tick) == f) end++;
+            if (end - i > n || (!loop && end >= n)) return (-1, 0);
+            int next = ScriptFrame(s, end, loop, tick);
+            if (next < 0) return (-1, 0);
+            int len = (end - start) * tick, el = (t - start * tick) & ~1;
+            int k = el * Ps2Art.TweenSteps / len;
+            return (next, System.Math.Max(0, System.Math.Min(Ps2Art.TweenSteps - 1, k)));
+        }
+
+        /// <summary>Sets a sprite on its way to the one it turns into (same sheet only).</summary>
+        static BattleSprite Toward(BattleSprite a, BattleSprite b, int k)
+        {
+            if (k > 0 && b.sheet != null && b.sheet == a.sheet && b.frame != a.frame && Ps2Art.HasTween(a.sheet, a.frame, b.frame))
+            {
+                a.next = b.frame;
+                a.tween = k;
+            }
+            return a;
+        }
+
+        /// <summary>An effect's sprite for its mapping frame (null sheet: nothing drawn).</summary>
+        static BattleSprite FxSprite(string sheet, int mapping, int x, int y, int mapBase)
+        {
+            if (!BattleAnims.FrameMiddles.TryGetValue(sheet, out var mids) || mapping * 2 + 1 >= mids.Length)
+                return sheet.StartsWith("efx_") ? EnemySprite(mapBase, mapping, x, y) : default;
+            if (mids[mapping * 2] == int.MinValue) return default;
+            int png = mapping;                                   // frames with nothing in them were left out
+            for (int k = 0; k < mapping; k++) if (mids[k * 2] == int.MinValue) png--;
+            return new BattleSprite { sheet = "fx_" + sheet, frame = png, x = x + mids[mapping * 2], y = y + mids[mapping * 2 + 1], anchor = BattleAnchor.Middle };
+        }
+
+        /// <summary>For ps2cs/tools/gen_tweens.py: every pair of battle frames that can follow each
+        /// other (sheet, cell a, cell b, where b's cell goes from a's: dx, dy).</summary>
+        public static List<(string sheet, int a, int b, int dx, int dy)> TweenPairs()
+        {
+            var pairs = new HashSet<(string, int, int, int, int)>();
+            void add(BattleSprite a, BattleSprite b)
+            {
+                if (a.sheet == null || b.sheet != a.sheet || a.frame == b.frame) return;
+                if (!Ps2Art.BattlePlace(a, out int al, out int at) || !Ps2Art.BattlePlace(b, out int bl, out int bt)) return;
+                pairs.Add((a.sheet, a.frame, b.frame, bl - al, bt - at));
+            }
+            // the frames a script shows, step by step (twice round a loop)
+            IEnumerable<(int, int)> steps(byte[] s, bool loop)
+            {
+                if (s == null) yield break;
+                int n = 0;
+                while (n < s.Length && s[n] != 0xFF && s[n] != 0xFE) n++;
+                for (int i = 0; i + 1 < (loop ? 2 * n + 1 : n); i++)
+                {
+                    int f = ScriptFrame(s, i, loop, 1), g = ScriptFrame(s, i + 1, loop, 1);
+                    if (f >= 0 && g >= 0 && f != g) yield return (f, g);
+                }
+            }
+            foreach (var s in BattleAnims.Character)
+                foreach (var (f, g) in steps(s, false))
+                    for (int ch = 0; ch < 8; ch++)
+                        add(new BattleSprite { sheet = "bparty_" + ch, frame = f, x = 128, y = 128, anchor = BattleAnchor.PartyOrigin },
+                            new BattleSprite { sheet = "bparty_" + ch, frame = g, x = 128, y = 128, anchor = BattleAnchor.PartyOrigin });
+            for (int id = 1; id < Ps2.ps2_enemies.Length; id++)
+            {
+                if (id == 126) continue;
+                int anim = Ps2.ps2_enemies[id].anim[0];
+                byte[] get(byte[][] table) => anim < table.Length ? table[anim] : null;
+                foreach (var (s, loop) in new[] { (get(BattleAnims.EnemyIdle), true), (get(BattleAnims.EnemyAct), false), (get(BattleAnims.EnemyUseSkill), false) })
+                    foreach (var (f, g) in steps(s, loop))
+                        add(EnemySprite(id, f, 160, EnemyFloor), EnemySprite(id, g, 160, EnemyFloor));
+                foreach (var s in new[] { get(BattleAnims.EnemyAttack), get(BattleAnims.EnemySkill) })
+                    foreach (var (f, g) in steps(s, false))
+                        add(FxSprite("efx_" + id, f, 160, 60, id), FxSprite("efx_" + id, g, 160, 60, id));
+            }
+            void fx(string sheet, byte[] s)
+            {
+                if (sheet == null) return;
+                foreach (var (f, g) in steps(s, false)) add(FxSprite(sheet, f, 100, 72, 0), FxSprite(sheet, g, 100, 72, 0));
+            }
+            for (int t = 1; t <= BattleAnims.TechFx.Length; t++)
+                fx(BattleAnims.TechFx[t - 1].castSheet, t < BattleAnims.Technique.Length ? BattleAnims.Technique[t] : null);
+            for (int w = 0; w < BattleAnims.WeaponFx.Length; w++)
+            {
+                var wf = BattleAnims.WeaponFx[w];
+                fx(wf.castSheet, w < BattleAnims.Weapon.Length ? BattleAnims.Weapon[w] : null);
+                fx(wf.hitSheet, wf.hitAnim < BattleAnims.Weapon.Length ? BattleAnims.Weapon[wf.hitAnim] : null);
+            }
+            var list = new List<(string, int, int, int, int)>(pairs);
+            list.Sort();
+            return list;
         }
 
         static int LastFrame(byte[] s, int i)

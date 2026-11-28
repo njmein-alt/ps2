@@ -313,6 +313,7 @@ namespace PhantasyStar2
         static bool ResetPressed => KDown(Key.R);
         static bool LoadPressed => KDown(Key.L);
         static bool TilesPressed => KDown(Key.G);
+        static bool TweenPressed => KDown(Key.I);          // in-between frames on/off
         static bool FastHeld => K(Key.F);
 #else
         static bool K(KeyCode k) => Input.GetKey(k);
@@ -334,6 +335,7 @@ namespace PhantasyStar2
         static bool ResetPressed => Input.GetKeyDown(KeyCode.R);
         static bool LoadPressed => Input.GetKeyDown(KeyCode.L);
         static bool TilesPressed => Input.GetKeyDown(KeyCode.G);
+        static bool TweenPressed => Input.GetKeyDown(KeyCode.I);
         static bool FastHeld => K(KeyCode.F);
 #endif
 
@@ -347,6 +349,7 @@ namespace PhantasyStar2
             if (PausePressed) paused = !paused;
             if (StepPressed) stepOnce = true;
             if (TilesPressed) showTiles = !showTiles;
+            if (TweenPressed) Ps2Art.Tweening = !Ps2Art.Tweening;
 
             Buttons held = scriptedInput != null ? scriptedInput() : ReadHeld();
             int n;
@@ -706,7 +709,9 @@ namespace PhantasyStar2
                 int character = slot < 16 ? Ps2.ps2_get_party_member(game.Game, slot) : 0;
                 if (!showTiles && Ps2Art.Sprite(a.id, character, a.frame, out var sheet, out int cell))
                 {
-                    Ps2Art.Blit(sheet, cell, screenTop, W, H, sx, sy);
+                    int k = MapTween(slot, sheet, cell, out int from);
+                    if (from >= 0) Ps2Art.Blit(sheet, from, cell, k, screenTop, W, H, sx, sy);     // step 0: the old frame
+                    else Ps2Art.Blit(sheet, cell, screenTop, W, H, sx, sy);
                     continue;
                 }
                 if (a.id == Ids.OBJ_INVISIBLE_BLOCK || a.id == Ids.OBJ_INVISIBLE_BLOCK2) continue;
@@ -721,6 +726,32 @@ namespace PhantasyStar2
             if (drawn) Ps2Art.DrawMap(game.Game, screenTop, W, H, camX, camY, true);   // roofs, treetops
             if (whiteFade > 0) Whiten(screenTop, whiteFade);
             Present();
+        }
+
+        // In-between frames on the map. The engine only says which frame an actor shows now, so
+        // when it changes the picture goes over from the old frame to the new one in as long as
+        // the old one was shown (at most MapTweenMax frames), a new picture every 2 frames: the
+        // pose runs that much behind, and always ends on the engine's own frame.
+        const int MapTweenMax = 12;
+        readonly (string sheet, int cell, int from, long at, int hold)[] mapTweens = new (string, int, int, long, int)[64];
+
+        int MapTween(int slot, Ps2Sheet sheet, int cell, out int from)
+        {
+            from = -1;
+            if (slot < 0 || slot >= mapTweens.Length) return 0;
+            ref var m = ref mapTweens[slot];
+            if (m.sheet != sheet.key) m = (sheet.key, cell, -1, frames, MapTweenMax);
+            else if (m.cell != cell)
+            {
+                int held = (int)Math.Min(MapTweenMax, frames - m.at);
+                m = (m.sheet, cell, Ps2Art.HasTween(m.sheet, m.cell, cell) && held >= 2 ? m.cell : -1, frames, held);
+            }
+            if (m.from < 0 || frames < m.at) { m.from = -1; return 0; }
+            long el = (frames - m.at) & ~1L;
+            if (el >= m.hold) { m.from = -1; return 0; }
+            from = m.from;
+            int k = (int)(el * Ps2Art.TweenSteps / m.hold);
+            return Math.Max(0, Math.Min(Ps2Art.TweenSteps - 1, k));
         }
 
         /// <summary>The fade into a battle (asm: loc_634E): for 21 frames every colour of the map
@@ -1053,7 +1084,7 @@ namespace PhantasyStar2
         void DrawFront(Rect r, float scale)
         {
             if (front.Options.Count > 0)
-                Window(r, scale, 110, 150, 100, 40, MenuText("", front.Options, front.Cursor, 2));
+                Window(r, scale, 88, 140, 144, 16 + 12 * front.Options.Count, MenuText("", front.Options, front.Cursor, 3));
             if (front.Message != null && (front.TextX > 0 || front.Credits))
             {
                 // the ending writes on the picture itself: the last words beside each companion,

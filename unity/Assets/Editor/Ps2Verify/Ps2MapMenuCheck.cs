@@ -186,8 +186,18 @@ namespace PhantasyStar2.EditorTools
         static void FrontEnd()
         {
             var title = Ps2FrontEnd.Title(false);
-            title.Press(Buttons.Down); title.Press(Buttons.A);
+            title.Press(Buttons.A);
             Expect(title.Choice == FrontChoice.NewGame, $"title: {title.Choice}");
+            // the smooth animation option: last on the menu, switched in place
+            bool was = Ps2Art.Tweening;
+            title = Ps2FrontEnd.Title(false);
+            title.Press(Buttons.Down); title.Press(Buttons.A);
+            Expect(title.Choice == FrontChoice.None && Ps2Art.Tweening != was && title.Options[1] == (was ? "SMOOTH ANIM OFF" : "SMOOTH ANIM ON"),
+                   $"title smooth option: {title.Choice} {Ps2Art.Tweening} {title.Options[1]}");
+            title.Press(Buttons.A);
+            Expect(Ps2Art.Tweening == was, "title smooth option: switched back");
+            title.Press(Buttons.Down); title.Press(Buttons.A);
+            Expect(title.Choice == FrontChoice.NewGame, $"title: Down from the last line: {title.Choice}");
             title = Ps2FrontEnd.Title(true);
             title.Press(Buttons.A);
             Expect(title.Choice == FrontChoice.Continue, $"title with a save: {title.Choice}");
