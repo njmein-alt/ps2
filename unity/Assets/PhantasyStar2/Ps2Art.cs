@@ -76,14 +76,21 @@ namespace PhantasyStar2
         public static Ps2Image Blocks(int map)
         {
             Ps2MapInfo info = Ps2.ps2_maps[map % Consts.PS2_MAP_COUNT];
-            int key = (info.tileset & 0x0F) * 256 + info.palette;
+            // animated tiles (asm: loc_118F4): a set is swapped in every 32 map frames from the load
+            int set = -1;
+            if (map == 0) set = (animTick >> 5) & 1;                              // Motavia's water
+            else if (map == 0x13) set = new[] { 0, 1, 2, 1 }[(animTick >> 5) & 3];
+            int key = ((info.tileset & 0x0F) * 256 + info.palette) * 8 + set + 1;
             if (!blockSheets.TryGetValue(key, out var sheet))
             {
-                sheet = LoadImage($"Ps2Art/blocks_{info.tileset & 0x0F}_{info.palette}.png");
+                string extra = set >= 0 ? $"_a{set}" : "";
+                sheet = LoadImage($"Ps2Art/blocks_{info.tileset & 0x0F}_{info.palette}{extra}.png");
                 blockSheets[key] = sheet;
             }
             return sheet;
         }
+
+        static int animTick;
 
         /// <summary>Draws the part of the current map that the camera sees (the map wraps), from
         /// the engine's layouts. With `covering`, draws only what goes over the sprites.
@@ -144,12 +151,13 @@ namespace PhantasyStar2
 
         /// <summary>Call after every map load (Ps2Session.BeginMap): the original draws a strip
         /// plane afresh at each load, its scroll starting from 0.</summary>
-        public static void MapLoaded() { stripReset = true; backX = backY = 0; }
+        public static void MapLoaded() { stripReset = true; backX = backY = 0; animTick = 0; }
 
         /// <summary>Call once per map frame: a back strip that moves by itself (asm: the map main
         /// loop) - Noah's drifts 1 px down a frame, Gaira's 1 px up and left once the alarm goes.</summary>
         public static void MapFrame(Ps2Game g)
         {
+            animTick++;
             if ((g.scroll_mode & 0x4000) == 0) return;
             if (g.map >= Ids.MAP_NOAH_GROUND_F) backY -= 1;
             else if (g.flags[Consts.FLAGS_EVENT + 0x2E] != 0) { backX += 1; backY += 1; }

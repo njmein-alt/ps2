@@ -38,6 +38,69 @@ namespace PhantasyStar2.EditorTools
 
         static void EditorApplicationExit() { if (Application.isBatchMode) UnityEditor.EditorApplication.Exit(0); }
 
+        /// <summary>The maps drawn with a strip layer (Gaira's and Noah's backdrop, a dungeon's
+        /// overhead layer), over two seconds with the camera panning right and down 1 px a frame:
+        /// one PNG per map, a picture every 24 frames.
+        ///   -executeMethod PhantasyStar2.EditorTools.Ps2BattleGallery.Maps -ps2shots folder</summary>
+        public static void Maps()
+        {
+            string dir = "gallery";
+            var a = Environment.GetCommandLineArgs();
+            for (int i = 0; i + 1 < a.Length; i++) if (a[i] == "-ps2shots") dir = a[i + 1];
+            Directory.CreateDirectory(dir);
+            var log = new System.Text.StringBuilder();
+            try
+            {
+                foreach (var (map, alarm) in new[] { (MAP_GAIRA, false), (MAP_GAIRA, true), (MAP_NOAH_GROUND_F, false), (MAP_NOAH_F1, false), (MAP_CLIMATROL_F1, false), (MAP_RORON_B1, false), (0, false), (0x13, false) })
+                {
+                    var s = new Ps2Session(1);
+                    var g = s.Game;
+                    g.map = (ushort)map;
+                    Ps2.ps2_map_enter(g);
+                    if (alarm) g.flags[Consts.FLAGS_EVENT + 0x2E] = 1;
+                    Ps2Art.MapLoaded();
+                    Ps2.ps2_get_camera(g, out int cx, out int cy, out _, out _);
+                    var frames = new List<Color32[]>();
+                    for (int t = 0; t <= 120; t++)
+                    {
+                        if (t % 24 == 0)
+                        {
+                            var px = new Color32[W * H];
+                            Ps2Art.DrawMap(g, px, W, H, cx + t, cy + t, false);
+                            Ps2Art.DrawMap(g, px, W, H, cx + t, cy + t, true);
+                            frames.Add(px);
+                        }
+                        Ps2Art.MapFrame(g);
+                    }
+                    string name = $"map-{map:X2}{(alarm ? "-alarm" : "")}";
+                    Save(frames, Path.Combine(dir, name + ".png"));
+                    var ids = new SortedSet<int>();
+                    for (int i = 0; i < 128; i++) ids.Add((g.scroll_mode & 0x4000) != 0 ? g.layout_bg[i] : g.layout_fg[i]);
+                    log.AppendLine($"{name}: strip blocks {string.Join(",", ids)}");
+                    log.AppendLine($"{name}: scroll_mode {g.scroll_mode:X4} size {g.camera_max_x}x{g.camera_max_y} camera {cx},{cy}");
+                }
+            }
+            catch (Exception e) { log.AppendLine("EXCEPTION " + e); }
+            File.WriteAllText(Path.Combine(dir, "maps.txt"), log.ToString());
+            EditorApplicationExit();
+        }
+
+        static void Save(List<Color32[]> frames, string file)
+        {
+            int cols = Math.Min(Columns, frames.Count), rows = (frames.Count + cols - 1) / cols;
+            var tex = new Texture2D(cols * W, rows * H, TextureFormat.RGBA32, false);
+            var all = new Color32[cols * W * rows * H];
+            for (int k = 0; k < frames.Count; k++)
+            {
+                int ox = (k % cols) * W, oy = (rows - 1 - k / cols) * H;          // texture rows go up
+                for (int y = 0; y < H; y++)
+                    Array.Copy(frames[k], y * W, all, (oy + H - 1 - y) * cols * W + ox, W);
+            }
+            tex.SetPixels32(all);
+            File.WriteAllBytes(file, tex.EncodeToPNG());
+            UnityEngine.Object.DestroyImmediate(tex);
+        }
+
         /// <summary>The staged actions: Rolf and Nei against three Fire Ants (formation 1).</summary>
         static IEnumerable<(string, Func<Ps2Game, BattleShot>)> Cases()
         {

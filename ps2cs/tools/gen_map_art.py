@@ -92,11 +92,51 @@ layout_data = bytes(int(x, 16) for x in re.findall(r'0x([0-9A-F]{2}),', data[sta
 # ---- drawing --------------------------------------------------------------------------------
 
 
-def sheet(ts, pal_no):
+def longs(label):
+    """The bytes of the dc.l lines right after a label."""
+    out = bytearray()
+    for line in A.lines[A.idx[label] + 1:]:
+        m = re.match(r'\s*dc\.l\s+(.*)', line.split(';')[0])
+        if not m:
+            break
+        for v in m.group(1).split(','):
+            out += int(v.strip()[1:], 16).to_bytes(4, 'big')
+    return bytes(out)
+
+
+def put(tiles, at, art):
+    """Tiles loaded into VRAM after the tileset's own art, from tile number `at`."""
+    tiles = bytearray(tiles)
+    end = at * 32 + len(art)
+    if len(tiles) < end:
+        tiles += bytes(end - len(tiles))
+    tiles[at * 32:end] = art
+    return bytes(tiles)
+
+
+# More tiles the map loader puts in VRAM (asm: loc_91DA): on Dezolis, the island passages and
+# the Dezolis dungeons ($F710 = 1, 3, 6), tiles $181 on; from Noah on, Noah's backdrop at $F1.
+EXTRA_181 = (1, 3, 6)
+NOAH_FIRST = 0x63
+
+# Tiles swapped in every 32 frames (asm: loc_118F4): Motavia's water (map 0, tiles 1-8, two
+# sets from loc_760D8) and map $13's (tiles $10E-$11D, three sets from loc_762D8 played
+# 0, 1, 2, 1). One sheet per set: blocks_<tileset>_<palette>_a<set>.
+ANIMATED = {0: (1, 8, 'loc_760D8', 2), 0x13: (0x10E, 16, 'loc_762D8', 3)}
+
+
+def sheet(ts, pal_no, first_map=0, anim=None):
     art_label, chunk_label = tilesets[ts]
     tiles = tile_art(art_label)
     if tiles is None:
         return None
+    if ts in EXTRA_181:
+        tiles = put(tiles, 0x181, decomp(A.data('loc_412F8'))[0])
+    if first_map >= NOAH_FIRST:
+        tiles = put(tiles, 0xF1, decomp(A.data('loc_39E9C'))[0])
+    if anim is not None:
+        at, count, label, k = anim
+        tiles = put(tiles, at, longs(label)[k * count * 32:(k + 1) * count * 32])
     chunks = decomp(A.data(chunk_label))[0]
     colour = colours(pal_no)
     clear = (0, 0, 0, 0)
@@ -206,12 +246,19 @@ def main():
     wanted = sorted({(ts, p) for ts, _, p in maps})
     done = {}
     for ts, p in wanted:
-        bands = sheet(ts, p)
+        first = min(n for n, (t, _, q) in enumerate(maps) if (t, q) == (ts, p))
+        bands = sheet(ts, p, first)
         if bands is None:
             print(f'tileset {ts} palette {p}: no tile art')
             continue
         done[ts, p] = bands
         write_png(os.path.join(OUT, f'blocks_{ts}_{p}.png.bytes'), [row for band in bands for row in band])
+    for n, (at, count, label, sets) in ANIMATED.items():
+        ts, _, p = maps[n]
+        for k in range(sets):
+            bands = sheet(ts, p, n, (at, count, label, k))
+            write_png(os.path.join(OUT, f'blocks_{ts}_{p}_a{k}.png.bytes'), [row for band in bands for row in band])
+        print(f'map {n:02X}: {sets} animation sheets')
     print(len(done), 'of', len(wanted), 'block sheets for', len(maps), 'maps')
     uncovered = [n for n, (ts, _, p) in enumerate(maps) if (ts, p) not in done]
     print('maps without a sheet:', uncovered)
