@@ -322,6 +322,10 @@ namespace PhantasyStar2
                     sceneFromCutscene = (f & FrameFlags.CutsceneEnd) != 0;
                     break;
                 case GameMode.Map:
+                    // the walk towards Mother Brain goes through white, not black (asm: GameMode_Map
+                    // with Map_event_load $E00: loc_634E out, loc_62CC in)
+                    if ((f & FrameFlags.MapChanged) != 0 && Ps2.ps2_map_event_load(game.Game) == 0x0E) throughWhite = true;
+                    if ((f & FrameFlags.MapChanged) != 0) mapReloaded = true;           // every map load fades
                     if ((f & FrameFlags.MapChanged) != 0) { { game.BeginMap(); Ps2Art.MapLoaded(); } Log("map " + MapNumber()); }
                     break;
                 default:
@@ -590,7 +594,8 @@ namespace PhantasyStar2
         // battle comes in from white instead (after the fade to white), losing blue, then green,
         // then red. The game waits meanwhile.
 
-        enum Fade { None, Out, InFromBlack, InFromWhite }
+        enum Fade { None, Out, OutToWhite, InFromBlack, InFromWhite }
+        bool throughWhite, mapReloaded;
         const int FadeFrames = 21;
         Fade fadeStage;
         int fadeK;
@@ -605,17 +610,23 @@ namespace PhantasyStar2
         void Transition()
         {
             string key = ScreenKey();
-            if (shownKey != null && key != shownKey && fadeStage == Fade.None)
+            if (shownKey != null && (key != shownKey || mapReloaded) && fadeStage == Fade.None)
             {
                 fadeK = 0;
                 if (fromWhite) fadeStage = Fade.InFromWhite;
-                else { fadeStage = Fade.Out; Array.Copy(lastShown, fadeFrom, fadeFrom.Length); }
+                else { fadeStage = throughWhite ? Fade.OutToWhite : Fade.Out; Array.Copy(lastShown, fadeFrom, fadeFrom.Length); }
                 fromWhite = false;
             }
             shownKey = key;
+            mapReloaded = false;
             if (fadeStage == Fade.None) { Array.Copy(screenTop, lastShown, lastShown.Length); return; }
             if (fadeStage == Fade.Out)
                 for (int i = 0; i < screenTop.Length; i++) screenTop[i] = Darker(fadeFrom[i], fadeK);
+            else if (fadeStage == Fade.OutToWhite)
+            {
+                Array.Copy(fadeFrom, screenTop, screenTop.Length);
+                Whiten(screenTop, fadeK);
+            }
             else
                 for (int i = 0; i < screenTop.Length; i++)
                     screenTop[i] = fadeStage == Fade.InFromBlack ? FromBlack(screenTop[i], fadeK) : FromWhite(screenTop[i], fadeK);
@@ -626,6 +637,7 @@ namespace PhantasyStar2
             fadeK += n;
             if (fadeK < FadeFrames) return;
             if (fadeStage == Fade.Out) { fadeStage = Fade.InFromBlack; fadeK = 0; }
+            else if (fadeStage == Fade.OutToWhite) { fadeStage = Fade.InFromWhite; fadeK = 0; throughWhite = false; }
             else fadeStage = Fade.None;
         }
 
