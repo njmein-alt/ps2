@@ -45,8 +45,23 @@ namespace PhantasyStar2.EditorTools
             foreach (var (item, anim) in new[] { (ITEM_KNIFE, 0), (ITEM_SWORD, 0), (ITEM_STEEL_BAR, 0), (ITEM_SLASHER, 9), (ITEM_LASER_SHOT, 8) })
                 yield return ($"weapon-{Ps2.ps2_item_name(item).Replace(' ', '_')}", g => Party(g, 0, anim, item, -1, 1 << 9));
             // techniques (anim $A = casting); one target, or all
-            foreach (var (tech, all) in new[] { (TECH_FOI, false), (TECH_ZAN, true), (TECH_GRA, true), (TECH_TSU, true), (TECH_SHIFT, false), (TECH_GAJ, false), (TECH_MEGID, true) })
+            foreach (var (tech, all) in new[] { (TECH_FOI, false), (TECH_ZAN, true), (TECH_GRA, true), (TECH_TSU, true), (TECH_GAJ, false), (TECH_MEGID, true) })
                 yield return ($"tech-{Ps2.ps2_tech_name(tech)}", g => Party(g, 0, 0x0A, 0, tech, all ? 0x700 : 1 << 9));
+            // Shift on Rolf himself
+            yield return ("tech-SHIFT", g =>
+            {
+                var s = Party(g, 0, 0x0A, 0, TECH_SHIFT, 0);
+                s.healed = 1 << CHAR_ROLF;
+                s.action.targets = s.healed;
+                return s;
+            });
+            // a slasher and a gun shot that hit the whole group (the shooter stands under the leftmost)
+            yield return ("weapon-SLASHER-all", g => Party(g, 0, 9, ITEM_SLASHER, -1, 0x700));
+            // enemies whose attacks or techniques have effects of their own: Armorant's technique
+            // (formation 1), and the attacks of enemies 7 and 10 (formations 6 and 9)
+            yield return ("enemy-skill", g => Enemy(g, 1, ActionKind.EnemyTechnique, 1 << 1));
+            yield return ($"enemy-attack-{Ps2.ps2_enemy_name(7).Replace(' ', '_')}", g => Enemy(g, 0, ActionKind.EnemyAttack, 1 << 1, 6));
+            yield return ($"enemy-attack-{Ps2.ps2_enemy_name(10).Replace(' ', '_')}", g => Enemy(g, 0, ActionKind.EnemyAttack, 1 << 1, 9));
             // an enemy's attack on Nei, and one that kills it
             yield return ("enemy-attack", g => Enemy(g, 1, ActionKind.EnemyAttack, 1 << 1));
             yield return ("rolf-kills", g =>
@@ -57,9 +72,9 @@ namespace PhantasyStar2.EditorTools
             });
         }
 
-        static void Start(Ps2Game g)
+        static void Start(Ps2Game g, int formation = 1)
         {
-            Ps2.ps2_battle_start(g, 1);                      // formation 1: Fire Ants
+            Ps2.ps2_battle_start(g, (ushort)formation);            // formation 1: Armorants
             g.party[0] = CHAR_ROLF; g.party[1] = CHAR_NEI; g.party_count_m1 = 1;
             g.chars[CHAR_ROLF].hp = g.chars[CHAR_ROLF].max_hp = 50;
             g.chars[CHAR_NEI].hp = g.chars[CHAR_NEI].max_hp = 50;
@@ -77,9 +92,9 @@ namespace PhantasyStar2.EditorTools
             return s;
         }
 
-        static BattleShot Enemy(Ps2Game g, int slot, ActionKind kind, int hurt)
+        static BattleShot Enemy(Ps2Game g, int slot, ActionKind kind, int hurt, int formation = 1)
         {
-            Start(g);
+            Start(g, formation);
             var s = Standing(g);
             s.hasAction = true;
             s.action = new BattleAction { kind = (int)kind, actor = 8 + slot, targets = hurt };

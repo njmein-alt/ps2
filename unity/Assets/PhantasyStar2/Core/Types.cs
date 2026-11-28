@@ -540,7 +540,7 @@ namespace PhantasyStar2
         public readonly byte escape;         // escape chance 0..255
         public readonly byte obj_id;
         public readonly byte anim_delay;
-        public readonly byte[] unknown;      // 4 bytes
+        public readonly byte[] unknown;      // 4 bytes: battle effect y/2, x offset/2 (negated), technique effect y/2, unused (asm: loc_8D4)
         public readonly byte attack_sound;
         public readonly byte tech_sound;
         public readonly byte[] anim;         // 2 bytes

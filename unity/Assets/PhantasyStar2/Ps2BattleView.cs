@@ -89,7 +89,16 @@ namespace PhantasyStar2
                 actorX = slot >= 0 ? PartyX(slot) : 160;
                 actorY = slot >= 0 ? slotY[slot] : 168;
                 bool melee = anim < 8;
+                // asm: Character_DoAttack/BattleAttack_FixedDamage stand the attacker under its target,
+                // or under the leftmost one it hits; techniques on a group or everyone cast from the
+                // middle ($120), on one enemy from under it (TechAction_*)
                 if (firstTargetEnemy >= 0 && (melee || targetEnemies == 1)) actorX = EnemyX(g, firstTargetEnemy);
+                else if (targetEnemies > 1 && shot.action.Kind != ActionKind.Technique)
+                {
+                    actorX = int.MaxValue;
+                    for (int f = 8; f < 16; f++)
+                        if (((shot.hurt | shot.healed) & (1 << f)) != 0) actorX = System.Math.Min(actorX, EnemyX(g, f - 8));
+                }
                 else if (targetEnemies > 1) actorX = 160;
                 if (melee) actorY = 128;
             }
@@ -159,6 +168,7 @@ namespace PhantasyStar2
                     frame = ScriptFrame(actorScript, t / actorTick, false, actorTick);
                     if (frame < 0) continue;
                 }
+                else if (acting && !targeted) continue;      // done: off the screen while the hit plays (asm: Character_Fight)
                 else if (targeted && actor >= 8) x = actorX;          // faces the enemy attacking it
                 bool hurt = (shot.hurt & (1 << ch)) != 0 && t >= hitAt && t < hitAt + HitFrames;
                 if (hurt)
@@ -253,7 +263,12 @@ namespace PhantasyStar2
             int id = EnemyIdOf(g, slot);
             var body = Ps2Art.Sheet("ebody_" + id);
             int mapBase = body != null ? body.frames : 0;        // effect frames follow the body frames
-            effects.Add(("efx_" + id, script, at, 2, x, 150, mapBase));
+            // asm: loc_8D4 - the enemy record's bytes give the attack effect's y ($12 = b0*2), its x
+            // offset ($1C = -b1*2, used for both) and the technique effect's y ($38 = b2*2);
+            // Obj_EnemyAttack/Obj_EnemySkill start there
+            var u = Ps2.ps2_enemies[id].unknown;
+            int ey = (skill ? u[2] : u[0]) * 2 - 0x80, ex = x - u[1] * 2;
+            effects.Add(("efx_" + id, script, at, 2, ex, ey, mapBase));
             int h = HitTick(script);
             if (h >= 0 && (hitAt < 0 || at + h * 2 < hitAt)) hitAt = at + h * 2;
         }
