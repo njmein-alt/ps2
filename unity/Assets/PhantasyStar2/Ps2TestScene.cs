@@ -888,6 +888,43 @@ namespace PhantasyStar2
             Present();
         }
 
+        /// <summary>The Start menu in the original's windows (asm: PtrWin_PlayerMenu and the rest):
+        /// ITEM / STATE / TECH / STRNG / EQP at the top left with the meseta under it, staying up
+        /// while what it opens is chosen to its right; the party in a column on the right; the
+        /// lines in WinID_ScriptMessage.</summary>
+        void DrawMapMenu(Rect r, float scale, Ps2DialogueMenu menu)
+        {
+            var o = menu.Options;
+            bool top = o.Count > 0 && o[0] == "ITEM";
+            string[] labels = { "ITEM", "STATE", "TECH", "STRNG", "EQP" };
+            if (top) Window(r, scale, 8, 8, 72, 72, MenuText("", o, menu.Cursor, 5));
+            else Window(r, scale, 8, 8, 72, 72, "  " + string.Join("\n  ", labels));
+            Window(r, scale, 16, 144, 104, 24, "MST " + Ps2.ps2_get_money(game.Game));            // WinID_MenuMeseta
+            if (o.Count > 0 && !top)
+            {
+                string title = menu.Title;
+                int rows = Math.Min(o.Count + (title.Length > 0 ? 1 : 0), 12), longest = title.Length;
+                foreach (var l in o) longest = Math.Max(longest, l.Length);
+                bool party = true;
+                for (int i = 0; i < o.Count; i++)
+                {
+                    bool member = false;
+                    for (int p = 0; p < Ps2.ps2_get_party_count(game.Game); p++)
+                        if (o[i].StartsWith(game.GetChar(Ps2.ps2_get_party_member(game.Game, p)).Name)) member = true;
+                    if (!member && o[i] != "BACK" && o[i] != "DONE") party = false;
+                }
+                string list = MenuText(title, o, menu.Cursor, 12);
+                if (party && longest <= 8) Window(r, scale, 248, 64, 64, 16 + 10 * rows, list);              // WinID_ChosenItemChar
+                else if (o[0] == "USE") Window(r, scale, 232, 8, 72, 16 + 10 * rows, list);                 // WinID_ItemAction
+                else
+                {
+                    int w = Math.Max(104, Math.Min(224, longest * 8 + 32));
+                    Window(r, scale, Math.Min(96, 312 - w), 8, w, 16 + 10 * rows, list);                   // WinID_MenuItemList ...
+                }
+            }
+            if (menu.Message != null) Window(r, scale, 56, 160, 208, 56, menu.Message);              // WinID_ScriptMessage
+        }
+
         /// <summary>Where the original puts a portrait's window (asm: PtrWin_RolfPortrait onwards,
         /// by portrait number): most at (8, 16); the librarian, the Governor and the tower views
         /// further in.</summary>
@@ -1095,18 +1132,18 @@ namespace PhantasyStar2
             if (front != null) { DrawFront(r, scale); return; }
             if (battle != null) { DrawBattle(r, scale); return; }
             if (sceneMenu != null) { DrawSceneDialogue(r, scale, sceneMenu); return; }
-            if (mapMenu != null) { DrawDialogue(r, scale, mapMenu); return; }
+            if (mapMenu != null) { DrawMapMenu(r, scale, mapMenu); return; }
 
             string box = overlay ?? (messages.Count > 0 ? messages.Peek() + "\n<size=" + (int)(7 * scale) + "><color=#aaaaaa>" + (messages.Count > 1 ? $"(+{messages.Count - 1} more)  " : "") + (Choosing ? "Up / Down, then Z / Space" : "Z / Space: next") + "</color></size>" : null);
             if (box != null)
             {
                 // a message window like the original's: lower part of the screen, white on dark blue
-                Window(r, scale, 16, 150, 288, 66, box);
+                Window(r, scale, 56, 136, 208, 80, box);           // WinID_ScriptMessageBig
             }
 
             if (Choosing)
             {
-                Window(r, scale, 244, 108, 60, 38, choiceYes ? "> YES\n   NO" : "   YES\n> NO");
+                Window(r, scale, 240, 88, 56, 40, choiceYes ? "> YES\n   NO" : "   YES\n> NO");
             }
         }
     }

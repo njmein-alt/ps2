@@ -34,8 +34,9 @@ namespace PhantasyStar2
         {
             while (!close)
             {
-                var top = Menu($"MESETA {g.money}").Add("ITEM", 0).Add("TECHNIQUE", 1).Add("EQUIP", 2)
-                                                   .Add("STATUS", 3).Add("ORDER", 4).Add("CLOSE", -1);
+                // the original's menu (PlaneMap_WinPlayerMenu): B closes it
+                var top = Menu($"MESETA {g.money}").Add("ITEM", 0).Add("STATE", 4).Add("TECH", 1)
+                                                   .Add("STRNG", 3).Add("EQP", 2);
                 yield return top;
                 if (picked < 0) yield break;
                 IEnumerable<Prompt> part = picked == 0 ? ItemMenu() : picked == 1 ? TechMenu() : picked == 2 ? EquipMenu()
