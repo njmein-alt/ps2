@@ -540,7 +540,17 @@ namespace PhantasyStar2.EditorTools
                 if (menu.Message != null) { menu.Press(Buttons.A); continue; }
                 // a long fight: run, but never from a story fight (the original lets even a boss be fled
                 // 1 time in 256; fleeing Nei's lone fight with Neifirst leaves her the whole party)
-                if (menu.Rounds > 60 && formation < 0x100) { menu.Press(Buttons.Down); menu.Press(Buttons.Down); menu.Press(Buttons.A); continue; }
+                // (STGY, then RUN, picked by their labels: Down twice wrapped back to FGHT)
+                if (menu.Rounds > 60 && formation < 0x100)
+                {
+                    int at = -1;
+                    for (int i = 0; i < menu.Options.Count && at < 0; i++)
+                        if (menu.Options[i] == "STGY" || menu.Options[i] == "RUN") at = i;
+                    if (at < 0) { menu.Press(Buttons.B); continue; }
+                    while (menu.Cursor != at) menu.Press(Buttons.Down);
+                    menu.Press(Buttons.A);
+                    continue;
+                }
                 if (!asIs) MakeUnbeatable();
                 menu.Press(Buttons.A);                      // FIGHT is the first choice
             }
