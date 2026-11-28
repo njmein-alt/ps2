@@ -862,14 +862,24 @@ namespace PhantasyStar2
             boxStyle.normal.textColor = boxStyle.hover.textColor = boxStyle.active.textColor = boxStyle.focused.textColor = Color.white;   // the same under the mouse
             var wr = new Rect(r.x + x * scale, r.y + y * scale, w * scale, h * scale);
             var old = GUI.color;
-            // a light grey frame round a blue box, like the original's window tiles
-            GUI.color = new Color(0.72f, 0.72f, 0.78f, 1f);
+            // the original's window tiles (measured from the reference video, colours from the
+            // party palette): blue inside; top and bottom edges white, light grey, dark grey from
+            // top to bottom; left and right edges dark, dark, light, light, white from left to right
+            GUI.color = WinBlue;
             GUI.DrawTexture(wr, Texture2D.whiteTexture);
-            GUI.color = new Color(0.35f, 0.35f, 0.45f, 1f);
-            float f1 = Mathf.Max(1f, 2 * scale), f2 = Mathf.Max(1f, scale);
-            GUI.DrawTexture(new Rect(wr.x + f1, wr.y + f1, wr.width - 2 * f1, wr.height - 2 * f1), Texture2D.whiteTexture);
-            GUI.color = new Color(0.1f, 0.15f, 0.55f, 1f);
-            GUI.DrawTexture(new Rect(wr.x + f1 + f2, wr.y + f1 + f2, wr.width - 2 * (f1 + f2), wr.height - 2 * (f1 + f2)), Texture2D.whiteTexture);
+            Color[] rows = { WinWhite, WinLight, WinDark }, cols = { WinDark, WinDark, WinLight, WinLight, WinWhite };
+            for (int i = 0; i < 3; i++)
+            {
+                GUI.color = rows[i];
+                GUI.DrawTexture(new Rect(wr.x, wr.y + i * scale, wr.width, scale), Texture2D.whiteTexture);
+                GUI.DrawTexture(new Rect(wr.x, wr.yMax - (3 - i) * scale, wr.width, scale), Texture2D.whiteTexture);
+            }
+            for (int i = 0; i < 5; i++)
+            {
+                GUI.color = cols[i];
+                GUI.DrawTexture(new Rect(wr.x + i * scale, wr.y + scale, scale, wr.height - scale), Texture2D.whiteTexture);
+                GUI.DrawTexture(new Rect(wr.xMax - (5 - i) * scale, wr.y + scale, scale, wr.height - scale), Texture2D.whiteTexture);
+            }
             GUI.color = old;
             if (text.IndexOf(Chosen) >= 0 || text.IndexOf(Choice) >= 0) MenuLines(wr, scale, text);
             else if (!Columns(wr, scale, w, text)) GUI.Label(wr, text, boxStyle);
@@ -885,6 +895,65 @@ namespace PhantasyStar2
         }
 
         GUIStyle cellStyle;
+
+        // the window colours (party palette, line 0: 1 white, 5 light grey, 6 dark grey, 11 blue)
+        static readonly Color WinWhite = new Color32(0xFC, 0xFC, 0xFC, 0xFF), WinLight = new Color32(0xB4, 0xB4, 0xB4, 0xFF),
+                              WinDark = new Color32(0x90, 0x90, 0x90, 0xFF), WinBlue = new Color32(0x00, 0x00, 0x90, 0xFF);
+
+        // The choice box, tiles $B4 $B5 of the font, and the red cursor sprite drawn over it (tiles
+        // $B6 $B7, Map_Cursor_Rectangle). W white, L light grey, D dark grey, . window blue,
+        // R red, r dark red, P pink, p light pink. Checked against the reference video.
+        static readonly string[] BoxPixels =
+        {
+            "WWWWWWWWWWWWWL",
+            "WLLLLLLLLLLLDL",
+            "WL..........DL",
+            "WL..........DL",
+            "WL..........DL",
+            "WL..........DL",
+            "WDDDDDDDDDDDDL",
+            "LLLLLLLLLLLLLL",
+        };
+        static readonly string[] CursorPixels =
+        {
+            "RRRRRRRRRr",
+            "RPpRRRRRRr",
+            "RPRRRRRRRr",
+            "rrrrrrrrrr",
+        };
+        static Texture2D boxTexture, chosenTexture;
+
+        static Texture2D ChoiceBox(bool chosen)
+        {
+            if (boxTexture == null)
+            {
+                boxTexture = PixelTexture(BoxPixels, null);
+                chosenTexture = PixelTexture(BoxPixels, CursorPixels);
+            }
+            return chosen ? chosenTexture : boxTexture;
+        }
+
+        static Texture2D PixelTexture(string[] box, string[] cursor)
+        {
+            int w = box[0].Length, h = box.Length;
+            var t = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    char c = box[y][x];
+                    if (cursor != null && y >= 2 && y < 6 && x >= 2 && x < 12) c = cursor[y - 2][x - 2];
+                    Color col = c switch
+                    {
+                        'W' => WinWhite, 'L' => WinLight, 'D' => WinDark,
+                        'R' => new Color32(0xFC, 0x00, 0x00, 0xFF), 'r' => new Color32(0xB4, 0x00, 0x00, 0xFF),
+                        'P' => new Color32(0xFC, 0x90, 0x90, 0xFF), 'p' => new Color32(0xFC, 0xB4, 0xB4, 0xFF),
+                        _ => WinBlue,
+                    };
+                    t.SetPixel(x, h - 1 - y, col);          // textures count rows from the bottom
+                }
+            t.Apply();
+            return t;
+        }
 
         /// <summary>A menu: each choice's box (hollow, or red for the chosen one) and its text on
         /// the 8-pixel grid, parts split by two spaces as in Columns; other lines as they are.</summary>
@@ -903,12 +972,9 @@ namespace PhantasyStar2
             {
                 if (line.Length > 0 && (line[0] == Chosen || line[0] == Choice))
                 {
-                    float bw = 7 * scale, bh = 6 * scale, by = y + lineH * 0.2f;
+                    float bw = 14 * scale, bh = 8 * scale, by = y + Mathf.Max(0f, (lineH - bh) / 2);
                     float bx = line.Length == 1 ? wr.center.x - bw / 2 : x0;     // a box alone on its line: centred
-                    GUI.color = new Color(0.78f, 0.78f, 0.84f, 1f);
-                    GUI.DrawTexture(new Rect(bx, by, bw, bh), Texture2D.whiteTexture);
-                    GUI.color = line[0] == Chosen ? new Color(0.9f, 0.12f, 0.12f, 1f) : new Color(0.1f, 0.15f, 0.55f, 1f);
-                    GUI.DrawTexture(new Rect(bx + scale, by + scale, bw - 2 * scale, bh - 2 * scale), Texture2D.whiteTexture);
+                    GUI.DrawTexture(new Rect(bx, by, bw, bh), ChoiceBox(line[0] == Chosen));
                     GUI.color = old;
                     int i = 1;
                     while (i < line.Length)
@@ -917,10 +983,15 @@ namespace PhantasyStar2
                         int start = i;
                         while (i < line.Length && !(line[i] == ' ' && i + 1 < line.Length && line[i + 1] == ' ')) i++;
                         if (i > start)
-                            GUI.Label(new Rect(x0 + (start + 0.25f) * 8 * scale, y, wr.width, lineH * 1.5f), line.Substring(start, i - start), cellStyle);
+                            GUI.Label(new Rect(x0 + start * 8 * scale, y, wr.width, lineH * 1.5f), line.Substring(start, i - start), cellStyle);
                     }
                 }
-                else if (line.Length > 0) GUI.Label(new Rect(x0, y, wr.width, lineH * 1.5f), line, cellStyle);
+                else if (line.Length > 0)
+                {
+                    // in a narrow window (the battle command box) a label sits centred under its box
+                    float lx = tight ? wr.center.x - cellStyle.CalcSize(new GUIContent(line.Trim())).x / 2 : x0;
+                    GUI.Label(new Rect(lx, y, wr.width, lineH * 1.5f), tight ? line.Trim() : line, cellStyle);
+                }
                 y += step;
             }
             GUI.color = old;
