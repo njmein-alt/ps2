@@ -54,6 +54,7 @@ namespace PhantasyStar2.EditorTools
 
         static int introPhase;
         static double pressUntil = -1, nextPress, shotAt;
+        static bool namedShot;
         static int lastShot = -1, pageShots;
         static Buttons pressButton;
         /// <summary>Holds a button long enough for the game to see it (one editor tick can be missed).</summary>
@@ -104,6 +105,12 @@ namespace PhantasyStar2.EditorTools
                     // choose NEW GAME (CONTINUE is highlighted when a save exists)
                     if (s.Front != null && s.Front.Options.Count > 1 && s.Front.Cursor == 1) { Press(Buttons.Down, t); nextPress = t + 0.8; }
                     else { Press(Buttons.A, t); introPhase = 2; nextPress = t + 1.5; }
+                }
+                // the hero's name: B leaves the name window with the name kept
+                else if (introPhase == 2 && t > nextPress && s.Naming != null)
+                {
+                    if (s.Naming.Columns > 0 && !namedShot) { Note("naming: " + s.Naming.Message?.Replace('\n', ' ') + " [" + s.Naming.Title + "]"); Shot(dir, "0-name.png"); namedShot = true; nextPress = t + 0.8; }
+                    else { Press(s.Naming.Columns > 0 ? Buttons.B : Buttons.A, t); nextPress = t + 0.8; }
                 }
                 else if (introPhase == 2 && t > nextPress) { Note("intro: " + s.Front?.Message?.Replace('\n', ' ')); Shot(dir, "0-intro.png"); introPhase = 3; nextPress = t + 1; }
                 else if (introPhase == 3 && t > nextPress)

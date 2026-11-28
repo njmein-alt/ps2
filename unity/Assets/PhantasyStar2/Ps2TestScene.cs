@@ -54,6 +54,9 @@ namespace PhantasyStar2
         /// <summary>The title, narration, ending or game over screen, while showing.</summary>
         public Ps2FrontEnd Front => front;
         Ps2FrontEnd front;
+        /// <summary>Naming the hero at the start of a new game, or null.</summary>
+        public Ps2NameMenu Naming => naming;
+        Ps2NameMenu naming;
 
         const int W = 320, H = 224;           // the Mega Drive screen
         const double FrameTime = 1.0 / 60.0;
@@ -90,6 +93,15 @@ namespace PhantasyStar2
 
         void ShowTitle() => front = Ps2FrontEnd.Title(((FileSaves)saves).Newest() >= 0);
 
+        void NamingFrame(Buttons pressed)
+        {
+            naming.Press(pressed);
+            if (!naming.Done) return;
+            naming.Dispose();
+            naming = null;
+            front = Ps2FrontEnd.Intro(game.GetChar(Ids.CHAR_ROLF).Name);    // then the narration, with the name
+        }
+
         void FrontFrame(Buttons pressed)
         {
             front.Press(pressed);
@@ -99,7 +111,8 @@ namespace PhantasyStar2
                     bool afterIntro = front.Kind == FrontKind.Intro;
                     if (afterIntro) { front = null; return; }
                     NewGame();
-                    front = Ps2FrontEnd.Intro(game.GetChar(Ids.CHAR_ROLF).Name);
+                    front = null;
+                    naming = new Ps2NameMenu(game);       // the original asks the hero's name first
                     return;
                 case FrontChoice.Continue:
                     front = null;
@@ -206,7 +219,7 @@ namespace PhantasyStar2
         void Update()
         {
             if (game == null) return;
-            if (ResetPressed) { NewGame(); front = null; }
+            if (ResetPressed) { NewGame(); front = null; naming?.Dispose(); naming = null; }
             if (LoadPressed) { front = null; LoadGame(); }
             if (PausePressed) paused = !paused;
             if (StepPressed) stepOnce = true;
@@ -232,6 +245,7 @@ namespace PhantasyStar2
             Buttons pressed = held & ~prevHeld;
             prevHeld = held;
 
+            if (naming != null) { NamingFrame(pressed); return; }
             if (front != null) { FrontFrame(pressed); return; }
             if (mapMenu != null) { MenuFrame(pressed); return; }
             if (sceneMenu != null || game.Mode == GameMode.Scene) { SceneFrame(pressed); return; }
@@ -483,6 +497,7 @@ namespace PhantasyStar2
 
         void Draw()
         {
+            if (naming != null) { PaintBack("title"); Present(); return; }
             if (front != null)
             {
                 Ps2Image art = Ps2Art.Screen(front.Picture);
@@ -668,7 +683,7 @@ namespace PhantasyStar2
             boxStyle.fontSize = (int)(8 * scale);           // the game's letters are 8 pixels
             int padX = (int)(windowPad * scale);
             boxStyle.padding = new RectOffset(padX, padX, (int)(6 * scale), (int)(6 * scale));
-            boxStyle.normal.textColor = Color.white;
+            boxStyle.normal.textColor = boxStyle.hover.textColor = boxStyle.active.textColor = boxStyle.focused.textColor = Color.white;   // the same under the mouse
             var wr = new Rect(r.x + x * scale, r.y + y * scale, w * scale, h * scale);
             var old = GUI.color;
             // a light grey frame round a blue box, like the original's window tiles
@@ -1009,6 +1024,7 @@ namespace PhantasyStar2
             foreach (var l in log) sb.Append(l).Append("   ");
             GUI.Label(new Rect(8, r.yMax + 6, Screen.width - 16, 130), sb.ToString(), style);
 
+            if (naming != null) { DrawDialogue(r, scale, naming); return; }
             if (front != null) { DrawFront(r, scale); return; }
             if (battle != null) { DrawBattle(r, scale); return; }
             if (sceneMenu != null) { DrawDialogue(r, scale, sceneMenu); return; }
