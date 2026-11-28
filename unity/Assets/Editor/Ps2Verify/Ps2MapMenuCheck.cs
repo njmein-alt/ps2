@@ -203,7 +203,7 @@ namespace PhantasyStar2.EditorTools
             }
             string story = told.ToString().Replace('\n', ' ');
             Expect(intro.Choice == FrontChoice.NewGame && story.Contains("Mother Brain") && story.Contains("I am ROLF") &&
-                   story.Contains("fate"), "intro: incomplete: " + story);
+                   story.Contains("nightmares") && !story.Contains("Algo system"), "intro: incomplete: " + story);   // the dream only: the narration is the title's demo
             intro = Ps2FrontEnd.Intro("ROLF");
             intro.Press(Buttons.B);
             Expect(intro.Choice == FrontChoice.NewGame, "intro: B did not skip");

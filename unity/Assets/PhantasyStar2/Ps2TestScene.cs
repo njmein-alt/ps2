@@ -93,6 +93,9 @@ namespace PhantasyStar2
 
         void ShowTitle() => front = Ps2FrontEnd.Title(((FileSaves)saves).Newest() >= 0);
 
+        /// <summary>For checks: a new game's title screen.</summary>
+        public void BackToTitle() { demo = false; NewGame(); ShowTitle(); titleIdle = 0; }
+
         void NamingFrame(Buttons pressed)
         {
             naming.Press(pressed);
@@ -102,8 +105,54 @@ namespace PhantasyStar2
             front = Ps2FrontEnd.Intro(game.GetChar(Ids.CHAR_ROLF).Name);    // then the narration, with the name
         }
 
+        // ---- the title's demo (asm: MoveToOpeningScreen, Event_OpeningText1-6) ---------------
+        // Left alone, the title gives way to the opening narration over Motavia: the camera pans
+        // from place to place and each text stays 270 frames ($10E); no party, no control; Start
+        // goes back to the title, and so does the end of the last text (via the SEGA screen).
+
+        const int TitleWait = 600, DemoTextFrames = 0x10E;
+        bool demo;
+        int titleIdle, demoTimer;
+        public bool Demo => demo;
+
+        void StartDemo()
+        {
+            NewGame();
+            front = null;
+            var g = game.Game;
+            g.map = Ids.MAP_MOTA_OVERWORLD; g.map_y = 0x520; g.map_x = 0x5B0;
+            Ps2.ps2_set_map_event(g, 0x1007);
+            g.game_mode = (byte)GameMode.Map;
+            game.BeginMap(); Ps2Art.MapLoaded();
+            demo = true; demoTimer = 0;
+            Log("demo");
+        }
+
+        void DemoFrame(Buttons pressed)
+        {
+            if ((pressed & Buttons.Start) != 0 || game.Mode != GameMode.Map) { EndDemo(); return; }
+            if (messages.Count > 0 && ++demoTimer >= DemoTextFrames) { messages.Dequeue(); demoTimer = 0; }
+            var f = game.MapFrame(Buttons.None, Buttons.None, messages.Count > 0);
+            Ps2Art.MapFrame(game.Game);
+            if (game.Mode != GameMode.Map && messages.Count == 0) EndDemo();
+            else if ((f & FrameFlags.MapChanged) != 0) { game.BeginMap(); Ps2Art.MapLoaded(); }
+        }
+
+        void EndDemo()
+        {
+            demo = false;
+            messages.Clear();
+            NewGame();
+            ShowTitle();
+        }
+
         void FrontFrame(Buttons pressed)
         {
+            if (front.Kind == FrontKind.Title)
+            {
+                titleIdle = pressed != Buttons.None ? 0 : titleIdle + 1;
+                if (titleIdle >= TitleWait) { titleIdle = 0; StartDemo(); return; }
+            }
             front.Press(pressed);
             switch (front.Choice)
             {
@@ -254,6 +303,7 @@ namespace PhantasyStar2
             Buttons pressed = held & ~prevHeld;
             prevHeld = held;
 
+            if (demo) { DemoFrame(pressed); return; }
             if (naming != null) { NamingFrame(pressed); return; }
             if (front != null) { FrontFrame(pressed); return; }
             if (mapMenu != null) { MenuFrame(pressed); return; }
@@ -544,6 +594,7 @@ namespace PhantasyStar2
                 drawOrder.Add(slot);
             }
             drawOrder.Sort((p, q) => actors[p].screenY != actors[q].screenY ? actors[p].screenY.CompareTo(actors[q].screenY) : q.CompareTo(p));
+            if (demo) drawOrder.Clear();                       // the demo shows the land only
             foreach (int slot in drawOrder)
             {
                 var a = actors[slot];
@@ -1146,6 +1197,7 @@ namespace PhantasyStar2
             if (sceneMenu != null) { DrawSceneDialogue(r, scale, sceneMenu); return; }
             if (mapMenu != null) { DrawMapMenu(r, scale, mapMenu); return; }
 
+            if (demo) { if (messages.Count > 0) Window(r, scale, 56, 136, 208, 80, messages.Peek()); return; }
             string box = overlay ?? (messages.Count > 0 ? messages.Peek() + "\n<size=" + (int)(7 * scale) + "><color=#aaaaaa>" + (messages.Count > 1 ? $"(+{messages.Count - 1} more)  " : "") + (Choosing ? "Up / Down, then Z / Space" : "Z / Space: next") + "</color></size>" : null);
             if (box != null)
             {

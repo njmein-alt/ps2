@@ -54,7 +54,9 @@ namespace PhantasyStar2.EditorTools
 
         static int introPhase;
         static double pressUntil = -1, nextPress, shotAt;
-        static bool namedShot, openingShot;
+        static bool namedShot, openingShot, demoDone;
+        static double demoAt, demoShot;
+        static int demoShots;
         static int lastShot = -1, pageShots;
         static Buttons pressButton;
         /// <summary>Holds a button long enough for the game to see it (one editor tick can be missed).</summary>
@@ -273,6 +275,12 @@ namespace PhantasyStar2.EditorTools
             else if (phase == 44 && t > nextPress) { Press(Buttons.Right, t); nextPress = t + 0.4; phase = 45; }
             else if (phase == 45 && t > nextPress) { Press(Buttons.A, t); nextPress = t + 0.8; phase = 46; }                // D
             else if (phase == 46 && t > nextPress) { Note("name: " + s.SceneMenu?.Title); Shot(dir, "16-name-window.png"); nextPress = t + 0.5; phase = 49; }
+            // the title left alone: the demo, then Start back to the title
+            else if (phase == 49 && t > nextPress && !demoDone) { s.BackToTitle(); demoAt = t; phase = 50; }
+            else if (phase == 50 && s.Demo && t > demoShot + 4) { Note("demo: " + Where(s) + ", page: " + (s.PendingMessages > 0 ? "yes" : "no")); Shot(dir, $"0-demo-{++demoShots}.png"); demoShot = t; if (demoShots == 2) phase = 51; }
+            else if (phase == 50 && t > demoAt + 30) { Note("demo: did not start"); phase = 52; }
+            else if (phase == 51) { Press(Buttons.Start, t); nextPress = t + 1.5; phase = 52; }
+            else if (phase == 52 && t > nextPress) { Note($"after Start: demo {s.Demo}, title {s.Front?.Kind}"); demoDone = true; phase = 49; nextPress = t; }
             else if (phase == 49 && t > nextPress)
             {
                 File.WriteAllText(Path.Combine(dir, "playcheck.txt"), log.ToString());

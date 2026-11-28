@@ -47,11 +47,11 @@ namespace PhantasyStar2
             return f;
         }
 
-        /// <summary>The narration before a new game. B or Start skips it.</summary>
+        /// <summary>The hero's dream before a new game. B or Start skips it. (The narration
+        /// "This is the second planet..." is the title's demo, not part of a new game.)</summary>
         public static Ps2FrontEnd Intro(string leader)
         {
             var f = new Ps2FrontEnd { Kind = FrontKind.Intro };
-            for (int script = 0x1401; script <= 0x1406; script++) f.AddScript(script, "title", leader);
             // the dream (asm: Intro_EventStartGame): the girl and the demon with $1502, gone with
             // $1503, the hero's room with $1504 (pictures by ps2cs/tools/gen_dream_pictures.py)
             f.AddScript(0x1501, "title", leader);
