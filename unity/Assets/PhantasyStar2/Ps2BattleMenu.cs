@@ -238,8 +238,8 @@ namespace PhantasyStar2
         void Top()
         {
             Menu(State.Top, "");
-            Add("FIGHT", 0);
-            Add("ORDERS", 1);
+            Add("FGHT", 0);                 // the original's FGHT / STGY (and RUN)
+            Add("STGY", 1);
             Add("RUN", 2);
         }
 
@@ -422,7 +422,8 @@ namespace PhantasyStar2
                 default: text = "Nothing happens."; break;
             }
             // the picture: who stood before, who acts with what, who was hit
-            var shot = new BattleShot { action = a, hasAction = true };
+            var shot = new BattleShot { action = a, hasAction = true,
+                                        damage = new int[] { g.battle.enemy_damage[0], g.battle.enemy_damage[1] } };
             for (int f = 0; f < 8; f++)
                 if (g.battle.fighter[8 + f].obj_id != 0 && enemyHp[f] != 0) shot.enemies |= 1 << f;
             for (int p = 0; p <= System.Math.Min((int)g.party_count_m1, 3); p++)
@@ -472,5 +473,6 @@ namespace PhantasyStar2
         public int enemies;         // enemy slots standing at the start (bit per slot)
         public int party;           // party slots standing at the start (bit per slot)
         public int hurt, healed, killed;    // fighters (bit per fighter 0-15) this action hit
+        public int[] damage;        // what each enemy group's damage box shows after it (asm: Enemy_damage_1/2)
     }
 }

@@ -28,7 +28,7 @@ namespace PhantasyStar2
         public BattleAnchor anchor;
     }
 
-    public enum BattleAnchor { PartyOrigin, Feet, Middle }
+    public enum BattleAnchor { PartyOrigin, Feet, Middle, TopLeft }
 
     public sealed class Ps2BattleView
     {
@@ -43,6 +43,8 @@ namespace PhantasyStar2
         public bool RedFlash { get; private set; }
         /// <summary>The animation of this page has played out.</summary>
         public bool Finished { get; private set; }
+        /// <summary>The action's hit has happened (the damage boxes show it from then on).</summary>
+        public bool HitLanded { get; private set; }
         /// <summary>For checks: the timeline last worked out.</summary>
         public string Info { get; private set; } = "";
 
@@ -128,6 +130,7 @@ namespace PhantasyStar2
             int end = System.Math.Max(actorEnd, hitAt + HitFrames);
             foreach (var fx in effects) end = System.Math.Max(end, fx.start + fx.script.Length * fx.tick);
             Finished = !shot.hasAction || t >= end;
+            HitLanded = shot.hasAction && hitAt >= 0 && t >= hitAt;
             Info = $"t {t} action {shot.hasAction} actor {actor} hit at {hitAt} end {end} hurt {shot.hurt:X} killed {shot.killed:X}";
 
             // ---- enemies ------------------------------------------------------------------------
@@ -150,7 +153,8 @@ namespace PhantasyStar2
                     frame = idle != null ? ScriptFrame(idle, t / tick, true, tick) : 0;
                 }
                 if (frame < 0) continue;
-                sprites.Add(new BattleSprite { sheet = "ebody_" + id, frame = frame, x = EnemyX(g, slot), y = EnemyFloor, anchor = BattleAnchor.Feet });
+                var sp = EnemySprite(id, frame, EnemyX(g, slot), EnemyFloor);
+                if (sp.sheet != null) sprites.Add(sp);
             }
 
             // ---- the party: everyone while giving orders; in a fight, the actor and its targets --
@@ -193,8 +197,8 @@ namespace PhantasyStar2
                 {
                     if (fx.sheet.StartsWith("efx_"))
                     {
-                        int k = mapping - fx.mapBase;
-                        if (k >= 0) sprites.Add(new BattleSprite { sheet = fx.sheet, frame = k, x = fx.x, y = fx.y, anchor = BattleAnchor.Middle });
+                        var sp = EnemySprite(fx.mapBase, mapping, fx.x, fx.y);
+                        if (sp.sheet != null) sprites.Add(sp);
                     }
                     continue;
                 }
@@ -261,16 +265,36 @@ namespace PhantasyStar2
             if (anim >= table.Length) return;
             var script = table[anim];
             int id = EnemyIdOf(g, slot);
-            var body = Ps2Art.Sheet("ebody_" + id);
-            int mapBase = body != null ? body.frames : 0;        // effect frames follow the body frames
             // asm: loc_8D4 - the enemy record's bytes give the attack effect's y ($12 = b0*2), its x
             // offset ($1C = -b1*2, used for both) and the technique effect's y ($38 = b2*2);
             // Obj_EnemyAttack/Obj_EnemySkill start there
             var u = Ps2.ps2_enemies[id].unknown;
             int ey = (skill ? u[2] : u[0]) * 2 - 0x80, ex = x - u[1] * 2;
-            effects.Add(("efx_" + id, script, at, 2, ex, ey, mapBase));
+            effects.Add(("efx_" + id, script, at, 2, ex, ey, id));      // (last: the enemy, for its frames)
             int h = HitTick(script);
             if (h >= 0 && (hitAt < 0 || at + h * 2 < hitAt)) hitAt = at + h * 2;
+        }
+
+        /// <summary>An enemy's mapping frame `mapping` drawn for an object at (x, y): a body cell at
+        /// the place worked out for it (EnemyFrames), or an effect cell centred where its frame
+        /// was. Enemies whose box is not known stand on their feet at y.</summary>
+        static BattleSprite EnemySprite(int id, int mapping, int x, int y)
+        {
+            var info = id > 0 && id < EnemyFrames.ById.Length ? EnemyFrames.ById[id] : default;
+            if (info.cells == null || mapping < 0 || mapping >= info.cells.Length)
+                return mapping >= 0 ? new BattleSprite { sheet = "ebody_" + id, frame = mapping, x = x, y = y, anchor = BattleAnchor.Feet } : default;
+            int c = info.cells[mapping];
+            if (c >= 0)
+                return info.known
+                    ? new BattleSprite { sheet = "ebody_" + id, frame = c, x = x + info.boxX, y = y + info.boxY, anchor = BattleAnchor.TopLeft }
+                    : new BattleSprite { sheet = "ebody_" + id, frame = c, x = x, y = y, anchor = BattleAnchor.Feet };
+            if (c <= -2)
+            {
+                int n = -(c + 2);
+                if (n * 2 + 1 >= info.fxMiddles.Length) return default;
+                return new BattleSprite { sheet = "efx_" + id, frame = n, x = x + info.fxMiddles[n * 2], y = y + info.fxMiddles[n * 2 + 1], anchor = BattleAnchor.Middle };
+            }
+            return default;
         }
 
         static int HitTick(byte[] script)

@@ -410,6 +410,7 @@ namespace PhantasyStar2
                 Log($"battle {formation}");
                 startingBattle = true;
                 battle = new Ps2BattleMenu(game, formation);
+                shownDamage[0] = shownDamage[1] = 0; damageShot = -1;
                 startingBattle = false;
                 return;
             }
@@ -577,16 +578,35 @@ namespace PhantasyStar2
         void Window(Rect r, float scale, float x, float y, float w, float h, string text)
         {
             if (boxStyle == null)
+            {
                 boxStyle = new GUIStyle(GUI.skin.box) { alignment = TextAnchor.UpperLeft, richText = true, wordWrap = true, font = GameFont };
+                boxStyle.normal.background = null;          // the window is drawn below; no skin shading over it
+            }
             boxStyle.fontSize = (int)(8 * scale);           // the game's letters are 8 pixels
-            boxStyle.padding = new RectOffset((int)(8 * scale), (int)(8 * scale), (int)(6 * scale), (int)(6 * scale));
+            int padX = (int)(windowPad * scale);
+            boxStyle.padding = new RectOffset(padX, padX, (int)(6 * scale), (int)(6 * scale));
             boxStyle.normal.textColor = Color.white;
             var wr = new Rect(r.x + x * scale, r.y + y * scale, w * scale, h * scale);
             var old = GUI.color;
-            GUI.color = new Color(0.1f, 0.15f, 0.45f, 0.95f);
+            // a light grey frame round a blue box, like the original's window tiles
+            GUI.color = new Color(0.72f, 0.72f, 0.78f, 1f);
             GUI.DrawTexture(wr, Texture2D.whiteTexture);
+            GUI.color = new Color(0.35f, 0.35f, 0.45f, 1f);
+            float f1 = Mathf.Max(1f, 2 * scale), f2 = Mathf.Max(1f, scale);
+            GUI.DrawTexture(new Rect(wr.x + f1, wr.y + f1, wr.width - 2 * f1, wr.height - 2 * f1), Texture2D.whiteTexture);
+            GUI.color = new Color(0.1f, 0.15f, 0.55f, 1f);
+            GUI.DrawTexture(new Rect(wr.x + f1 + f2, wr.y + f1 + f2, wr.width - 2 * (f1 + f2), wr.height - 2 * (f1 + f2)), Texture2D.whiteTexture);
             GUI.color = old;
             if (!Columns(wr, scale, w, text)) GUI.Label(wr, text, boxStyle);
+            windowPad = 8;
+        }
+
+        float windowPad = 8;            // side margin of the next window drawn (back to 8 after it)
+
+        void NarrowWindow(Rect r, float scale, float x, float y, float w, float h, string text)
+        {
+            windowPad = 4;
+            Window(r, scale, x, y, w, h, text);
         }
 
         GUIStyle cellStyle;
@@ -715,6 +735,12 @@ namespace PhantasyStar2
             if (battle.ShotNumber != shownShot) { shownShot = battle.ShotNumber; shotStart = Time.unscaledTime; }
             int t = (int)((Time.unscaledTime - shotStart) * 60 * (FastHeld ? 4 : 1));
             battleView.Update(game.Game, battle.Shot, t);
+            // the damage boxes change when the hit lands (asm: a $FD hit queues WinID_*EnemyInfo)
+            if (battleView.HitLanded && damageShot != battle.ShotNumber && battle.Shot.damage != null)
+            {
+                damageShot = battle.ShotNumber;
+                shownDamage[0] = battle.Shot.damage[0]; shownDamage[1] = battle.Shot.damage[1];
+            }
             if (battleView.RedFlash)
             {
                 // the backdrop colour (palette 0 colour 0) turns red ($000E); the grid and the enemies do not
@@ -764,20 +790,22 @@ namespace PhantasyStar2
             return menu.ToString();
         }
 
+        // The original's battle windows (asm: PtrWin_Battle*, PtrWin_*Enemy*): place on the 64-cell
+        // plane and size in 8-pixel cells, here in pixels.
+        static readonly int[] slotBoxX = { 72, 184, 8, 248 };      // WinID_BattleFirst..FourthCharStats, y 168, 64x48
+
         void DrawBattle(Rect r, float scale)
         {
-            // who is left, along the top
-            var left = new Dictionary<string, int>();
-            for (int slot = 0; slot < 8; slot++)
-                if (battle.EnemyAlive(slot))
-                {
-                    string kind = Ps2.ps2_enemy_name(battle.EnemyId(slot));
-                    left.TryGetValue(kind, out int n);
-                    left[kind] = n + 1;
-                }
-            var names = new List<string>();
-            foreach (var kv in left) names.Add($"{kv.Key} x{kv.Value}");
-            if (names.Count > 0 && battle.Message == null) Window(r, scale, 4, 2, 312, 20, string.Join("     ", names));
+            // along the top, each group: its name (8 or 168, 8, 96x32) and the damage it took (104 or 264, 8, 48x32)
+            for (int grp = 0; grp < 2; grp++)
+            {
+                int id = game.Game.battle.enemy_id[grp], left = 0;
+                bool used = id != 0 && (grp == 0 || game.Game.battle.enemy_num[1] >= 0);
+                for (int slot = 0; slot < 8; slot++)
+                    if (battle.EnemyAlive(slot) && battle.EnemyId(slot) == id) left++;
+                Window(r, scale, 8 + grp * 160, 8, 96, 32, used && left > 0 ? Ps2.ps2_enemy_name(id) : "");
+                Window(r, scale, 104 + grp * 160, 8, 48, 32, used ? DamageText(shownDamage[grp]) : "");
+            }
 
             // the letter the messages use, under each enemy of a group
             if (tagStyle == null) tagStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperCenter, font = GameFont };
@@ -792,23 +820,53 @@ namespace PhantasyStar2
                               name.Substring(kind.Length + 1), tagStyle);
             }
 
-            // the party's state along the bottom, one box each, under their sprites
+            // along the bottom: a box per party slot (empty where nobody stands) and, in the middle,
+            // FGHT / STGY (WinID_BattleOptions, 136, 168, 48x48)
             int members = Ps2.ps2_get_party_count(game.Game);
-            for (int i = 0; i < members; i++)
+            for (int i = 0; i < 4; i++)
             {
+                if (i >= members) { Window(r, scale, slotBoxX[i], 168, 64, 48, ""); continue; }
                 var ch = game.GetChar(Ps2.ps2_get_party_member(game.Game, i));
-                Window(r, scale, 4 + i * 78, 190, 76, 32, $"{ch.Name}\nHP {ch.hp}\nTP {ch.tp}");
+                Window(r, scale, slotBoxX[i], 168, 64, 48, $"HP {ch.hp,3}\nTP {ch.tp,3}\n{ch.Name}");
             }
+            bool top = battle.Message == null && battle.Options.Count > 0 && battle.Title.Length == 0;
+            var opts = new StringBuilder();
+            for (int i = 0; i < 3; i++)
+                opts.Append(top && i == battle.Cursor ? ">" : " ").Append(new[] { "FGHT", "STGY", "RUN" }[i]).Append(i < 2 ? "\n" : "");
+            NarrowWindow(r, scale, 136, 168, 48, 48, opts.ToString());
 
-            // above the enemies: what is happening, or the orders being given
+            // what is happening: just above the boxes (WinID_BattleMessage is 72, 136, 176x32; wider
+            // and taller here, as these pages say more than the original's)
             if (battle.Message != null)
             {
-                Window(r, scale, 4, 2, 312, 48, battle.Message + "\n<size=" + (int)(6 * scale) + "><color=#aaaaaa>Z / Space: next</color></size>");
+                int lines = battle.Message.Split('\n').Length;
+                int h = 16 + 10 * lines;
+                Window(r, scale, 32, 166 - h, 256, h, battle.Message);
                 return;
             }
-            if (battle.Options.Count > 0)
-                Window(r, scale, 4, 24, 160, 62, MenuText(battle.Title, battle.Options, battle.Cursor, 5));
+            if (top || battle.Options.Count == 0) return;
+
+            // the orders, where the original has its windows; they grow up from the boxes
+            int rows = System.Math.Min(battle.Options.Count + (battle.Title.Length > 0 ? 1 : 0), 8), hh = 16 + 10 * rows;
+            string text = MenuText(battle.Title, battle.Options, battle.Cursor, 8);
+            if (battle.Title == "Which enemies?") Window(r, scale, 168, 166 - hh, 144, hh, text);           // WinID_EnemyGroups (184, 120)
+            else if (battle.Title.EndsWith("which item?")) Window(r, scale, 16, 166 - hh, 176, hh, text);  // WinID_BattleItemList (16, 120)
+            else if (battle.Title.Contains("technique")) Window(r, scale, 64, 166 - hh, 176, hh, text);    // WinID_BattleTechList (64, 120)
+            else Window(r, scale, 32, 166 - hh, 200, hh, text);                                             // WinID_BattleCommands (32, 128)
         }
+
+        /// <summary>The damage box (asm: Win_FirstEnemyInfo): the damage the group took, "miss",
+        /// or "Heal" over what it recovered; empty before anything has hit.</summary>
+        static string DamageText(int d)
+        {
+            if (d == 0) return "";
+            if ((d & 0x8000) != 0) return "\nmiss";
+            if ((d & 0x4000) != 0) return "Heal\n" + (d & 0x3FFF);
+            return "\n" + d;
+        }
+
+        readonly int[] shownDamage = new int[2];
+        int damageShot = -1;
 
         void OnGUI()
         {

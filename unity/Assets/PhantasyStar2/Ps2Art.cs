@@ -280,6 +280,7 @@ namespace PhantasyStar2
             switch (sp.anchor)
             {
                 case BattleAnchor.PartyOrigin: left = sp.x - 48; top = sp.y - 72; break;
+                case BattleAnchor.TopLeft: left = sp.x; top = sp.y; break;
                 case BattleAnchor.Feet:
                 {
                     var b = Inked(s);
