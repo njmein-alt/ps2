@@ -183,6 +183,20 @@ namespace PhantasyStar2
         /// The title shows the name so far, "?" where the next letter goes.</summary>
         protected IEnumerable<Prompt> NewName(int character)
         {
+            foreach (var p in NameWindow()) yield return p;
+            if (enteredName == null) yield break;                 // nothing put in: the name stays
+            for (int i = 0; i < PS2_NAME_LEN; i++)
+                g.names[character & 7][i] = (byte)(i < enteredName.Length && enteredName[i] != ' ' ? enteredName[i] : 0);
+            Ps2.ps2_set_char_names(g);
+        }
+
+        /// <summary>What the last name window gave, or null if nothing was put in.</summary>
+        protected string enteredName;
+
+        /// <summary>The name window by itself: the result in enteredName.</summary>
+        protected IEnumerable<Prompt> NameWindow()
+        {
+            enteredName = null;
             var name = new char[PS2_NAME_LEN];
             for (int i = 0; i < name.Length; i++) name[i] = ' ';
             int at = 0, last = 0;
@@ -204,9 +218,7 @@ namespace PhantasyStar2
                 else if (picked == NameRubOut) { if (name[at] == ' ' && at > 0) at--; name[at] = ' '; }
                 else { name[at] = (char)picked; at = Math.Min(at + 1, name.Length - 1); }
             }
-            if (new string(name).Trim().Length == 0) yield break;     // nothing put in: the name stays
-            for (int i = 0; i < PS2_NAME_LEN; i++) g.names[character & 7][i] = (byte)(name[i] == ' ' ? 0 : name[i]);
-            Ps2.ps2_set_char_names(g);
+            if (new string(name).Trim().Length > 0) enteredName = new string(name);
         }
 
         /// <summary>The party, with a note per member.</summary>

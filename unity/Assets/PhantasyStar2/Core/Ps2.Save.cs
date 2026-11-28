@@ -92,6 +92,27 @@ namespace PhantasyStar2
         }
 
         /* The $C600 block */
+        /// <summary>The save file's name ($C680, 4 letters, in the image at 768 + $80): what the
+        /// Data Memory's name window gave (asm: loc_B5A4, loc_B600).</summary>
+        public static void ps2_set_save_name(Ps2Game g, string name)
+        {
+            for (int i = 0; i < 4; i++)
+                g.raw_c600[0x80 + i] = encode_char(i < name.Length && name[i] != ' ' ? (byte)name[i] : (byte)0);
+        }
+
+        /// <summary>A saved image's file name ("" if none).</summary>
+        public static string ps2_save_name(byte[] img)
+        {
+            if (img == null || img.Length < 768 + 0x84) return "";
+            var sb = new System.Text.StringBuilder();
+            for (int i = 0; i < 4; i++)
+            {
+                byte c = decode_char(img[768 + 0x80 + i]);
+                sb.Append(c == 0 ? ' ' : (char)c);
+            }
+            return sb.ToString().TrimEnd();
+        }
+
         static void c600_to_bytes(Ps2Game g, byte[] p, int o)
         {
             Array.Copy(g.raw_c600, 0, p, o, 256);

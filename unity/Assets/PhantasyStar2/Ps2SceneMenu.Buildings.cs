@@ -224,7 +224,12 @@ namespace PhantasyStar2
             {
                 Say(0x0305);
                 var slots = Menu();
-                for (int s = 0; s < SaveSlots; s++) slots.Add($"{s + 1}  {(saves.Read(s) == null ? "empty" : "used")}", s);
+                for (int s = 0; s < SaveSlots; s++)
+                {
+                    var saved = saves.Read(s);
+                    string label = saved == null ? "empty" : Ps2.ps2_save_name(saved);
+                    slots.Add($"{s + 1}  {(label.Length > 0 ? label : "used")}", s);
+                }
                 yield return slots;
                 if (picked < 0) { Say(0x030A); yield break; }
                 slot = picked;
@@ -233,6 +238,10 @@ namespace PhantasyStar2
                 yield return YesNo();
                 if (picked != 0) break;
             }
+            // a name for the file (asm: $0307, WinID_NameInput); none: the old file's name stays
+            Say(0x0307);
+            foreach (var p in NameWindow()) yield return p;
+            Ps2.ps2_set_save_name(g, enteredName ?? Ps2.ps2_save_name(saves.Read(slot)));
             Ps2.ps2_data_memory_mark(g, g.scene_param[1]);
             var image = new byte[PS2_SAVE_SIZE];
             Ps2.ps2_save_to(g, image);

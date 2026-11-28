@@ -191,11 +191,21 @@ namespace PhantasyStar2.EditorTools
             var m = Open(s, Find(SCENE_DATA_MEMORY, MAP_PASEO), saves);
             Pick(m, 1, "data memory");                                // YES, save
             Pick(m, 2, "data memory");                                // slot 3
+            foreach (char c in "SAVE") Pick(m, c, "data memory: file name " + c);
+            Pick(m, 102, "data memory: END");
             Read(m);
             m.Dispose();
             var image = saves.Read(2);
             Expect(image != null && saves.Read(0) == null, "data memory: nothing saved in slot 3");
             if (image == null) return;
+            Expect(ps2_save_name(image) == "SAVE", $"data memory: the file is called '{ps2_save_name(image)}'");
+            // the slot list shows the name
+            m = Open(s, Find(SCENE_DATA_MEMORY, MAP_PASEO), saves);
+            Pick(m, 1, "data memory again");
+            Read(m);
+            Expect(m.Options.Count > 2 && m.Options[2].Contains("SAVE"), "data memory: the slot list does not show the name: " + string.Join(", ", m.Options));
+            Leave(m);
+            m.Dispose();
             var t = new Ps2Session(5);
             Expect(ps2_load_from(t.Game, image) != 0 && t.Game.money == 4321 && t.Game.map == MAP_PASEO,
                    $"data memory: loaded money {t.Game.money}, map {t.Game.map}");
