@@ -878,10 +878,68 @@ namespace PhantasyStar2
             var art = full ? null : Ps2Art.Screen(picture);
             if (art != null)
             {
-                Fill(14, 22, art.w + 4, art.h + 4, new Color32(200, 200, 215, 255));     // a frame
-                Ps2Art.Draw(art, screenTop, W, H, 16, 24);
+                // the portrait's window (asm: PtrWin_*Portrait, 96x96): a frame, the picture inside
+                var (px, py) = PortraitPlace(picture);
+                Fill(px, py, 96, 96, new Color32(184, 184, 200, 255));
+                Fill(px + 2, py + 2, 92, 92, new Color32(90, 90, 115, 255));
+                Fill(px + 3, py + 3, 90, 90, new Color32(26, 38, 140, 255));
+                Ps2Art.Draw(art, screenTop, W, H, px + 8, py + 8);
             }
             Present();
+        }
+
+        /// <summary>Where the original puts a portrait's window (asm: PtrWin_RolfPortrait onwards,
+        /// by portrait number): most at (8, 16); the librarian, the Governor and the tower views
+        /// further in.</summary>
+        static (int x, int y) PortraitPlace(string picture)
+        {
+            if (picture == null || !picture.StartsWith("portrait_") || !int.TryParse(picture.Substring(9), out int n)) return (8, 16);
+            switch (n)
+            {
+                case 8: case 21: case 22: case 23: case 24: return (80, 16);
+                case 25: return (72, 16);
+                case 26: return (184, 16);
+                case 27: return (112, 16);
+                case 28: case 29: return (184, 24);
+                default: return (8, 16);
+            }
+        }
+
+        /// <summary>A building's choices and lines in the original's windows (asm: PtrWin_*): which
+        /// window a list goes in is told by what it offers.</summary>
+        void DrawSceneDialogue(Rect r, float scale, Ps2DialogueMenu menu)
+        {
+            if (menu.Columns > 0) { DrawNameGrid(r, scale, menu); if (menu.Message != null) Window(r, scale, 56, 168, 208, 48, menu.Message); return; }
+            var o = menu.Options;
+            bool open = o.Count > 0;
+            bool low = false;                                   // the list sits low: the message goes left
+            if (open)
+            {
+                string first = o[0], title = menu.Title;
+                string list = MenuText(title.StartsWith("MESETA") ? "" : title, o, menu.Cursor, 10);
+                if (title.StartsWith("MESETA")) Window(r, scale, 208, 24, 104, 24, title);          // WinID_StoreMeseta
+                int rows = Math.Min(o.Count + (title.Length > 0 && !title.StartsWith("MESETA") ? 1 : 0), 10);
+                int longest = 0;
+                foreach (var l in o) longest = Math.Max(longest, l.Length);
+                if (first == "YES" && o.Count == 2) Window(r, scale, 240, 88, 56, 40, list);                     // WinID_YesNo
+                else if (first == "BUY") { Window(r, scale, 224, 160, 72, 48, list); low = true; }               // WinID_BuySell
+                else if (first == "HEAL") Window(r, scale, 104, 48, 120, 48, list);                             // WinID_HealCure
+                else if (first == "HISTORY") Window(r, scale, 184, 24, 128, 96, list);                          // WinID_LibraryOptions
+                else if (first.StartsWith("1  ")) { Window(r, scale, 216, 112, 96, 56, list); low = true; }      // WinID_SaveSlots
+                else if (title.StartsWith("MESETA") && longest > 8) Window(r, scale, 104, 48, 176, 16 + 10 * rows, list);   // WinID_StoreInventory
+                else
+                {
+                    int w = Math.Max(96, Math.Min(208, longest * 8 + 32));
+                    Window(r, scale, 312 - w, 24, w, 16 + 10 * rows, list);
+                }
+            }
+            if (menu.Message == null) return;
+            // the lines: WinID_ScriptMessageBig with nothing else open, WinID_ScriptMessage under a
+            // list, WinID_ScriptMessage2 beside one at the bottom right
+            if (!open) Window(r, scale, 56, 136, 208, 80, menu.Message + (menu.Choosing ? "" :
+                    "\n<size=" + (int)(7 * scale) + "><color=#aaaaaa>Z / Space: next</color></size>"));
+            else if (low) Window(r, scale, 16, 160, 200, 56, menu.Message);
+            else Window(r, scale, 56, 160, 208, 56, menu.Message);
         }
 
         /// <summary>The name window (asm: PtrWin_NameInput, 112, 8, 168x136): the name so far, then
@@ -1036,7 +1094,7 @@ namespace PhantasyStar2
             if (naming != null) { DrawDialogue(r, scale, naming); return; }
             if (front != null) { DrawFront(r, scale); return; }
             if (battle != null) { DrawBattle(r, scale); return; }
-            if (sceneMenu != null) { DrawDialogue(r, scale, sceneMenu); return; }
+            if (sceneMenu != null) { DrawSceneDialogue(r, scale, sceneMenu); return; }
             if (mapMenu != null) { DrawDialogue(r, scale, mapMenu); return; }
 
             string box = overlay ?? (messages.Count > 0 ? messages.Peek() + "\n<size=" + (int)(7 * scale) + "><color=#aaaaaa>" + (messages.Count > 1 ? $"(+{messages.Count - 1} more)  " : "") + (Choosing ? "Up / Down, then Z / Space" : "Z / Space: next") + "</color></size>" : null);

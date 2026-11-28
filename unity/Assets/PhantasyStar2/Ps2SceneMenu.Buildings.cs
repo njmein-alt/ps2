@@ -423,7 +423,7 @@ namespace PhantasyStar2
         IEnumerable<Prompt> Library()
         {
             if (Call(() => Ps2.ps2_library_enter(g))) yield break;     // the recorder is analysed
-            string[] topics = { "MOTA", "BIOSYSTEMS LAB", "CLIMATROL", "THE DAMS", "MOTHER BRAIN" };
+            string[] topics = { "HISTORY", "BIOSYSTEMS", "CLIMATROL", "DAM", "MOTHRBRAIN" };   // the original's labels (PlaneMap_WinLibraryOptions)
             while (true)
             {
                 var p = Menu();
