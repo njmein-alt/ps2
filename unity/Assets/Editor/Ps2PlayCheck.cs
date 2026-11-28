@@ -236,7 +236,13 @@ namespace PhantasyStar2.EditorTools
                 Note($"map menu: open {s.MapMenu != null}, choices [{(s.MapMenu == null ? "" : string.Join(", ", s.MapMenu.Options))}]");
                 Shot(dir, "15-map-menu.png"); nextPress = t + 1; phase = 32;
             }
-            else if (phase == 32 && t > nextPress) { Press(Buttons.B, t); nextPress = t + 1.2; phase = 33; }
+            // TECH: whose techniques, with everyone's HP and TP along the bottom
+            else if (phase == 32 && t > nextPress) { Press(Buttons.Down, t); nextPress = t + 0.6; phase = 321; }
+            else if (phase == 321 && t > nextPress) { Press(Buttons.Down, t); nextPress = t + 0.6; phase = 322; }
+            else if (phase == 322 && t > nextPress) { Press(Buttons.A, t); nextPress = t + 1; phase = 323; }
+            else if (phase == 323 && t > nextPress) { Note("tech: " + string.Join(", ", s.MapMenu?.Options ?? new string[0])); Shot(dir, "15b-map-tech.png"); nextPress = t + 0.5; phase = 324; }
+            else if (phase == 324 && t > nextPress) { Press(Buttons.B, t); nextPress = t + 0.8; phase = 325; }
+            else if (phase == 325 && t > nextPress) { Press(Buttons.B, t); nextPress = t + 1.2; phase = 33; }
             // the overworld and some dungeons, each where a door puts the party
             else if (phase == 33 && t > nextPress) { mapShot = 0; phase = 34; }
             else if (phase == 34 && t > nextPress)

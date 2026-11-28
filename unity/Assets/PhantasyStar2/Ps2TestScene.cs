@@ -970,7 +970,7 @@ namespace PhantasyStar2
             string[] labels = { "ITEM", "STATE", "TECH", "STRNG", "EQP" };
             if (top) Window(r, scale, 8, 8, 72, 72, MenuText("", o, menu.Cursor, 5));
             else Window(r, scale, 8, 8, 72, 72, "  " + string.Join("\n  ", labels));
-            Window(r, scale, 16, 144, 104, 24, "MST " + Ps2.ps2_get_money(game.Game));            // WinID_MenuMeseta
+            if (top) Window(r, scale, 16, 144, 104, 24, "MST " + Ps2.ps2_get_money(game.Game));   // WinID_MenuMeseta, with the menu itself only
             if (o.Count > 0 && !top)
             {
                 string title = menu.Title;
@@ -985,7 +985,30 @@ namespace PhantasyStar2
                     if (!member && o[i] != "BACK" && o[i] != "DONE") party = false;
                 }
                 string list = MenuText(title, o, menu.Cursor, 12);
-                if (party && longest <= 8) Window(r, scale, 248, 64, 64, 16 + 10 * rows, list);              // WinID_ChosenItemChar
+                if (party)
+                {
+                    // whose items / techniques / equipment: the names under the menu (WinID_MenuItemChar,
+                    // 32, 72); on whom: the names on the right (WinID_ChosenItemChar, 248, 72); and
+                    // everyone's HP and TP along the bottom (WinID_MenuCharStats, 48, 160, 232x56)
+                    var names = new List<string>();
+                    foreach (var l in o) { int sp = l.IndexOf(' '); names.Add(sp > 0 ? l.Substring(0, sp) : l); }
+                    bool onWhom = o[0].Contains("HP ") || o[0].Contains("/16");
+                    Window(r, scale, onWhom ? 248 : 32, 72, 64, 16 + 10 * names.Count, MenuText("", names, menu.Cursor, 8));
+                    Window(r, scale, 48, 160, 232, 56, "");
+                    if (cellStyle == null) cellStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperLeft, font = GameFont, richText = true };
+                    cellStyle.fontSize = (int)(8 * scale);
+                    cellStyle.normal.textColor = Color.white;
+                    int n = Ps2.ps2_get_party_count(game.Game);
+                    for (int p = 0; p < n; p++)
+                    {
+                        var ch = game.GetChar(Ps2.ps2_get_party_member(game.Game, p));
+                        float cx = r.x + (56 + p * 56) * scale, cy = r.y + 166 * scale;
+                        GUI.Label(new Rect(cx, cy, 56 * scale, 12 * scale), ch.Name, cellStyle);
+                        GUI.Label(new Rect(cx, cy + 14 * scale, 56 * scale, 12 * scale), "HP " + ch.hp, cellStyle);
+                        GUI.Label(new Rect(cx, cy + 26 * scale, 56 * scale, 12 * scale), "TP " + ch.tp, cellStyle);
+                    }
+                }
+                else if (o[0] == "USE") Window(r, scale, 232, 8, 72, 16 + 10 * rows, list);                 // WinID_ItemAction
                 else if (o[0] == "USE") Window(r, scale, 232, 8, 72, 16 + 10 * rows, list);                 // WinID_ItemAction
                 else
                 {
