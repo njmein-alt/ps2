@@ -222,7 +222,8 @@ namespace PhantasyStar2
                 while (acc >= FrameTime && n < 8) { acc -= FrameTime; n++; }
                 if (n == 8) acc = 0;              // too far behind: drop time
             }
-            for (int i = 0; i < n; i++) GameFrame(held);
+            if (fadeStage != Fade.None) AdvanceFade(n);       // the game waits while the screen fades
+            else for (int i = 0; i < n && fadeStage == Fade.None; i++) GameFrame(held);
             Draw();
         }
 
@@ -406,6 +407,7 @@ namespace PhantasyStar2
                 // the map fades to white first, frozen (asm: GameMode_Battle -> loc_634E)
                 if (whiteFade < WhiteFadeFrames) { whiteFade++; return; }
                 whiteFade = -1;
+                fromWhite = true;
                 int formation = Ps2.ps2_battle_formation(game.Game);
                 Log($"battle {formation}");
                 startingBattle = true;
@@ -557,6 +559,85 @@ namespace PhantasyStar2
             }
         }
 
+        // ---- fades between screens (asm: PaletteFadeFrom, PaletteFadeTo, loc_62CC) -------------
+        // Entering a map, a scene or a battle, the original fades the old picture out to black
+        // over 21 frames (each colour losing a level of red, else of green, else of blue, a
+        // frame), then the new one in from black (gaining blue first, then green, then red); a
+        // battle comes in from white instead (after the fade to white), losing blue, then green,
+        // then red. The game waits meanwhile.
+
+        enum Fade { None, Out, InFromBlack, InFromWhite }
+        const int FadeFrames = 21;
+        Fade fadeStage;
+        int fadeK;
+        bool fromWhite;
+        string shownKey;
+        readonly Color32[] lastShown = new Color32[W * H];
+        readonly Color32[] fadeFrom = new Color32[W * H];
+
+        /// <summary>What kind of picture is up: a new one starts a fade.</summary>
+        string ScreenKey() => battle != null ? "battle" : sceneMenu != null ? "scene" : "map " + MapNumber();
+
+        void Transition()
+        {
+            string key = ScreenKey();
+            if (shownKey != null && key != shownKey && fadeStage == Fade.None)
+            {
+                fadeK = 0;
+                if (fromWhite) fadeStage = Fade.InFromWhite;
+                else { fadeStage = Fade.Out; Array.Copy(lastShown, fadeFrom, fadeFrom.Length); }
+                fromWhite = false;
+            }
+            shownKey = key;
+            if (fadeStage == Fade.None) { Array.Copy(screenTop, lastShown, lastShown.Length); return; }
+            if (fadeStage == Fade.Out)
+                for (int i = 0; i < screenTop.Length; i++) screenTop[i] = Darker(fadeFrom[i], fadeK);
+            else
+                for (int i = 0; i < screenTop.Length; i++)
+                    screenTop[i] = fadeStage == Fade.InFromBlack ? FromBlack(screenTop[i], fadeK) : FromWhite(screenTop[i], fadeK);
+        }
+
+        void AdvanceFade(int n)
+        {
+            fadeK += n;
+            if (fadeK < FadeFrames) return;
+            if (fadeStage == Fade.Out) { fadeStage = Fade.InFromBlack; fadeK = 0; }
+            else fadeStage = Fade.None;
+        }
+
+        static int Level(byte v) => (v * 7 + 127) / 255;
+        static byte Byte(int level) => (byte)(level * 255 / 7);
+
+        /// <summary>A colour after k frames of PaletteDecreaseColor: red goes first, then green, then blue.</summary>
+        static Color32 Darker(Color32 c, int k)
+        {
+            int r = Level(c.r), g = Level(c.g), b = Level(c.b);
+            int r2 = Math.Max(0, r - k); k -= r - r2;
+            int g2 = Math.Max(0, g - k); k -= g - g2;
+            int b2 = Math.Max(0, b - k);
+            return new Color32(r2 == r ? c.r : Byte(r2), g2 == g ? c.g : Byte(g2), b2 == b ? c.b : Byte(b2), 255);
+        }
+
+        /// <summary>A colour k frames into PaletteAddColor from black: blue comes first, then green, then red.</summary>
+        static Color32 FromBlack(Color32 c, int k)
+        {
+            int r = Level(c.r), g = Level(c.g), b = Level(c.b);
+            int b2 = Math.Min(b, k); k -= b2;
+            int g2 = Math.Min(g, k); k -= g2;
+            int r2 = Math.Min(r, k);
+            return new Color32(r2 == r ? c.r : Byte(r2), g2 == g ? c.g : Byte(g2), b2 == b ? c.b : Byte(b2), 255);
+        }
+
+        /// <summary>A colour k frames into loc_6302 from white: blue drops first, then green, then red.</summary>
+        static Color32 FromWhite(Color32 c, int k)
+        {
+            int r = Level(c.r), g = Level(c.g), b = Level(c.b);
+            int b2 = Math.Max(b, 7 - k); k -= 7 - b2;
+            int g2 = Math.Max(g, 7 - k); k -= 7 - g2;
+            int r2 = Math.Max(r, 7 - k);
+            return new Color32(r2 == r ? c.r : Byte(r2), g2 == g ? c.g : Byte(g2), b2 == b ? c.b : Byte(b2), 255);
+        }
+
         const int WhiteFadeFrames = 21;
         int whiteFade = -1;                     // frames into the fade before a battle, -1: none
 
@@ -700,6 +781,7 @@ namespace PhantasyStar2
 
         void Present()
         {
+            Transition();
             for (int y = 0; y < H; y++) Array.Copy(screenTop, y * W, pixels, (H - 1 - y) * W, W);   // texture rows go up
             screen.SetPixels32(pixels);
             screen.Apply(false);
