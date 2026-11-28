@@ -30,7 +30,7 @@
 001D	It's a card which is a\nbluish aquamarine color.
 001E	It's a yellow card, like\nthe sands of Mota.
 001F	It's a card which is red\nlike the setting sun.
-0020	\n\IDarum! I have your\pdaughter Teim locked in\nNido tower. Pay 50,000\pmeseta in one month if\nyou ever want to see her\pagain,\I\nTo get the money, Darum\pturned to crime.
+0020	The note said;\n\IDarum! I have your\pdaughter Teim locked in\nNido tower. Pay 50,000\pmeseta in one month if\nyou ever want to see her\pagain,\I\nTo get the money, Darum\pturned to crime.
 0021	This device records all\nevents in the Biosystems\plab.
 0022	If this can be delivered\nto Paseo, we will know\pwhat caused the\nBiohazards.
 0023	{char} isn't carrying\nanything.
@@ -43,14 +43,14 @@
 0102	{char2} is dead.
 0103	Not enough TP!
 0104	{char} touches {char2}'s\nwounds. The wounds are\phealed.
-0105	{char} touches {char2}\nis cured of the poison.
+0105	{char} touches {char2}; {char2}\nis cured of the poison.
 0106	{char} gives up part of\nher life to the others.
 0107	{char} embraces {char2} and\ngives part of her life\pto {char2}.
 0108	{char} heals everybody's\nwounds.
 0109	{char} uses {tech}\nsuccessfully.
-010A	{char} touches {char2}'s\n\pto life!
+010A	{char} touches {char2}'s\ncheek; {char2} comes back\pto life!
 010B	{char} touches {char2}'s\nwounds.
-010C	But the poison still\n\phealed.
+010C	But the poison still\nremains; {char2} can't be\phealed.
 0201	{char} can't take\n{item}.
 0202	{char} takes {item}.
 0203	{char} doesn't want to\ntake {item}.
@@ -59,7 +59,7 @@
 0301	Welcome to Data Memory.
 0302	{char} needs {value} points\nto go up a level.
 0303	Do you want to put your\nmemories and experiences\pinto storage?
-0304	\nway then.
+0304	I see; well, be on your\nway then.
 0305	What number should we\nsave them under?
 0306	We already have data\nsaved under that number.\pIs it OK to erase it?
 0307	Enter a name for the\nfile.
@@ -76,15 +76,15 @@
 0405	Is there anyone else you\nwould like returned?
 0406	{char} is returned to\nlife!
 0407	Who would you like to\nhave returned?
-0408	Welcome to the Clone\nLabs! Who would you like\pto have returned to you?\nAhh, the one called Nei?\pI'm sorry, but we really\naren't able to return\ppeople who aren't human.\nIt just doesn't work.\pJust above Paseo is a\n\pto rest up there? Don't\nbe sad--everyone must\p\nfriend led a full life!
-0409	Just above Paseo is a\n\pto rest up there? Don't\nbe sad--everyone must\p\nfriend led a full life!
+0408	Welcome to the Clone\nLabs! Who would you like\pto have returned to you?\nAhh, the one called Nei?\pI'm sorry, but we really\naren't able to return\ppeople who aren't human.\nIt just doesn't work.\pJust above Paseo is a\nplateau; why not put her\pto rest up there? Don't\nbe sad--everyone must\pdie sometime; your\nfriend led a full life!
+0409	Just above Paseo is a\nplateau; why not put her\pto rest up there? Don't\nbe sad--everyone must\pdie sometime; your\nfriend led a full life!
 040A	Have you never heard\nthat \IMoney makes the\pworld go round?\I...
 040B	What about that tired\nyoung one over there? It\pmay be possible to bring\nhim back to life.
 0501	May I help you?
 0502	{char}, you don't seem to\nbe poisoned.
 0503	It will cost {value} Meseta\nto care for you.
 0504	If you don't have enough\nmoney,...
-0505	\ncare and good day.
+0505	I see; well, then, take\ncare and good day.
 0506	Take care. Good-bye.
 0507	Who do you want us to\ncure?
 0508	{char} is dead,I'm afraid.
@@ -146,8 +146,8 @@
 0914	I see. What name would\nbe good for me?
 0915	I see. What name would\nbe good for me?
 0916	I see. What name would\nbe good for me?
-0917	\nbe good for me?
-0918	\nbe good for me?
+0917	I see; what name would\nbe good for me?
+0918	I see; what name would\nbe good for me?
 0919	I'm Shir of the wind,\nbecause the wind is all\nthat I have.
 091A	I will call you {char}!
 091B	Excuse me...
@@ -156,11 +156,11 @@
 091E	How do you do? I am Dr.\nAmy Sage. I heard that\nyou are seeking to\nsolve the mystery of the\pBiomonsters. I will be\nglad to assist you,\nthough I am not much of\na fighter.\pBut, I can heal wounds.\nGive me a new name, if\nyou wish, as a sign of\ncloseness.
 091F	How do you do, {char}. I\nam Hugh Thompson, a\nBiologist. I came when\nI heard about your\pquest. I value all\nlife, including\nBiomonsters.\nI am willing to fight\pto defend weaker life\nforms, though. Perhaps\nmy knowledge will be of\nhelp to you. I will feel\plike we are good friends\nif you give me a\nnickname.
 0920	I am willing to fight\pto defend weaker life\nforms, though. Perhaps\nmy knowledge will be of\nhelp to you. I will feel\plike we are good friends\nif you give me a\nnickname.
-0921	I have long wanted to\nmeet you. I am Anna\nZirski. I am known as\na guardian. Although\pmost hunters are good,\n\ntrack them down.\nMy job is to hunt evil\phunters,but I can hunt\nanything! I dislike\nguns, but give me a\nweapon with a blade, and\pI am deadly! I can help\nyou. Yes, give me a new\nname and I can forget\pthe past and concentrate\non the present...
+0921	I have long wanted to\nmeet you. I am Anna\nZirski. I am known as\na guardian. Although\pmost hunters are good,\nsome have gone bad; I\ntrack them down.\nMy job is to hunt evil\phunters,but I can hunt\nanything! I dislike\nguns, but give me a\nweapon with a blade, and\pI am deadly! I can help\nyou. Yes, give me a new\nname and I can forget\pthe past and concentrate\non the present...
 0922	My job is to hunt evil\phunters,but I can hunt\nanything! I dislike\nguns, but give me a\nweapon with a blade, and\pI am deadly! I can help\nyou. Yes, give me a new\nname and I can forget\pthe past and concentrate\non the present...
-0923	Howja do? I'se glad ta\nsee ya. Yup, I done\nheard you goin' out\n\pkin help ya. I ain't\nmuch fer them slimy\ncritters,but...\nif any machines or\probots git in yer way, I\nkin bust'em up real\ngood! My birthin' name\nbe Josh Kain.\pWatsamatta? Don'cha\nthink tha's a good\nname?
+0923	Howja do? I'se glad ta\nsee ya. Yup, I done\nheard you goin' out\nafter them bad'uns; I\pkin help ya. I ain't\nmuch fer them slimy\ncritters,but...\nif any machines or\probots git in yer way, I\nkin bust'em up real\ngood! My birthin' name\nbe Josh Kain.\pWatsamatta? Don'cha\nthink tha's a good\nname?
 0924	if any machines or\probots git in yer way, I\nkin bust'em up real\ngood! My birthin' name\nbe Josh Kain.\pWatsamatta? Don'cha\nthink tha's a good\nname?
-0925	Hello, {char}. You are\njust as handsome as they\nsay. I am Shir Gold.\nI am a thief. I care\plittle for peace and\njustice. I steal for\n\nthink your little outing\pwill be packed with\nthrills for me.\nI think I'd like to go\nwith you. Remember, I'm\pShir of the wind!\nNothing can catch me! Do\nyou want me to come with\nyou? What, you want to\pgive me a new name?
+0925	Hello, {char}. You are\njust as handsome as they\nsay. I am Shir Gold.\nI am a thief. I care\plittle for peace and\njustice. I steal for\nfun; and frankly, I\nthink your little outing\pwill be packed with\nthrills for me.\nI think I'd like to go\nwith you. Remember, I'm\pShir of the wind!\nNothing can catch me! Do\nyou want me to come with\nyou? What, you want to\pgive me a new name?
 0926	I think I'd like to go\nwith you. Remember, I'm\pShir of the wind!\nNothing can catch me! Do\nyou want me to come with\nyou? What, you want to\pgive me a new name?
 0927	Hey,Shir is coming\nback!
 0928	Sorry to make you\nworry, but I felt the\nbreezes calling, so I\nwent for a little walk!\pWell, {char}, let's get\ngoing!
@@ -187,8 +187,8 @@
 0B01	Hi! I'm working on\ninventing a new kind of\pgum!
 0B02	Do you know what MARUERA\nLEAVES are?
 0B03	I need some of those\nleaves. If you find\pany, let me know!
-0B04	There is a MARUERA TREE\non an island in the sea.\pThe leaves of that tree\nproduce a large amount\p\nuse the leaves to make\pa special gum that lets\nyou breathe underwater!
-0B05	\nLEAF! Please give it to\pme!
+0B04	There is a MARUERA TREE\non an island in the sea.\pThe leaves of that tree\nproduce a large amount\pof oxygen; I want to\nuse the leaves to make\pa special gum that lets\nyou breathe underwater!
+0B05	That's it; a MARUERA\nLEAF! Please give it to\pme!
 0B06	Thanks! If you'll wait,\nI'll make the gum...\pDone! There's plenty, so\ntake some! There you go!\pFarewell!
 0B07	That's too bad. Well\nthen, good-bye!
 0B08	Now, let me see,\nwhat can I work on?
@@ -214,7 +214,7 @@
 0E07	Is there anything else?
 0E08	Well, then, take care!\nDrop by again! So long!
 0E09	These are the things I\nhave here. Which ones do\pyou want?
-0E0A	\nsure you haven't left\panything with me.
+0E0A	That's funny; I'm pretty\nsure you haven't left\panything with me.
 0E0B	Ok, you're going to take\nthis. See? It's just\plike you left it.
 0E0C	Huh? Where? I can't see\nany items!
 0E0D	Who's going to take\nthis?
@@ -306,7 +306,7 @@
 1228	{char} loses\pconfidence!\p{char} can't use\pany techniques!
 1229	{char} gets lazy!\pAgility decreases!
 122A	The Neisword emits\pa bright light!\pThe evil is\pdispelled!
-1301	There is no room to save\n\pstill want to start a\nnew game?
+1301	There is no room to save\nany more data; do you\pstill want to start a\nnew game?
 1302	What is the name of your\ncharacter?
 1303	Some of the existing\ndata needs to be erased\pbefore starting a new\ngame.
 1304	Well, then, let's begin\nthe game!
@@ -530,15 +530,15 @@
 1722	What? Shir is gone?
 1801	I've seen that face! He\ntried to kill Nei seven\nmonths ago! This is bad\nnews. Let's go back for\pawhile.
 1802	What's Teim doing?
-1803	I'm going to go meet my\n\nanywhere.
+1803	I'm going to go meet my\nfather; don't go\nanywhere.
 1804	Hey girl! Give me your\nmoney or I'll kill you!\pI have nothing to give\nthe likes of you!\pWhy, you...!!!!
 1805	Uhhhh!\pFather! ...killing...\pTeim!! Oh, what have I\ndone? You won't die\nalone!
 1806	This is just one of the\nmany tragedies which\nhave come to pass as the\nworld falls into\pturmoil. Someone must\nsave us!
 1807	I'm Teim,daughter of\nDarum. My father\npromised me he would\ncome and help me,so I'm\pwaiting here to meet\nhim.
-1808	{char} hands over {item}\nTeim's hands are\nshaking. \IMy father has\nbecome a killer for my\psake? I must stop him!\nTake me to him!\I But\nthere are many who hate\n\pwould be an easy target.\n{char} puts a veil over\nTeim to hide her\nidentity, and takes her\pto see her father.
+1808	{char} hands over {item};\nTeim's hands are\nshaking. \IMy father has\nbecome a killer for my\psake? I must stop him!\nTake me to him!\I But\nthere are many who hate\nDarum; his daughter\pwould be an easy target.\n{char} puts a veil over\nTeim to hide her\nidentity, and takes her\pto see her father.
 1809	would be an easy target.\n{char} puts a veil over\nTeim to hide her\nidentity, and takes her\pto see her father.
-180A	What's this? She looks\njust like Nei!\n\II am Neifirst, I was\nborn 2 years ago. I am\pthe product of a Bio-\nsystems experiment\ncombining humans with\nanimals. The people felt\pthe experiment was a\nfailure and thus tried\nto kill me.\p\IBut I escaped,and stole\nDNA data from the\nBiosystem. I have\ncreated monsters to\pwreak revenge on the\npeople who so carelessly\nand selfishly played\nwith life. But there is\p\nNei who is trying to\nstop me.\I
-180B	\IBut I escaped,and stole\nDNA data from the\nBiosystem. I have\ncreated monsters to\pwreak revenge on the\npeople who so carelessly\nand selfishly played\nwith life. But there is\p\nNei who is trying to\nstop me.\I
+180A	What's this? She looks\njust like Nei!\n\II am Neifirst, I was\nborn 2 years ago. I am\pthe product of a Bio-\nsystems experiment\ncombining humans with\nanimals. The people felt\pthe experiment was a\nfailure and thus tried\nto kill me.\p\IBut I escaped,and stole\nDNA data from the\nBiosystem. I have\ncreated monsters to\pwreak revenge on the\npeople who so carelessly\nand selfishly played\nwith life. But there is\panother Nei within me; a\nNei who is trying to\nstop me.\I
+180B	\IBut I escaped,and stole\nDNA data from the\nBiosystem. I have\ncreated monsters to\pwreak revenge on the\npeople who so carelessly\nand selfishly played\nwith life. But there is\panother Nei within me; a\nNei who is trying to\nstop me.\I
 180C	It can't be...,you don't\nmean...?\p\IYes, that is the one\nthat you call Nei. The\pone you think is a\nfriend is a monster who\ndespises all people!\I
 180D	\IYes, that is the one\nthat you call Nei. The\pone you think is a\nfriend is a monster who\ndespises all people!\I
 180E	It matters not, because\nNei is dead.
@@ -556,8 +556,8 @@
 181A	Of course we hate you\nfor destroying the\nMother Brain.
 181B	Thanks to the Mother\nBrain which we created,\nAlgo prospered.
 181C	So you are the creators\nof the Mother Brain.\nYou are hardly what we\nexpected!
-181D	Then they could hear\n\nwarriors who rescued\nAlgol!\I And then{char} \pand the others came\nback to life.
-181E	Then they could hear\n\nwarriors who rescued\nAlgol!\I And then{char} \pand the others came\nback to life.
+181D	Then they could hear\nLutz's voice; \IOh brave\nwarriors who rescued\nAlgol!\I And then{char} \pand the others came\nback to life.
+181E	Then they could hear\nLutz's voice; \IOh brave\nwarriors who rescued\nAlgol!\I And then{char} \pand the others came\nback to life.
 181F	Let's get back to\nMota. This is only\nthe beginning!
 1820	Thanks to Lutz's power,\nthey were sent on their\nway.\p\IVery clever! But it is\nonly a matter of time\nbefore Algo is\ndestroyed.\I\p\ISilence! Be quiet!\I\pAnd in the next instant,\n{char} and the others were\nattacked by several\nhundred earthmen!
 1821	Thanks to Lutz's power,\nthey were sent on their\nway.\p\IVery clever! But it is\nonly a matter of time\nbefore Algo is\ndestroyed.\I\p\ISilence! Be quiet!\I\pAnd in the next instant,\n{char} and the others were\nattacked by several\nhundred earthmen!
@@ -574,17 +574,17 @@
 182C	How dare you\nruin Algo!
 182D	I refuse to be\na slave of fate!\nI will be the\nmaster of my \nown future!
 182E	You have shown\nme the ugliness\nof continued\nexistence.
-182F	These are my \nparting words\n\nthose who give up\nare doomed!
+182F	These are my \nparting words\nto you;\nthose who give up\nare doomed!
 1830	I wonder what\nthe people will see\nin the final days?
 1831	\I{char} wait!\I Lutz's\nvoice filled everybody's\nheart. \IThere is still\nsomebody in the ship!\pYou can't return again!\I\n\IWhat?\I
 1832	Who are these people?
 1833	\IWe are not people of\nAlgo. We are from a\nplace called Earth.\nOur planet was green and\plovely, and we had a\nhighly advanced\ncivilization.\pWe are the last of our\nrace.\I\p\IThe last...?\I\p\IYes. Our planet has\nbeen destroyed. Do you\nwant to know why?\I
-1834	\IWe were a weaker people\nthen. Even though we\nknew about the evil\ninside of us, we didn't\psuppress it. We took\njoy in controlling\n\nrealize we were\pdestroying ourselves\I\nuntil it was too late.\p\IThe death rattle of our\nplanet alerted us to our\nfailure. With the time\nremaining to us, we\pbuilt a spaceship to\nwander among the stars.\nThen we found Algo.\nWe found the people\phere living in simple\nhappiness.\I\p\IWe decided we wanted\nthis planet. And do you\nthink you can stop us,\nwe who destroyed Palm?\pYou will die!\I
+1834	\IWe were a weaker people\nthen. Even though we\nknew about the evil\ninside of us, we didn't\psuppress it. We took\njoy in controlling\nnature; we didn't\nrealize we were\pdestroying ourselves\I\nuntil it was too late.\p\IThe death rattle of our\nplanet alerted us to our\nfailure. With the time\nremaining to us, we\pbuilt a spaceship to\nwander among the stars.\nThen we found Algo.\nWe found the people\phere living in simple\nhappiness.\I\p\IWe decided we wanted\nthis planet. And do you\nthink you can stop us,\nwe who destroyed Palm?\pYou will die!\I
 1835	\IThe death rattle of our\nplanet alerted us to our\nfailure. With the time\nremaining to us, we\pbuilt a spaceship to\nwander among the stars.\nThen we found Algo.\nWe found the people\phere living in simple\nhappiness.\I\p\IWe decided we wanted\nthis planet. And do you\nthink you can stop us,\nwe who destroyed Palm?\pYou will die!\I
 1836	\IWe decided we wanted\nthis planet. And do you\nthink you can stop us,\nwe who destroyed Palm?\pYou will die!\I
 1837	\ISince you are going to\ndie anyway, you might\nas well know.
 1838	If you want to know, we\nwill tell you.\I
-1839	This is the satellite\nGaila. There is no\n\nspace. You are guilty\pof damaging the Mother\nBrain. You will be kept\nhere until your death\nsentence is carried out.
+1839	This is the satellite\nGaila. There is no\nescape; you are in outer\nspace. You are guilty\pof damaging the Mother\nBrain. You will be kept\nhere until your death\nsentence is carried out.
 183A	I tried to open the dams\nbecause I felt\nresponsible for making\ntoo much rain fall, but\pI was caught. I don't\nwant to die here not\neven knowing who was\ntrying to destroy\pMota by using the\nMother Brain.
 183B	{char}and the rest of the\ncompany stood in\namazement where the\nMother Brain once was.\pAlgo had been suddenly\nreleased from the Mother\nBrain's control. The\nBiosystems and weather\pcontrol systems suddenly\nbecame useless. The\npeople of Algo awaited\nthe start of their hard\pand difficult life\nwithout the Mother\nBrain.\pBut {char} and the others\ncould feel a sense of\nhope.
 183C	control systems suddenly\nbecame useless. The\npeople of Algo awaited\nthe start of their hard\pand difficult life\nwithout the Mother\nBrain.\pBut {char} and the others\ncould feel a sense of\nhope.
@@ -595,8 +595,8 @@
 1902	It was that same dream\nagain.
 1903	Help!!!
 1904	.....?!
-1905	Did I disturb you?\nI'm Tyler,a space\npirate. I left Palm\n\pMother Brain was not to\nmy liking. You were\nbeing held by Gaila,\nright? It's good for\pyou that I happened to\nbe close by. Your\nfriends are also being\n\pshould awake any moment.
-1906	you that I happened to\nbe close by. Your\nfriends are also being\n\pshould awake any moment.
+1905	Did I disturb you?\nI'm Tyler,a space\npirate. I left Palm\nlong ago; life under the\pMother Brain was not to\nmy liking. You were\nbeing held by Gaila,\nright? It's good for\pyou that I happened to\nbe close by. Your\nfriends are also being\nrevived right now; they\pshould awake any moment.
+1906	you that I happened to\nbe close by. Your\nfriends are also being\nrevived right now; they\pshould awake any moment.
 1907	It was terrible...this\nis all that is left of\nPalm.
 1908	One planet was\ndestroyed. Who knows\nwhat happened to Algo,\nI don't know what to\psay.\nAccording to the news,\nyou and your friends are\ncriminals charged with\pdestroying the Mother\nBrain. But I don't\pbelieve you could have\ndone that, could you?\nAnyway, I'll take you\nto Paseo. I've already\pgot your belongings\nloaded.\nAh, I remember now! You\nwere heading for\pDezo. I have heard\nthat there is someone\nthere who can do things\nthe Mother Brain can't.\pBut he might be of a\ncriminal nature! You\nnever can tell! Well,\nuntil we meet again!
 1909	believe you could have\ndone that, could you?\nAnyway, I'll take you\nto Paseo. I've already\pgot your belongings\nloaded.\nAh, I remember now! You\nwere heading for\pDezo. I have heard\nthat there is someone\nthere who can do things\nthe Mother Brain can't.\pBut he might be of a\ncriminal nature! You\nnever can tell! Well,\nuntil we meet again!

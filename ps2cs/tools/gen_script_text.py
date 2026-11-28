@@ -44,7 +44,8 @@ def parse(path):
                 bodies[cur] = ''.join(text)
             cur, text = m.group(1), []
             continue
-        m = re.match(r'\s*dc\.b\s+(.*?)\s*(;.*)?$', l)
+        # a ';' starts a comment only outside quotes ("I see; what name would")
+        m = re.match(r'\s*dc\.b\s+((?:"[^"]*"|[^;"])*)', l)
         if not m or re.match(r'\w+-\w+', m.group(1)):
             continue
         for tok in re.findall(r'"[^"]*"|\$[0-9A-Fa-f]+|\d+', m.group(1)):
