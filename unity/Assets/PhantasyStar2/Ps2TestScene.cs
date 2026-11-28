@@ -109,7 +109,16 @@ namespace PhantasyStar2
             {
                 case FrontChoice.NewGame:
                     bool afterIntro = front.Kind == FrontKind.Intro;
-                    if (afterIntro) { front = null; return; }
+                    if (afterIntro)
+                    {
+                        // the opening: the walk to the Central Tower, the Governor's mission, the walk
+                        // home and Nei (asm: Intro_EventStartGame -> cutscene 0 -> the Governor)
+                        front = null;
+                        Ps2.ps2_start_opening(game.Game);
+                        game.BeginMap(); Ps2Art.MapLoaded();
+                        Log("opening");
+                        return;
+                    }
                     NewGame();
                     front = null;
                     naming = new Ps2NameMenu(game);       // the original asks the hero's name first
@@ -500,7 +509,7 @@ namespace PhantasyStar2
             if (naming != null) { PaintBack("title"); Present(); return; }
             if (front != null)
             {
-                Ps2Image art = Ps2Art.Screen(front.Picture);
+                Ps2Image art = Ps2Art.Screen(front.Picture) ?? Ps2Art.Picture(front.Picture);
                 var dark = new Color32(0, 0, 0, 255);
                 for (int y = 0; y < H; y++)
                     for (int x = 0; x < W; x++)

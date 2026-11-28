@@ -295,6 +295,16 @@ namespace PhantasyStar2
         /* The Governor                                                             */
         /* ------------------------------------------------------------------------ */
 
+        /// <summary>The opening, after the dream (asm: Intro_EventStartGame, loc_D5EA): the hero
+        /// walks to the Central Tower (cutscene 0), then the Governor gives the first mission.</summary>
+        public static void ps2_start_opening(Ps2Game g)
+        {
+            g.scene = SCENE_CENTRAL_TOWER_GOVERNOR;
+            g.portrait = 0x17;
+            ps2_start_cutscene(g, 0);
+            g.game_mode = GAMEMODE_MAP;
+        }
+
         public static int ps2_governor(Ps2Game g)
         {
             if (g.flags[F_NEI_DEAD] != 0)

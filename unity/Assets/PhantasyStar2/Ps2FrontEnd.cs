@@ -52,7 +52,12 @@ namespace PhantasyStar2
         {
             var f = new Ps2FrontEnd { Kind = FrontKind.Intro };
             for (int script = 0x1401; script <= 0x1406; script++) f.AddScript(script, "title", leader);
-            for (int script = 0x1501; script <= 0x1504; script++) f.AddScript(script, "title", leader);   // the dream
+            // the dream (asm: Intro_EventStartGame): the girl and the demon with $1502, gone with
+            // $1503, the hero's room with $1504 (pictures by ps2cs/tools/gen_dream_pictures.py)
+            f.AddScript(0x1501, "title", leader);
+            f.AddScript(0x1502, "dream_1", leader);
+            f.AddScript(0x1503, "black", leader);
+            f.AddScript(0x1504, "dream_2", leader);
             return f;
         }
 

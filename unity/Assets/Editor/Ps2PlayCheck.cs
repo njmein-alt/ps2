@@ -54,7 +54,7 @@ namespace PhantasyStar2.EditorTools
 
         static int introPhase;
         static double pressUntil = -1, nextPress, shotAt;
-        static bool namedShot;
+        static bool namedShot, openingShot;
         static int lastShot = -1, pageShots;
         static Buttons pressButton;
         /// <summary>Holds a button long enough for the game to see it (one editor tick can be missed).</summary>
@@ -97,7 +97,7 @@ namespace PhantasyStar2.EditorTools
 
             Buttons held = Buttons.None;
             // the title and the narration come first
-            if (introPhase < 4)
+            if (introPhase < 4 || introPhase == 31)
             {
                 if (introPhase == 0 && t > 3) { Note("front: " + (s.Front == null ? "none" : s.Front.Kind + " [" + string.Join(", ", s.Front.Options) + "]")); Shot(dir, "0-title.png"); introPhase = 1; nextPress = t + 1; }
                 else if (introPhase == 1 && t > nextPress)
@@ -117,7 +117,15 @@ namespace PhantasyStar2.EditorTools
                 {
                     // press B until the narration closes, then start the walk on a fresh clock
                     if (s.Front != null) { Press(Buttons.B, t); nextPress = t + 1; }
-                    else { introPhase = 4; t0 = -1; pressUntil = -1; }
+                    else { introPhase = 31; nextPress = t + 1; }
+                }
+                else if (introPhase == 31 && t > nextPress)
+                {
+                    // the opening: the walk to the tower, the Governor, the walk home, Nei - read through it
+                    var g = s.Session.Game;
+                    if (!openingShot && s.SceneMenu != null) { Note("opening: " + SceneText(s)); Shot(dir, "0-governor.png"); openingShot = true; nextPress = t + 0.5; }
+                    else if (s.SceneMenu != null || g.cutscene_flag != 0 || s.PendingMessages > 0 || s.Session.Mode != GameMode.Map) { Press(Buttons.A, t); nextPress = t + 0.5; }
+                    else { Note($"after the opening: {Where(s)}, party {g.party_count_m1 + 1}"); introPhase = 4; t0 = -1; pressUntil = -1; }
                 }
                 Buttons front = t < pressUntil ? pressButton : Buttons.None;
                 s.scriptedInput = () => front;
