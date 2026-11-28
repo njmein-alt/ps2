@@ -947,6 +947,14 @@ namespace PhantasyStar2
                 Fill(px + 2, py + 2, 92, 92, new Color32(90, 90, 115, 255));
                 Fill(px + 3, py + 3, 90, 90, new Color32(26, 38, 140, 255));
                 Ps2Art.Draw(art, screenTop, W, H, px + 8, py + 8);
+                // a companion at Rolf's house: Rolf faces them from the right (WinID_RolfPortrait2, 216, 32)
+                if (picture.StartsWith("face_") && picture != "face_0" && Ps2Art.Screen("face_0") is Ps2Image rolf)
+                {
+                    Fill(216, 32, 96, 96, new Color32(184, 184, 200, 255));
+                    Fill(218, 34, 92, 92, new Color32(90, 90, 115, 255));
+                    Fill(219, 35, 90, 90, new Color32(26, 38, 140, 255));
+                    Ps2Art.Draw(rolf, screenTop, W, H, 224, 40);
+                }
             }
             Present();
         }
@@ -1038,8 +1046,8 @@ namespace PhantasyStar2
             // list, WinID_ScriptMessage2 beside one at the bottom right
             if (!open) Window(r, scale, 56, 136, 208, 80, menu.Message + (menu.Choosing ? "" :
                     "\n<size=" + (int)(7 * scale) + "><color=#aaaaaa>Z / Space: next</color></size>"));
-            else if (low) Window(r, scale, 16, 160, 200, 56, menu.Message);
-            else Window(r, scale, 56, 160, 208, 56, menu.Message);
+            else if (o[0] == "HISTORY") Window(r, scale, 56, 136, 208, 80, menu.Message);   // the library keeps the big one
+            else Window(r, scale, 16, 160, 208, 56, menu.Message);                         // WinID_ScriptMessage2, as the shops
         }
 
         /// <summary>The name window (asm: PtrWin_NameInput, 112, 8, 168x136): the name so far, then
@@ -1140,9 +1148,12 @@ namespace PhantasyStar2
             // and taller here, as these pages say more than the original's)
             if (battle.Message != null)
             {
-                int lines = battle.Message.Split('\n').Length;
-                int h = 16 + 10 * lines;
-                Window(r, scale, 32, 166 - h, 256, h, battle.Message);
+                var parts = battle.Message.Split('\n');
+                int longest = 0;
+                foreach (var l in parts) longest = Math.Max(longest, l.Length);
+                // the original's 160x32 at (80, 136) when the page fits; wider / taller, centred, when not
+                int w = Math.Min(304, Math.Max(160, longest * 7 + 24)), h = Math.Max(32, 12 + 10 * parts.Length);
+                Window(r, scale, 160 - w / 2, 168 - h, w, h, battle.Message);
                 return;
             }
             if (top || battle.Options.Count == 0) return;
@@ -1202,7 +1213,7 @@ namespace PhantasyStar2
             if (box != null)
             {
                 // a message window like the original's: lower part of the screen, white on dark blue
-                Window(r, scale, 56, 136, 208, 80, box);           // WinID_ScriptMessageBig
+                Window(r, scale, 56, 160, 208, 56, overlay ?? messages.Peek());   // WinID_ScriptMessage, as the original's talk
             }
 
             if (Choosing)
