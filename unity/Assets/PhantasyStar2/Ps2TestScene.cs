@@ -403,6 +403,9 @@ namespace PhantasyStar2
                     if ((pressed & Buttons.A) != 0) messages.Dequeue();
                     return;
                 }
+                // the map fades to white first, frozen (asm: GameMode_Battle -> loc_634E)
+                if (whiteFade < WhiteFadeFrames) { whiteFade++; return; }
+                whiteFade = -1;
                 int formation = Ps2.ps2_battle_formation(game.Game);
                 Log($"battle {formation}");
                 startingBattle = true;
@@ -528,8 +531,31 @@ namespace PhantasyStar2
             }
 
             if (drawn) Ps2Art.DrawMap(game.Game, screenTop, W, H, camX, camY, true);   // roofs, treetops
+            if (whiteFade > 0) Whiten(screenTop, whiteFade);
             Present();
         }
+
+        /// <summary>The fade into a battle (asm: loc_634E): for 21 frames every colour of the map
+        /// steps one level (of 8) towards white, its red first, then its green, then its blue.</summary>
+        static void Whiten(Color32[] px, int steps)
+        {
+            for (int i = 0; i < px.Length; i++)
+            {
+                int left = steps;
+                byte Up(byte v)
+                {
+                    int level = System.Math.Min(7, (v + 17) / 34), add = System.Math.Min(left, 7 - level);
+                    left -= add;
+                    return add == 0 ? v : (byte)((level + add) * 34);
+                }
+                var c = px[i];
+                c.r = Up(c.r); c.g = Up(c.g); c.b = Up(c.b);
+                px[i] = c;
+            }
+        }
+
+        const int WhiteFadeFrames = 21;
+        int whiteFade = -1;                     // frames into the fade before a battle, -1: none
 
         void DrawTiles(int camX, int camY)
         {

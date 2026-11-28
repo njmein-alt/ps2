@@ -148,8 +148,9 @@ namespace PhantasyStar2.EditorTools
             {
                 s.Session.Game.battle.formation = 1;
                 s.Session.Game.game_mode = (byte)Ids.GAMEMODE_BATTLE;
-                phase = 16;
+                phase = 151;
             }
+            else if (phase == 151 && t > 27.2) { Shot(dir, "7b-battle-fade.png"); phase = 16; }     // the fade to white
             else if (phase == 16 && t > 29)
             {
                 Note($"battle started: {s.Battle != null}, page: {s.Battle?.Message?.Replace('\n', ' ')}");
