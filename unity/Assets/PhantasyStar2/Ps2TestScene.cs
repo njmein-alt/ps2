@@ -301,10 +301,46 @@ namespace PhantasyStar2
             Draw();
         }
 
+        // ---- text typed out (asm: CheckRenderScript, RenderScript) -------------------------
+        // The original prints a page one letter a frame, a new line after 4 frames; A, B or C
+        // while it types shows the rest at once (Text_render_type), and only the next press turns
+        // the page.
+
+        string typedText;
+        float typedAt;
+        bool typedAll;
+
+        /// <summary>As much of `text` as has been typed by now.</summary>
+        string Typed(string text)
+        {
+            if (text == null) return null;
+            typedFrame = Time.frameCount;
+            if (text != typedText) { typedText = text; typedAt = Time.unscaledTime; typedAll = false; }
+            if (typedAll) return text;
+            float budget = (Time.unscaledTime - typedAt) * 60 * (FastHeld ? 4 : 1);
+            int n = 0;
+            for (float cost = 0; n < text.Length; n++)
+            {
+                cost += text[n] == '\n' ? 4 : 1;
+                if (cost > budget) break;
+            }
+            if (n >= text.Length) { typedAll = true; return text; }
+            return text.Substring(0, n);
+        }
+
+        /// <summary>A page is still being typed: a press shows the rest instead of turning it.</summary>
+        bool Typing => typedText != null && !typedAll && Time.frameCount - typedFrame <= 2;
+        int typedFrame;
+
         void GameFrame(Buttons held)
         {
             Buttons pressed = held & ~prevHeld;
             prevHeld = held;
+            if (Typing && (pressed & (Buttons.A | Buttons.B | Buttons.C)) != 0)
+            {
+                typedAll = true;
+                pressed &= ~(Buttons.A | Buttons.B | Buttons.C);
+            }
 
             if (demo) { DemoFrame(pressed); return; }
             if (naming != null) { NamingFrame(pressed); return; }
@@ -863,7 +899,7 @@ namespace PhantasyStar2
             {
                 bool narration = front.Kind == FrontKind.Intro;
                 Window(r, scale, narration ? 16 : 8, narration ? 142 : 190, narration ? 288 : 110, narration ? 74 : 28,
-                       front.Message + (narration ? "\n<size=" + (int)(7 * scale) + "><color=#aaaaaa>Z / Space: next    X: skip</color></size>" : ""));
+                       Typed(front.Message) + (narration ? "\n<size=" + (int)(7 * scale) + "><color=#aaaaaa>Z / Space: next    X: skip</color></size>" : ""));
             }
         }
 
@@ -1037,7 +1073,7 @@ namespace PhantasyStar2
                     Window(r, scale, Math.Min(96, 312 - w), 8, w, 16 + 10 * rows, list);                   // WinID_MenuItemList ...
                 }
             }
-            if (menu.Message != null) Window(r, scale, 56, 160, 208, 56, menu.Message);              // WinID_ScriptMessage
+            if (menu.Message != null) Window(r, scale, 56, 160, 208, 56, Typed(menu.Message));              // WinID_ScriptMessage
         }
 
         /// <summary>Where the original puts a portrait's window (asm: PtrWin_RolfPortrait onwards,
@@ -1061,7 +1097,7 @@ namespace PhantasyStar2
         /// window a list goes in is told by what it offers.</summary>
         void DrawSceneDialogue(Rect r, float scale, Ps2DialogueMenu menu)
         {
-            if (menu.Columns > 0) { DrawNameGrid(r, scale, menu); if (menu.Message != null) Window(r, scale, 56, 168, 208, 48, menu.Message); return; }
+            if (menu.Columns > 0) { DrawNameGrid(r, scale, menu); if (menu.Message != null) Window(r, scale, 56, 168, 208, 48, Typed(menu.Message)); return; }
             var o = menu.Options;
             bool open = o.Count > 0;
             bool low = false;                                   // the list sits low: the message goes left
@@ -1088,10 +1124,10 @@ namespace PhantasyStar2
             if (menu.Message == null) return;
             // the lines: WinID_ScriptMessageBig with nothing else open, WinID_ScriptMessage under a
             // list, WinID_ScriptMessage2 beside one at the bottom right
-            if (!open) Window(r, scale, 56, 136, 208, 80, menu.Message + (menu.Choosing ? "" :
+            if (!open) Window(r, scale, 56, 136, 208, 80, Typed(menu.Message) + (menu.Choosing ? "" :
                     "\n<size=" + (int)(7 * scale) + "><color=#aaaaaa>Z / Space: next</color></size>"));
-            else if (o[0] == "HISTORY") Window(r, scale, 56, 136, 208, 80, menu.Message);   // the library keeps the big one
-            else Window(r, scale, 16, 160, 208, 56, menu.Message);                         // WinID_ScriptMessage2, as the shops
+            else if (o[0] == "HISTORY") Window(r, scale, 56, 136, 208, 80, Typed(menu.Message));   // the library keeps the big one
+            else Window(r, scale, 16, 160, 208, 56, Typed(menu.Message));                         // WinID_ScriptMessage2, as the shops
         }
 
         /// <summary>The name window (asm: PtrWin_NameInput, 112, 8, 168x136): the name so far, then
@@ -1197,7 +1233,7 @@ namespace PhantasyStar2
                 foreach (var l in parts) longest = Math.Max(longest, l.Length);
                 // the original's 160x32 at (80, 136) when the page fits; wider / taller, centred, when not
                 int w = Math.Min(304, Math.Max(160, longest * 7 + 24)), h = Math.Max(32, 12 + 10 * parts.Length);
-                Window(r, scale, 160 - w / 2, 168 - h, w, h, battle.Message);
+                Window(r, scale, 160 - w / 2, 168 - h, w, h, Typed(battle.Message));
                 return;
             }
             if (top || battle.Options.Count == 0) return;
@@ -1257,7 +1293,7 @@ namespace PhantasyStar2
             if (box != null)
             {
                 // a message window like the original's: lower part of the screen, white on dark blue
-                Window(r, scale, 56, 160, 208, 56, overlay ?? messages.Peek());   // WinID_ScriptMessage, as the original's talk
+                Window(r, scale, 56, 160, 208, 56, Typed(overlay ?? messages.Peek()));   // WinID_ScriptMessage, as the original's talk
             }
 
             if (Choosing)
