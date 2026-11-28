@@ -153,6 +153,9 @@ namespace PhantasyStar2.EditorTools
             yield return ("enemy-skill", g => Enemy(g, 1, ActionKind.EnemyTechnique, 1 << 1));
             yield return ($"enemy-attack-{Ps2.ps2_enemy_name(7).Replace(' ', '_')}", g => Enemy(g, 0, ActionKind.EnemyAttack, 1 << 1, 6));
             yield return ($"enemy-attack-{Ps2.ps2_enemy_name(10).Replace(' ', '_')}", g => Enemy(g, 0, ActionKind.EnemyAttack, 1 << 1, 9));
+            // Mother Brain (formation $103): her attack and her technique, on the whole party
+            yield return ("mother-brain-attack", g => Enemy(g, 0, ActionKind.EnemyAttack, 3, 0x103));
+            yield return ("mother-brain-technique", g => Enemy(g, 0, ActionKind.EnemyTechnique, 3, 0x103));
             // an enemy's attack on Nei, and one that kills it
             yield return ("enemy-attack", g => Enemy(g, 1, ActionKind.EnemyAttack, 1 << 1));
             yield return ("rolf-kills", g =>
@@ -219,6 +222,7 @@ namespace PhantasyStar2.EditorTools
                     px[i] = back != null && x < back.w && y < back.h ? back.px[y * back.w + x] : new Color32(8, 8, 24, 255);
                 }
                 if (view.RedFlash) for (int i = 0; i < px.Length; i++) if (px[i].r < 20 && px[i].g < 20 && px[i].b < 60) px[i] = new Color32(238, 0, 0, 255);
+                if (g.battle.enemy_id[0] == 126) { var mb = new Ps2MotherBrain(); mb.RunTo(600, false); mb.Draw(px, W, new Color32(0, 0, 72, 255), view.RedFlash); }
                 foreach (var sp in view.Sprites) Ps2Art.DrawBattleSprite(sp, px, W, H);
                 frames.Add(px);
                 sprites.Add(view.Sprites.Count);

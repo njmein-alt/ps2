@@ -51,6 +51,9 @@ namespace PhantasyStar2
         /// <summary>Screen x of each enemy slot (asm: EnemyXPosArray by the formation's layout).</summary>
         public static int EnemyX(Ps2Game g, int slot)
         {
+            // Mother Brain: her body is a 320-pixel tile block drawn 160 to the left of her and her
+            // effects are centred on her, so she stands in the middle (whatever the table says)
+            if (EnemyIdOf(g, slot) == 126) return 160;
             var f = Ps2.ps2_formations[g.battle.formation % Ps2.ps2_formations.Length];
             var row = BattleAnims.EnemyX[f.layout % BattleAnims.EnemyX.Length];
             return row[slot % row.Length] - 0x80;

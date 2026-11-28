@@ -182,6 +182,9 @@ namespace PhantasyStar2.EditorTools
                 string dir = Path.GetDirectoryName(body), name = Path.GetFileNameWithoutExtension(body);
                 string fx = Path.Combine(dir, name + "-effects.png");
                 if (!File.Exists(fx)) fx = Path.Combine(dir, Path.GetFileName(dir) + "-effects.png");
+                // else the name cut short at a dash ("m-brain-mother-brain" -> "m-brain-effects")
+                for (int cut = name.LastIndexOf('-'); !File.Exists(fx) && cut > 0; cut = name.LastIndexOf('-', cut - 1))
+                    fx = Path.Combine(dir, name.Substring(0, cut) + "-effects.png");
                 if (File.Exists(fx)) AddSheet(manifest, Load(fx), 3, 8, "efx_" + id);
             }
 
