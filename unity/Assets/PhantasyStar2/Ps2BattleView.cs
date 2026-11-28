@@ -177,7 +177,9 @@ namespace PhantasyStar2
                     if (frame < 0) continue;
                 }
                 else if (acting && !targeted) continue;      // done: off the screen while the hit plays (asm: Character_Fight)
-                else if (targeted && actor >= 8) x = actorX;          // faces the enemy attacking it
+                // one character an enemy goes for faces it (asm: Enemy_TargetCharacter); when it hits
+                // everyone they stay in their places (EnemyTech_TargetAll)
+                else if (targeted && actor >= 8 && PartyTargets(shot) == 1) x = actorX;
                 bool hurt = (shot.hurt & (1 << ch)) != 0 && t >= hitAt && t < hitAt + HitFrames;
                 if (hurt)
                 {
@@ -299,6 +301,13 @@ namespace PhantasyStar2
                 return new BattleSprite { sheet = "efx_" + id, frame = n, x = x + info.fxMiddles[n * 2], y = y + info.fxMiddles[n * 2 + 1], anchor = BattleAnchor.Middle };
             }
             return default;
+        }
+
+        static int PartyTargets(BattleShot shot)
+        {
+            int n = 0;
+            for (int f = 0; f < 8; f++) if (((shot.hurt | shot.healed) & (1 << f)) != 0) n++;
+            return n;
         }
 
         static int HitTick(byte[] script)
