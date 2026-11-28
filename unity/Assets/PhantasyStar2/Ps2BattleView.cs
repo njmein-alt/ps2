@@ -54,7 +54,7 @@ namespace PhantasyStar2
             // Mother Brain: her body is a 320-pixel tile block drawn 160 to the left of her and her
             // effects are centred on her, so she stands in the middle (whatever the table says)
             if (EnemyIdOf(g, slot) == 126) return 160;
-            var f = Ps2.ps2_formations[g.battle.formation % Ps2.ps2_formations.Length];
+            var f = Ps2.ps2_formations[(ushort)(g.battle.formation - 1) % Ps2.ps2_formations.Length];   // numbered from 1, as the engine (asm: Enemy_formation - 1)
             var row = BattleAnims.EnemyX[f.layout % BattleAnims.EnemyX.Length];
             return row[slot % row.Length] - 0x80;
         }

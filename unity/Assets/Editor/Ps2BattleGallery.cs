@@ -38,6 +38,38 @@ namespace PhantasyStar2.EditorTools
 
         static void EditorApplicationExit() { if (Application.isBatchMode) UnityEditor.EditorApplication.Exit(0); }
 
+        /// <summary>Formations standing still (Rolf, Nei, Rudo and Amy facing them), one picture
+        /// each in one sheet, to hold against recordings of the original.
+        ///   -executeMethod PhantasyStar2.EditorTools.Ps2BattleGallery.Formations -ps2shots folder</summary>
+        public static void Formations()
+        {
+            string dir = "gallery";
+            var a = Environment.GetCommandLineArgs();
+            for (int i = 0; i + 1 < a.Length; i++) if (a[i] == "-ps2shots") dir = a[i + 1];
+            Directory.CreateDirectory(dir);
+            var frames = new List<Color32[]>();
+            var back = Ps2Art.Screen("battle");
+            foreach (int formation in new[] { 24, 45, 65, 36, 256, 43, 59, 54, 37, 8, 14, 20 })
+            {
+                var g = Ps2.ps2_create(1);
+                Ps2.ps2_battle_start(g, (ushort)formation);
+                g.party[0] = CHAR_ROLF; g.party[1] = CHAR_NEI; g.party[2] = CHAR_RUDO; g.party[3] = CHAR_AMY; g.party_count_m1 = 3;
+                foreach (int ch in g.party) g.chars[ch].hp = g.chars[ch].max_hp = 50;
+                var view = new Ps2BattleView();
+                view.Update(g, Standing(g), 0);
+                var px = new Color32[W * H];
+                for (int i = 0; i < px.Length; i++)
+                {
+                    int x = i % W, y = i / W;
+                    px[i] = back != null && x < back.w && y < back.h ? back.px[y * back.w + x] : new Color32(8, 8, 24, 255);
+                }
+                foreach (var sp in view.Sprites) Ps2Art.DrawBattleSprite(sp, px, W, H);
+                frames.Add(px);
+            }
+            Save(frames, Path.Combine(dir, "formations.png"));
+            EditorApplicationExit();
+        }
+
         /// <summary>The maps drawn with a strip layer (Gaira's and Noah's backdrop, a dungeon's
         /// overhead layer), over two seconds with the camera panning right and down 1 px a frame:
         /// one PNG per map, a picture every 24 frames.
