@@ -293,7 +293,13 @@ namespace PhantasyStar2
                 Picture = "face_" + id;
                 if (introductions[id] != null)
                     foreach (int line in introductions[id]) Say(line, 0, 0, CHAR_ROLF);
-                Say(0x0913);
+                // a new name? (asm: Scene_RolfHouse, WinID_YesNo3, then WinID_NameInput)
+                yield return YesNo();
+                if (picked == 0) { Say(0x0913); yield break; }          // "Your name fits you well!"
+                if (id == CHAR_SHIR) { Say(0x0919); yield break; }      // Shir keeps hers
+                Say(0x0900 | new byte[] { 0x16, 0x17, 0x17, 0x17, 0x18, 0x19 }[Math.Max(0, id - 2)]);
+                foreach (var p in NewName(id)) yield return p;
+                Say(0x091A, 0, 0, id);                                   // "I will call you {char}!"
                 yield break;
             }
             if (what == PS2_HOUSE_SHIR_RETURNS) Picture = "face_7";

@@ -860,9 +860,34 @@ namespace PhantasyStar2
             Present();
         }
 
+        /// <summary>The name window (asm: PtrWin_NameInput, 112, 8, 168x136): the name so far, then
+        /// the letters nine to a row on every other line, then ADV / RUB / END - each on the
+        /// original's 8-pixel grid, the cursor in the space before the one chosen.</summary>
+        void DrawNameGrid(Rect r, float scale, Ps2DialogueMenu menu)
+        {
+            const int X = 112, Y = 8;
+            Window(r, scale, X, Y, 168, 136, "");
+            if (cellStyle == null) cellStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperLeft, font = GameFont, richText = true };
+            cellStyle.fontSize = (int)(8 * scale);
+            cellStyle.normal.textColor = Color.white;
+            void At(int col, int row, string s) =>
+                GUI.Label(new Rect(r.x + (X + 8 + col * 8) * scale, r.y + (Y + 8 + row * 8) * scale, 64 * scale, 10 * scale), s, cellStyle);
+            At(7, 1, menu.Title);
+            int w = menu.Columns, letters = Ps2DialogueMenu.NameLetters.Length;
+            for (int i = 0; i < menu.Options.Count; i++)
+            {
+                int col, row;
+                if (i < letters) { col = 1 + (i % w) * 2; row = 4 + (i / w) * 3; }
+                else { col = 3 + (i - letters) * 5; row = 13; }
+                At(col, row, menu.Options[i]);
+                if (i == menu.Cursor) At(col - 1, row, ">");
+            }
+        }
+
         void DrawDialogue(Rect r, float scale, Ps2DialogueMenu menu)
         {
-            if (menu.Options.Count > 0)
+            if (menu.Columns > 0) DrawNameGrid(r, scale, menu);
+            else if (menu.Options.Count > 0)
                 Window(r, scale, 104, 8, 208, 128, MenuText(menu.Title, menu.Options, menu.Cursor, 8));
             if (menu.Message != null)
                 Window(r, scale, 16, 142, 288, 74, menu.Message + (menu.Choosing ? "" :

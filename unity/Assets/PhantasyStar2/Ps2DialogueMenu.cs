@@ -19,6 +19,8 @@ namespace PhantasyStar2
             public readonly List<string> labels = new List<string>();
             public readonly List<int> values = new List<int>();
             public int back = -1;          // the value B picks
+            public int columns;            // > 0: the choices are a grid this many wide (the arrows move in it)
+            public int start;              // where the cursor starts
             public Prompt Add(string label, int value) { labels.Add(label); values.Add(value); return this; }
         }
 
@@ -41,6 +43,8 @@ namespace PhantasyStar2
         public IReadOnlyList<string> Options => Choosing ? prompt.labels : (IReadOnlyList<string>)Array.Empty<string>();
         public int Cursor { get; private set; }
         public int CursorValue => Choosing ? prompt.values[Cursor] : 0;
+        /// <summary>The choices are a grid this many wide (0: a list).</summary>
+        public int Columns => Choosing ? prompt.columns : 0;
 
         protected Ps2DialogueMenu(Ps2Session session)
         {
@@ -72,9 +76,19 @@ namespace PhantasyStar2
                 if (pages.Count > 0 && (pressed & (Buttons.A | Buttons.B)) != 0) pages.Dequeue();
                 return;
             }
-            int n = prompt.labels.Count;
-            if ((pressed & Buttons.Up) != 0) Cursor = (Cursor + n - 1) % n;
-            if ((pressed & Buttons.Down) != 0) Cursor = (Cursor + 1) % n;
+            int n = prompt.labels.Count, w = prompt.columns;
+            if (w > 0)
+            {
+                if ((pressed & Buttons.Left) != 0) Cursor = (Cursor + n - 1) % n;
+                if ((pressed & Buttons.Right) != 0) Cursor = (Cursor + 1) % n;
+                if ((pressed & Buttons.Up) != 0) Cursor = Cursor >= w ? Cursor - w : Math.Min(n - 1, Cursor + (n - 1) / w * w);
+                if ((pressed & Buttons.Down) != 0) Cursor = Cursor + w < n ? Cursor + w : Cursor % w;
+            }
+            else
+            {
+                if ((pressed & Buttons.Up) != 0) Cursor = (Cursor + n - 1) % n;
+                if ((pressed & Buttons.Down) != 0) Cursor = (Cursor + 1) % n;
+            }
             if ((pressed & (Buttons.A | Buttons.B)) == 0) return;
             picked = (pressed & Buttons.A) != 0 ? prompt.values[Cursor] : prompt.back;
             pages.Clear();                 // the question has been read
@@ -88,6 +102,7 @@ namespace PhantasyStar2
             if (flow.MoveNext())
             {
                 prompt = flow.Current;
+                Cursor = Math.Min(prompt.start, Math.Max(0, prompt.labels.Count - 1));
                 return;
             }
             flow = null;
@@ -155,6 +170,44 @@ namespace PhantasyStar2
         }
 
         protected string Name(int character) => session.GetChar(character & 7).Name;
+
+        // ---- a new name (asm: Win_NameInput) ------------------------------------------------
+
+        public const string NameLetters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ ";
+        const int NameAdvance = 100, NameRubOut = 101, NameEnd = 102;
+
+        /// <summary>The letter grid of the original's name window (A-I, J-R, S-Z, then ADV, RUB,
+        /// END): a letter goes where the cursor is and moves it on, ADV moves on, RUB (or B)
+        /// rubs out the last letter (with none left it leaves), END keeps the name - or the old
+        /// one, if nothing was put in.
+        /// The title shows the name so far, "?" where the next letter goes.</summary>
+        protected IEnumerable<Prompt> NewName(int character)
+        {
+            var name = new char[PS2_NAME_LEN];
+            for (int i = 0; i < name.Length; i++) name[i] = ' ';
+            int at = 0, last = 0;
+            while (true)
+            {
+                var shown = new System.Text.StringBuilder();
+                for (int i = 0; i < name.Length; i++) shown.Append(i == at ? '?' : name[i]);
+                var p = Menu(shown.ToString());
+                p.columns = 9;
+                for (int i = 0; i < NameLetters.Length; i++) p.Add(NameLetters[i].ToString(), NameLetters[i]);
+                p.Add("ADV", NameAdvance).Add("RUB", NameRubOut).Add("END", NameEnd);
+                p.back = NameRubOut;
+                p.start = last;                    // the cursor stays where it was
+                yield return p;
+                last = Math.Max(0, p.values.IndexOf(picked));
+                if (picked == NameEnd) break;
+                if (picked == NameRubOut && new string(name).Trim().Length == 0) break;   // nothing to rub out: leave, name kept
+                if (picked == NameAdvance) at = Math.Min(at + 1, name.Length - 1);
+                else if (picked == NameRubOut) { if (name[at] == ' ' && at > 0) at--; name[at] = ' '; }
+                else { name[at] = (char)picked; at = Math.Min(at + 1, name.Length - 1); }
+            }
+            if (new string(name).Trim().Length == 0) yield break;     // nothing put in: the name stays
+            for (int i = 0; i < PS2_NAME_LEN; i++) g.names[character & 7][i] = (byte)(name[i] == ' ' ? 0 : name[i]);
+            Ps2.ps2_set_char_names(g);
+        }
 
         /// <summary>The party, with a note per member.</summary>
         protected Prompt Members(Func<Ps2Stats, string> note = null)

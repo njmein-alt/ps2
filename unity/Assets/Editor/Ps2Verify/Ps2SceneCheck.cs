@@ -76,7 +76,7 @@ namespace PhantasyStar2.EditorTools
             for (int i = 0; i < m.Options.Count; i++)
             {
                 if (m.CursorValue == value) { m.Press(Buttons.A); return true; }
-                m.Press(Buttons.Down);
+                m.Press(m.Columns > 0 ? Buttons.Right : Buttons.Down);      // a grid steps along its rows
             }
             problems.Add($"{what}: no choice {value} among [{string.Join(", ", m.Options)}]");
             return false;
@@ -254,6 +254,33 @@ namespace PhantasyStar2.EditorTools
             Expect(g.party_count_m1 == 3 && g.party[0] == CHAR_ROLF && g.party[1] == CHAR_NEI && g.party[2] == 3 && g.party[3] == 2,
                    $"regroup: party {g.party_count_m1 + 1}: {g.party[0]},{g.party[1]},{g.party[2]},{g.party[3]}");
             End(m, s, "Rolf's house");
+            NewName();
+        }
+
+        /// <summary>Rudo comes to the door, is asked whether he wants a new name, and is named
+        /// ZED in the letter grid; then Amy keeps hers (NO).</summary>
+        static void NewName()
+        {
+            var s = new Ps2Session(9);
+            Ps2Game g = s.Game;
+            g.party_count_m1 = 1; g.party[1] = CHAR_NEI;
+            g.party_joined = 1; g.party_join_next = 2;
+            var m = Open(s, Find(SCENE_ROLF_HOUSE, MAP_PASEO));
+            Pick(m, 1, "new name: YES");
+            foreach (char c in "ZED") Pick(m, c, "new name: letter " + c);
+            Pick(m, 102, "new name: END");
+            Read(m);
+            Expect(s.GetChar(2).Name == "ZED", $"new name: Rudo is called '{s.GetChar(2).Name}'");
+            Expect(said.ToString().Contains("ZED"), "new name: the new name was not said: " + said);
+            End(m, s, "new name");
+
+            g.party_join_next = 3;
+            m = Open(s, Find(SCENE_ROLF_HOUSE, MAP_PASEO));
+            string before = s.GetChar(3).Name;
+            Pick(m, 0, "new name: NO");
+            Read(m);
+            Expect(s.GetChar(3).Name == before, $"new name: answering NO changed the name to '{s.GetChar(3).Name}'");
+            End(m, s, "new name, NO");
         }
 
         // ---- the maps ---------------------------------------------------------------------

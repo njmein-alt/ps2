@@ -237,7 +237,28 @@ namespace PhantasyStar2.EditorTools
                 Shot(dir, $"2{mapShot}-map-{MapTour[mapShot]:X2}.png");
                 mapShot++; phase = 34; nextPress = t + 1;
             }
+            // a new companion at Rolf's door, and the name window: YES, then "AD"
             else if (phase == 40 && t > nextPress)
+            {
+                var g = s.Session.Game;
+                g.party_joined = 1; g.party_join_next = 2;
+                g.map = (ushort)Ids.MAP_PASEO; g.scene = 1; g.game_mode = (byte)Ids.GAMEMODE_SCENE;
+                phase = 41; nextPress = t + 2;
+            }
+            else if (phase == 41 && t > nextPress)
+            {
+                var m = s.SceneMenu;
+                if (m == null || (m.Done && m.Message == null)) { Note("name: no scene opened"); phase = 49; }
+                else if (!m.Choosing) { Press(Buttons.A, t); nextPress = t + 0.5; }
+                else if (m.Columns == 0) { Note("name: asked " + SceneText(s)); Press(Buttons.A, t); nextPress = t + 1; }   // YES
+                else { Press(Buttons.A, t); nextPress = t + 0.5; phase = 42; }                                               // A
+            }
+            else if (phase == 42 && t > nextPress) { Press(Buttons.Right, t); nextPress = t + 0.4; phase = 43; }
+            else if (phase == 43 && t > nextPress) { Press(Buttons.Right, t); nextPress = t + 0.4; phase = 44; }
+            else if (phase == 44 && t > nextPress) { Press(Buttons.Right, t); nextPress = t + 0.4; phase = 45; }
+            else if (phase == 45 && t > nextPress) { Press(Buttons.A, t); nextPress = t + 0.8; phase = 46; }                // D
+            else if (phase == 46 && t > nextPress) { Note("name: " + s.SceneMenu?.Title); Shot(dir, "16-name-window.png"); nextPress = t + 0.5; phase = 49; }
+            else if (phase == 49 && t > nextPress)
             {
                 File.WriteAllText(Path.Combine(dir, "playcheck.txt"), log.ToString());
                 SessionState.EraseString(KeyDir);
