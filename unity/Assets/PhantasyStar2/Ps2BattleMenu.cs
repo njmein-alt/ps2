@@ -20,7 +20,7 @@ namespace PhantasyStar2
 
     public sealed class Ps2BattleMenu : IDisposable
     {
-        enum State { Top, Who, What, Tech, Item, TargetGroup, TargetCharacter, Over }
+        enum State { Top, Strategy, Who, What, Tech, Item, TargetGroup, TargetCharacter, Over }
 
         readonly Ps2Session session;
         readonly Ps2Game g;
@@ -121,7 +121,8 @@ namespace PhantasyStar2
         {
             switch (state)
             {
-                case State.Who: Top(); break;
+                case State.Strategy: Top(); break;
+                case State.Who: Strategy(); break;
                 case State.What: Who(); break;
                 case State.Tech:
                 case State.Item: What(); break;
@@ -140,7 +141,10 @@ namespace PhantasyStar2
             {
                 case State.Top:
                     if (v == 0) Fight();
-                    else if (v == 1) Who();
+                    else Strategy();
+                    break;
+                case State.Strategy:
+                    if (v == 1) Who();
                     else Run();
                     break;
                 case State.Who:
@@ -238,10 +242,22 @@ namespace PhantasyStar2
         void Top()
         {
             Menu(State.Top, "");
-            Add("FGHT", 0);                 // the original's FGHT / STGY (and RUN)
-            Add("STGY", 1);
+            Add("FGHT", 0);
+            Add("STGY", 3);
+        }
+
+        /// <summary>STGY: the same box then offers ORDR / RUN (asm: loc_EB52, WinID_BattleOptions2).</summary>
+        void Strategy()
+        {
+            Menu(State.Strategy, "");
+            Add("ORDR", 1);
             Add("RUN", 2);
         }
+
+        /// <summary>The two choices of the box in the middle of the bottom row (FGHT / STGY, or
+        /// ORDR / RUN once STGY is chosen), and whether they are being chosen now.</summary>
+        public string[] BoxLabels => state == State.Top || state == State.Over ? new[] { "FGHT", "STGY" } : new[] { "ORDR", "RUN" };
+        public bool ChoosingInBox => pages.Count == 0 && (state == State.Top || state == State.Strategy);
 
         void Who(int highlight = -1)
         {

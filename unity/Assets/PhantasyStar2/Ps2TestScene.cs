@@ -924,11 +924,10 @@ namespace PhantasyStar2
                 var ch = game.GetChar(Ps2.ps2_get_party_member(game.Game, i));
                 Window(r, scale, slotBoxX[i], 168, 64, 48, $"HP {ch.hp,3}\nTP {ch.tp,3}\n{ch.Name}");
             }
-            bool top = battle.Message == null && battle.Options.Count > 0 && battle.Title.Length == 0;
-            var opts = new StringBuilder();
-            for (int i = 0; i < 3; i++)
-                opts.Append(top && i == battle.Cursor ? ">" : " ").Append(new[] { "FGHT", "STGY", "RUN" }[i]).Append(i < 2 ? "\n" : "");
-            NarrowWindow(r, scale, 136, 168, 48, 48, opts.ToString());
+            bool top = battle.ChoosingInBox;
+            var labels = battle.BoxLabels;
+            NarrowWindow(r, scale, 136, 168, 48, 48, (top && battle.Cursor == 0 ? ">" : " ") + labels[0] + "\n\n" +
+                                                     (top && battle.Cursor == 1 ? ">" : " ") + labels[1]);
 
             // what is happening: just above the boxes (WinID_BattleMessage is 72, 136, 176x32; wider
             // and taller here, as these pages say more than the original's)

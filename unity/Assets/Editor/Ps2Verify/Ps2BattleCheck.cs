@@ -107,8 +107,8 @@ namespace PhantasyStar2.EditorTools
             ReadPages(m);
             Expect(!m.Done, "orders: the battle ended before an order could be given");
 
-            // ORDERS > Rolf > DEFEND
-            Expect(Pick(m, 1) && Pick(m, CHAR_ROLF) && Pick(m, CMD_DEFEND), "orders: could not order DEFEND");
+            // STGY > ORDR > Rolf > DEFEND
+            Expect(Pick(m, 3) && Pick(m, 1) && Pick(m, CHAR_ROLF) && Pick(m, CMD_DEFEND), "orders: could not order DEFEND");
             Expect(g.battle.cmd[CHAR_ROLF].command == CMD_DEFEND, "orders: DEFEND did not reach the engine");
 
             // technique: too little TP is refused and the order stays; with TP it is given and costs TP
@@ -137,7 +137,7 @@ namespace PhantasyStar2.EditorTools
             int slot = g.chars[CHAR_ROLF].item_count - 1;
             int count = g.chars[CHAR_ROLF].item_count;
             g.chars[CHAR_NEI].hp = 5;
-            Expect(Pick(m, 1) && Pick(m, CHAR_ROLF) && Pick(m, CMD_ITEM) && Pick(m, slot) && Pick(m, CHAR_NEI),
+            Expect(Pick(m, 3) && Pick(m, 1) && Pick(m, CHAR_ROLF) && Pick(m, CMD_ITEM) && Pick(m, slot) && Pick(m, CHAR_NEI),
                    "orders: could not give the item order");
             Ps2BattleCmd c = g.battle.cmd[CHAR_ROLF];
             Expect(c.command == CMD_ITEM && c.arg == ITEM_MONOMATE && c.target == CHAR_NEI,
