@@ -142,6 +142,7 @@ namespace PhantasyStar2
                 if ((shot.killed & (1 << f)) != 0 && t >= hitAt + HitFrames) continue;      // gone
                 if (hit && t < hitAt + HitFrames && ((t - hitAt) & 15) >= 8) continue;      // blinking
                 int id = EnemyIdOf(g, slot);
+                if (id == 126) continue;                  // Mother Brain: drawn with the backdrop (Ps2MotherBrain)
                 var e = Ps2.ps2_enemies[id];
                 int tick = e.anim_delay + 1;
                 int frame;

@@ -411,6 +411,8 @@ namespace PhantasyStar2
                 startingBattle = true;
                 battle = new Ps2BattleMenu(game, formation);
                 shownDamage[0] = shownDamage[1] = 0; damageShot = -1;
+                motherBrain = game.Game.battle.enemy_id[0] == MotherBrainId ? new Ps2MotherBrain() : null;
+                battleFrames = 0;
                 startingBattle = false;
                 return;
             }
@@ -741,6 +743,12 @@ namespace PhantasyStar2
                 damageShot = battle.ShotNumber;
                 shownDamage[0] = battle.Shot.damage[0]; shownDamage[1] = battle.Shot.damage[1];
             }
+            if (motherBrain != null)
+            {
+                battleFrames += FastHeld ? 4 : 1;
+                motherBrain.RunTo(battleFrames, battleView.RedFlash);
+                motherBrain.Draw(screenTop, W, Backdrop(), battleView.RedFlash);
+            }
             if (battleView.RedFlash)
             {
                 // the backdrop colour (palette 0 colour 0) turns red ($000E); the grid and the enemies do not
@@ -794,10 +802,15 @@ namespace PhantasyStar2
         // plane and size in 8-pixel cells, here in pixels.
         static readonly int[] slotBoxX = { 72, 184, 8, 248 };      // WinID_BattleFirst..FourthCharStats, y 168, 64x48
 
+        const int DarkForceId = 125, MotherBrainId = 126;
+        Ps2MotherBrain motherBrain;             // Mother Brain's fight: her picture and colours
+        int battleFrames;
+
         void DrawBattle(Rect r, float scale)
         {
             // along the top, each group: its name (8 or 168, 8, 96x32) and the damage it took (104 or 264, 8, 48x32)
-            for (int grp = 0; grp < 2; grp++)
+            // (not for Dark Force and Mother Brain: asm, formations $102 and up)
+            for (int grp = 0; grp < 2 && game.Game.battle.enemy_id[0] < DarkForceId; grp++)
             {
                 int id = game.Game.battle.enemy_id[grp], left = 0;
                 bool used = id != 0 && (grp == 0 || game.Game.battle.enemy_num[1] >= 0);

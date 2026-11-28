@@ -68,6 +68,16 @@ namespace PhantasyStar2
             return img;
         }
 
+        static readonly Dictionary<string, Ps2Image> pictures = new Dictionary<string, Ps2Image>();
+
+        /// <summary>A picture made by one of ps2cs/tools' generators (Resources/Ps2Art/NAME.png.bytes,
+        /// not in the manifest), or null.</summary>
+        public static Ps2Image Picture(string name)
+        {
+            if (!pictures.TryGetValue(name, out var img)) pictures[name] = img = LoadImage("Ps2Art/" + name + ".png");
+            return img;
+        }
+
         // ---- maps -------------------------------------------------------------------------
 
         /// <summary>The block sheet of a map's tileset and palette, or null. 512 x 2048: four

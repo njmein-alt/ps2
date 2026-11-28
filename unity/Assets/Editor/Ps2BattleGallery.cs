@@ -85,6 +85,34 @@ namespace PhantasyStar2.EditorTools
             EditorApplicationExit();
         }
 
+        /// <summary>Mother Brain's fight picture over ten seconds, a picture every 50 frames (her
+        /// colours fade in, then cycle).
+        ///   -executeMethod PhantasyStar2.EditorTools.Ps2BattleGallery.MotherBrain -ps2shots folder</summary>
+        public static void MotherBrain()
+        {
+            string dir = "gallery";
+            var a = Environment.GetCommandLineArgs();
+            for (int i = 0; i + 1 < a.Length; i++) if (a[i] == "-ps2shots") dir = a[i + 1];
+            Directory.CreateDirectory(dir);
+            var mb = new Ps2MotherBrain();
+            var back = Ps2Art.Screen("battle");
+            var frames = new List<Color32[]>();
+            for (int t = 0; t <= 600; t += 50)
+            {
+                mb.RunTo(t, false);
+                var px = new Color32[W * H];
+                for (int i = 0; i < px.Length; i++)
+                {
+                    int x = i % W, y = i / W;
+                    px[i] = back != null && x < back.w && y < back.h ? back.px[y * back.w + x] : new Color32(8, 8, 24, 255);
+                }
+                mb.Draw(px, W, new Color32(0, 0, 72, 255), false);
+                frames.Add(px);
+            }
+            Save(frames, Path.Combine(dir, "mother-brain.png"));
+            EditorApplicationExit();
+        }
+
         static void Save(List<Color32[]> frames, string file)
         {
             int cols = Math.Min(Columns, frames.Count), rows = (frames.Count + cols - 1) / cols;
