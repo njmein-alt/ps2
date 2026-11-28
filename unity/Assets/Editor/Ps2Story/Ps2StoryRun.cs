@@ -171,7 +171,18 @@ namespace PhantasyStar2.EditorTools
             s.flags[FLAGS_EVENT] = 0; s.flags[FLAGS_EVENT + 1] = 0;
         }
 
-        static Node Arrived(Ps2Game s) => new Node { map = s.map, ty = s.map_y >> 4, tx = s.map_x >> 4 };
+        static Node Arrived(Ps2Game s)
+        {
+            var n = new Node { map = s.map, ty = s.map_y >> 4, tx = s.map_x >> 4 };
+            // back on Mota where no one can walk (out of a dam, whose door faces the water): the
+            // party came in riding and still is - the map's start puts the scooter there (ps2_map_begin)
+            if (n.map == MAP_MOTA_OVERWORLD && g.flags[FLAGS_EVENT + 0x06] != 0)
+            {
+                var o = Scratch(MAP_MOTA_OVERWORLD);
+                if (Solid(o, n.ty * 16 + 8, n.tx * 16 + 8, out _)) n.ride = true;
+            }
+            return n;
+        }
 
         static readonly System.Diagnostics.Stopwatch exploreTime = new System.Diagnostics.Stopwatch(),
             fightTime = new System.Diagnostics.Stopwatch(), sceneTime = new System.Diagnostics.Stopwatch(),
@@ -224,6 +235,20 @@ namespace PhantasyStar2.EditorTools
                         {
                             Add(new Node { map = n.map, ty = (n.ty + dy[d] + mapH) % mapH, tx = (n.tx + dx[d] + mapW) % mapW, ride = true }, d);
                             continue;
+                        }
+                        // blocked by an exit (the dams' doors face the water): the scooter goes through
+                        // it, as JetScooter_ChkCanMove does - the first probe that is solid decides
+                        bool firstSolid = Solid(s, sy + pr[0], sx + pr[1], out _);
+                        int ey = firstSolid ? sy + pr[0] : sy + pr[2], ex = firstSolid ? sx + pr[1] : sx + pr[3];
+                        if (firstSolid ? exit1 : exit2)
+                        {
+                            Reset(s, n.map, n);
+                            int my = s.camera_max_y, mx = s.camera_max_x;
+                            if (ey < 0) ey += my; else if (my != 0 && ey >= my) ey -= my;
+                            if (ex < 0) ex += mx; else if (mx != 0 && ex >= mx) ex -= mx;
+                            ps2_map_transition(s, (ushort)ey, (ushort)ex);
+                            if (s.screen_changed != 0) { Add(Arrived(s), d); continue; }
+                            s = Scratch(n.map);
                         }
                         // blocked: pressing d only turns the scooter, then A gets the party off on foot
                         int[] off = scooter_off[d];
@@ -456,7 +481,27 @@ namespace PhantasyStar2.EditorTools
             int result = ps2_field_use_item(g, who, (uint)slot, who, new Ps2Facing());
             Note($"  used ESCAPIPE on map {before}: {(result == PS2_FIELD_MAP_CHANGED ? "out to map " + g.map : "no effect")}");
             if (result != PS2_FIELD_MAP_CHANGED) return false;
-            return Settle("after the Escapipe");           // the map frame loads the new map, as after the Gum
+            if (!Settle("after the Escapipe")) return false; // the map frame loads the new map, as after the Gum
+            if (g.map == MAP_MOTA_OVERWORLD) DamDoors();
+            return true;
+        }
+
+        /// <summary>How near the explorer gets to each dam's door on Mota (from the transition table).</summary>
+        static void DamDoors()
+        {
+            var reach = Explore(Here());
+            foreach (var (name, tx, ty) in new[] { ("Yellow", 45, 65), ("Red", 81, 81), ("Blue", 91, 65), ("Green", 65, 47) })
+            {
+                int bestWalk = int.MaxValue, bestRide = int.MaxValue; Node wn = default, rn = default;
+                foreach (var st in reach.steps.Values)
+                {
+                    if (st.to.map != MAP_MOTA_OVERWORLD) continue;
+                    int d = Math.Abs(st.to.tx - tx) + Math.Abs(st.to.ty - ty);
+                    if (st.to.ride) { if (d < bestRide) { bestRide = d; rn = st.to; } }
+                    else if (d < bestWalk) { bestWalk = d; wn = st.to; }
+                }
+                Note($"  {name} dam door {tx},{ty}: nearest on foot {wn.tx},{wn.ty} ({bestWalk}), riding {rn.tx},{rn.ty} ({bestRide})");
+            }
         }
 
         static void MakeUnbeatable()
@@ -504,6 +549,23 @@ namespace PhantasyStar2.EditorTools
             if (!menu.Done)
             {
                 Note($"  PROBLEM: battle {formation} did not end");
+                if (problems == 0)
+                {
+                    Note($"    menu: title '{menu.Title}' options [{string.Join(", ", menu.Options)}] cursor {menu.Cursor} over {menu.Over}");
+                    for (int p = 0; p <= g.party_count_m1; p++)
+                    {
+                        var c = g.chars[g.party[p]];
+                        Note($"    party {p}: char {g.party[p]} hp {c.hp}/{c.max_hp} status {c.status} attack {c.attack} items {c.item_count}");
+                    }
+                    for (int e = 0; e < 8; e++)
+                        if (menu.EnemyUsed(e)) Note($"    enemy {e}: {menu.EnemyName(e)} hp {g.battle.enemies[e].hp} alive {menu.EnemyAlive(e)}");
+                    for (int i = 0; i < 6; i++)
+                    {
+                        var sh = menu.Shot;
+                        Note($"    press A: message '{menu.Message}' rounds {menu.Rounds} shot action {sh.hasAction} damage {(sh.damage == null ? "-" : string.Join("/", sh.damage))}");
+                        menu.Press(Buttons.A);
+                    }
+                }
                 problems++;
             }
             menu.Dispose();
@@ -814,8 +876,8 @@ namespace PhantasyStar2.EditorTools
                     int item = c.items[slot] & 0x7F;
                     bool worn = (c.items[slot] & 0x80) != 0;
                     bool story = (ps2_items[item].flags & ITEMF_SELLABLE) == 0 || Array.IndexOf(tools, item) >= 0 ||
-                                 item == ITEM_LETTER || item == ITEM_MRURA_LEAF || (item >= ITEM_NEIMET && item <= ITEM_NEI_SHOT) ||
-                                 ps2_item_name(item).StartsWith("NEI");
+                                 item == ITEM_LETTER || item == ITEM_MRURA_LEAF ||
+                                 ps2_item_name(item).StartsWith("NEI");   // the Nei gear is spread over the table
                     if (!worn && !story) ps2_remove_item(g, (uint)who, (uint)slot);
                 }
             }
@@ -905,7 +967,10 @@ namespace PhantasyStar2.EditorTools
                     Thing bestThing = null; Building bestBuilding = null;
                     // never tried at all comes first: something the story has just opened, however far
                     int Known(string id) => everTried.Contains(id) ? 5000 : 0;
-                    bool Fresh(string id) => (!tried.TryGetValue(id, out var when) || when != state) &&
+                    // a way given up on stays given up until the story moves on (count is cleared then)
+                    bool GaveUp(string id) => (count.TryGetValue("cut " + id, out var cut) && cut > 40) ||
+                                              (count.TryGetValue("walk " + id, out var walk) && walk > 12);
+                    bool Fresh(string id) => (!tried.TryGetValue(id, out var when) || when != state) && !GaveUp(id) &&
                                              (!count.TryGetValue(id, out var c) || c < (id.StartsWith("person") ? 3 : 8));
                     foreach (int m in reach.maps)
                         foreach (var t in ThingsOn(m))              // leaves that map's objects in Scratch(m)
