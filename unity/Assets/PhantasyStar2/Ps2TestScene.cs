@@ -95,8 +95,8 @@ namespace PhantasyStar2
 
         // ---- music --------------------------------------------------------------------------
         // The tracks are Ps2Music/music_XX (XX = the game's music number), cut from Luke Jansen's
-        // "Phantasy Star II - Compilation Remix" by ps2cs/tools/gen_music.py and kept out of git;
-        // without them the game is silent. What plays when is the original's: the map's own track
+        // "Phantasy Star II - Compilation Remix" by ps2cs/tools/gen_music.py; without them
+        // the game is silent. What plays when is the original's: the map's own track
         // (sent by the engine), $92 for a fight and $93 for a boss (GameMode_Battle), $94 once it
         // is won, the scene's track (SceneMusicPtrs), $95 for game over, $81 for the title, $8F
         // for the dream, $93 then $97 for the ending. The remix has no Bracky News (the shops):

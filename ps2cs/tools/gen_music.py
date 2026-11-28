@@ -8,9 +8,8 @@ the game's music number (Ids.MUSIC_*), with a short fade at each end so a loop d
 
     unity/Assets/PhantasyStar2/Resources/Ps2Music/music_81.ogg ...
 
-The files are NOT in git (the remix is someone else's work; see .gitignore). To make them again:
-fetch the audio (for example `python -m yt_dlp -f bestaudio <url>`), get an ffmpeg build, and run
-this. The game plays without them, silently.
+The files are in git (a private project, at the owner's request). To make them again: fetch the
+audio (for example `python -m yt_dlp -f bestaudio <url>`), get an ffmpeg build, and run this.
 """
 import os
 import subprocess
