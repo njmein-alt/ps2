@@ -738,6 +738,11 @@ namespace PhantasyStar2
         Rect fieldUv;
         bool fieldHiRes;
         readonly Color32[] actorsLayer = new Color32[W * H];
+        // the party on a gen2 field: gen2's sprites at gen2's size (Resources/Ps2Gen2/party.png),
+        // drawn between the picture and its top layer; at the screen's size for the fades
+        readonly Color32[] partyLayer = new Color32[W * H];
+        readonly List<(Rect uv, int x, int y)> hiSprites = new List<(Rect, int, int)>();
+        Texture2D partyTex;
 
         void Draw()
         {
@@ -793,11 +798,24 @@ namespace PhantasyStar2
             }
             drawOrder.Sort((p, q) => actors[p].screenY != actors[q].screenY ? actors[p].screenY.CompareTo(actors[q].screenY) : q.CompareTo(p));
             if (demo) drawOrder.Clear();                       // the demo shows the land only
+            hiSprites.Clear();
+            partyTex = hiField ? Ps2Gen2Fields.Party() : null;
+            if (partyTex != null) Array.Clear(partyLayer, 0, partyLayer.Length);
             foreach (int slot in drawOrder)
             {
                 var a = actors[slot];
                 int sx = a.screenX - 128, sy = a.screenY - 128;
                 int character = slot < 16 ? Ps2.ps2_get_party_member(game.Game, slot) : 0;
+                if (partyTex != null && (a.id == Ids.OBJ_MAP_CHARACTER || a.id == Ids.OBJ_FOLLOWING_CHARACTER) &&
+                    Ps2Art.Sprite(a.id, character, a.frame, out var psheet, out int pcell))
+                {
+                    // gen2's party sprite (same cells as the party sheet), and the original's for the fades
+                    Ps2Art.Blit(psheet, pcell, partyLayer, W, H, sx, sy);
+                    int row = pcell / 12, col = pcell % 12;
+                    float pw = partyTex.width, ph = partyTex.height;
+                    hiSprites.Add((new Rect(col * 40 / pw, 1f - (row + 1) * 72 / ph, 40 / pw, 72 / ph), sx - 10, sy + 8 - 36));
+                    continue;
+                }
                 if (!showTiles && Ps2Art.Sprite(a.id, character, a.frame, out var sheet, out int cell))
                 {
                     int k = MapTween(slot, sheet, cell, out int from);
@@ -820,6 +838,8 @@ namespace PhantasyStar2
                 Array.Copy(screenTop, actorsLayer, actorsLayer.Length);
                 Ps2Art.DrawMap(game.Game, screenTop, W, H, camX, camY, false);
                 for (int i = 0; i < screenTop.Length; i++) if (actorsLayer[i].a != 0) screenTop[i] = actorsLayer[i];
+                if (partyTex != null)
+                    for (int i = 0; i < screenTop.Length; i++) if (partyLayer[i].a != 0) screenTop[i] = partyLayer[i];
                 Ps2Art.DrawMap(game.Game, screenTop, W, H, camX, camY, true);
                 float tw = fieldBack.width, th = fieldBack.height;
                 fieldUv = new Rect(camX * 2 / tw, 1f - (camY * 2 + H * 2) / th, W * 2 / tw, H * 2 / th);
@@ -1606,6 +1626,9 @@ namespace PhantasyStar2
             var r = new Rect((Screen.width - W * scale) / 2, Ps2TouchPad.Shown ? 24 : 4, W * scale, H * scale);
             if (fieldHiRes) GUI.DrawTextureWithTexCoords(r, fieldBack, fieldUv, false);
             GUI.DrawTexture(r, screen, ScaleMode.StretchToFill, fieldHiRes);
+            if (fieldHiRes && partyTex != null)
+                foreach (var (uv, x, y) in hiSprites)
+                    GUI.DrawTextureWithTexCoords(new Rect(r.x + x * scale, r.y + y * scale, 20 * scale, 36 * scale), partyTex, uv, true);
             if (fieldHiRes && fieldTop != null) GUI.DrawTextureWithTexCoords(r, fieldTop, fieldUv, true);
             foreach (var (tex, x, y, w, h) in hiRes)
                 GUI.DrawTexture(new Rect(r.x + x * scale, r.y + y * scale, w * scale, h * scale), tex, ScaleMode.StretchToFill, true);

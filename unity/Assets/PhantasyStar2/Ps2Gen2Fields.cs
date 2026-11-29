@@ -94,6 +94,16 @@ namespace PhantasyStar2
             return back != null;
         }
 
+        static Texture2D party;
+        static bool partyLoaded;
+
+        /// <summary>gen2's party walking sprites (ps2cs/tools/gen_gen2_sprites.py), or null.</summary>
+        public static Texture2D Party()
+        {
+            if (!partyLoaded) { party = Texture("Ps2Gen2/party.png"); partyLoaded = true; }
+            return party;
+        }
+
         static Texture2D Texture(string resource)
         {
             var bytes = Resources.Load<TextAsset>(resource);
