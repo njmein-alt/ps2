@@ -72,8 +72,8 @@ def grid(n):
 # take the first one's.
 
 PASEO = 'towns/0081-paseo.png'
-GRASS = (PASEO, 40, 104)        # patches with no gen2 object on them
-PAVING = (PASEO, 128, 700)
+GRASS = (PASEO, 296, 104)        # patches with no gen2 object on them
+PAVING = (PASEO, 384, 700)
 
 TILESETS = {
     # Motavia towns (Paseo's palette)
@@ -84,20 +84,20 @@ TILESETS = {
                                        (36, 36, 36)]},      # the original's shadows: gen2 buildings have their own
         },
         'objects': [
-            ((4, 28, 1, 2, 2), (PASEO, 948, 126, 154, 156)),     # weapon shop
-            ((4, 28, 7, 2, 2), (PASEO, 1168, 410, 156, 164)),    # item shop
-            ((4, 28, 12, 2, 2), (PASEO, 1104, 126, 154, 156)),   # armour shop
-            ((4, 8, 2, 2, 2), (PASEO, 160, 224, 128, 190)),      # houses
-            ((4, 3, 7, 2, 2), (PASEO, 62, 546, 130, 138)),
-            ((4, 3, 12, 2, 2), (PASEO, 98, 872, 124, 148)),
-            ((4, 22, 7, 2, 2), (PASEO, 940, 476, 140, 180)),
-            ((4, 14, 1, 1, 2), (PASEO, 356, 0, 118, 252)),       # cone tower
-            ((4, 22, 3, 2, 2), (PASEO, 958, 762, 164, 330)),     # tall building
-            ((4, 7, 7, 1, 2), (PASEO, 1572, 414, 124, 236)),     # tall narrow building
-            ((4, 15, 6, 2, 2), (PASEO, 504, 348, 204, 334)),     # central tower
-            ((4, 8, 1, 1, 1), (PASEO, 328, 270, 104, 128), GRASS),      # tree
-            ((4, 24, 1, 1, 1), (PASEO, 250, 128, 42, 60), GRASS),       # bushes
-            ((4, 3, 1, 1, 1), (PASEO, 64, 190, 64, 62), PAVING),        # flower bed
+            ((4, 28, 1, 2, 2), (PASEO, 1204, 126, 154, 156)),     # weapon shop
+            ((4, 28, 7, 2, 2), (PASEO, 1424, 410, 156, 164)),    # item shop
+            ((4, 28, 12, 2, 2), (PASEO, 1360, 126, 154, 156)),   # armour shop
+            ((4, 8, 2, 2, 2), (PASEO, 416, 224, 128, 190)),      # houses
+            ((4, 3, 7, 2, 2), (PASEO, 318, 546, 130, 138)),
+            ((4, 3, 12, 2, 2), (PASEO, 354, 872, 124, 148)),
+            ((4, 22, 7, 2, 2), (PASEO, 1196, 476, 140, 180)),
+            ((4, 14, 1, 1, 2), (PASEO, 612, 0, 118, 252)),       # cone tower
+            ((4, 22, 3, 2, 2), (PASEO, 1214, 762, 164, 330)),     # tall building
+            ((4, 7, 7, 1, 2), (PASEO, 132, 446, 124, 236)),     # tall narrow building
+            ((4, 15, 6, 2, 2), (PASEO, 760, 348, 204, 334)),     # central tower
+            ((4, 8, 1, 1, 1), (PASEO, 584, 270, 104, 128), GRASS),      # tree
+            ((4, 24, 1, 1, 1), (PASEO, 506, 128, 42, 60), GRASS),       # bushes
+            ((4, 3, 1, 1, 1), (PASEO, 320, 190, 64, 62), PAVING),        # flower bed
         ],
     },
 }

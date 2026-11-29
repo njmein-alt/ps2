@@ -30,7 +30,7 @@ def layer(ents, sets, m, l):
     """Layer l of map m alone, as RGBA (its blend and opacity left out)."""
     d = ents[m]
     P, W, H, _ = struct.unpack_from('<4I', d, 0)
-    off = 32 + 16 * (P + 1)
+    off = 32 + 16 * P                      # P layer records (assets/gen2/HANDOFF.md)
     a = np.frombuffer(d, np.uint16, W * H, off + l * W * H * 2).reshape(H, W).astype(np.int64)
     T = G.sggg_tiles(ents[sets[l]])
     out = np.zeros((H * 32, W * 32, 4), np.float32)
