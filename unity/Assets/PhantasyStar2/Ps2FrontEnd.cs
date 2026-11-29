@@ -11,7 +11,7 @@ using System.Collections.Generic;
 namespace PhantasyStar2
 {
     public enum FrontKind { Title, Intro, Ending, GameOver }
-    public enum FrontChoice { None, NewGame, Continue, ToTitle, Smooth }
+    public enum FrontChoice { None, NewGame, Continue, ToTitle, Smooth, Graphics }
 
     public sealed class Ps2FrontEnd
     {
@@ -59,6 +59,8 @@ namespace PhantasyStar2
             }
             // not in the original: in-between sprite frames (Ps2Art.Tweening), switched here
             f.Add(SmoothLabel, FrontChoice.Smooth);
+            // not in the original: the generation:2 remake's pictures (Ps2Art.Gen2)
+            f.Add(GraphicsLabel, FrontChoice.Graphics);
             return f;
         }
 
@@ -124,6 +126,11 @@ namespace PhantasyStar2
                         Ps2Art.Tweening = !Ps2Art.Tweening;         // switched in place, kept for next time
                         options[Cursor] = SmoothLabel;
                     }
+                    else if (choices[Cursor] == FrontChoice.Graphics)
+                    {
+                        Ps2Art.Gen2 = !Ps2Art.Gen2;
+                        options[Cursor] = GraphicsLabel;
+                    }
                     else Choice = choices[Cursor];
                 }
                 return;
@@ -133,6 +140,8 @@ namespace PhantasyStar2
             else return;
             if (at >= pages.Count) Choice = Kind == FrontKind.Intro ? FrontChoice.NewGame : FrontChoice.ToTitle;
         }
+
+        static string GraphicsLabel => Ps2Art.Gen2 ? "GRAPHICS GEN 2" : "GRAPHICS ORIGINAL";
 
         static string SmoothLabel => Ps2Art.Tweening ? "SMOOTH ANIM ON" : "SMOOTH ANIM OFF";
 

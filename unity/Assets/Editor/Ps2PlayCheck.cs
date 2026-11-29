@@ -1,7 +1,7 @@
 // Ps2PlayCheck.cs - presses Play on the test scene, walks Rolf with scripted input,
 // saves screenshots and logs what happened, then quits the editor.
 //
-//   Unity -projectPath unity -executeMethod PhantasyStar2.EditorTools.Ps2PlayCheck.Run -ps2shots <folder>
+//   Unity -projectPath unity -executeMethod PhantasyStar2.EditorTools.Ps2PlayCheck.Run -ps2shots <folder> [-ps2gen2]
 //
 // (Not batch mode: the Game view has to draw for the screenshots.)
 // Logic() runs the same walk headlessly and can be used from batch mode.
@@ -33,6 +33,8 @@ namespace PhantasyStar2.EditorTools
             string dir = Path.GetFullPath("PlayCheck");
             string[] a = Environment.GetCommandLineArgs();
             for (int i = 0; i + 1 < a.Length; i++) if (a[i] == "-ps2shots") dir = a[i + 1];
+            // -ps2gen2: the whole check in the Gen 2 graphics mode (else in the original's)
+            PhantasyStar2.Ps2Art.Gen2 = Array.IndexOf(a, "-ps2gen2") >= 0;
             Directory.CreateDirectory(dir);
             SessionState.SetString(KeyDir, dir);
             EditorSceneManager.OpenScene("Assets/Scenes/Ps2Test.unity");

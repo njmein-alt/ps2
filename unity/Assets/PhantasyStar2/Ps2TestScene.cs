@@ -718,8 +718,13 @@ namespace PhantasyStar2
         readonly List<int> drawOrder = new List<int>();
         readonly ActorInfo[] actors = new ActorInfo[Ps2Session.ActorSlots];
 
+        // the Gen 2 mode's full-size pictures, drawn over the screen where their small copies are
+        // (in 320x224 screen coordinates); made again with each frame
+        readonly List<(Texture2D tex, int x, int y, int w, int h)> hiRes = new List<(Texture2D, int, int, int, int)>();
+
         void Draw()
         {
+            hiRes.Clear();
             if (naming != null) { PaintBack("black"); Present(); return; }   // the original names the hero on black
             if (front != null)
             {
@@ -737,6 +742,8 @@ namespace PhantasyStar2
                     }
                 screen.SetPixels32(pixels);
                 screen.Apply(false);
+                if ((front.Fade == 0 || front.Fade > 0 && shown >= 1f) && Ps2Art.Gen2Texture(front.Picture) is Texture2D big)
+                    hiRes.Add((big, 0, 0, W, H));
                 return;
             }
             if (battle != null) { PaintBattle(); return; }
@@ -1282,6 +1289,17 @@ namespace PhantasyStar2
                 }
             }
             Present();
+            if (fadeStage == Fade.None)
+            {
+                if (full && Ps2Art.Gen2Texture(picture) is Texture2D big) hiRes.Add((big, 0, 0, W, H));
+                else if (art != null && Ps2Art.Gen2Texture(picture) is Texture2D face)
+                {
+                    var (px, py) = PortraitPlace(picture);
+                    hiRes.Add((face, px + 8, py + 8, art.w, art.h));
+                }
+                if (!full && picture.StartsWith("face_") && picture != "face_0" && Ps2Art.Gen2Texture("face_0") is Texture2D rolfBig)
+                    hiRes.Add((rolfBig, 224, 40, 80, 80));
+            }
         }
 
         /// <summary>The Start menu in the original's windows (asm: PtrWin_PlayerMenu and the rest):
@@ -1546,6 +1564,8 @@ namespace PhantasyStar2
             float scale = Ps2TouchPad.Shown ? Mathf.Max(1f, fit) : Mathf.Max(1f, Mathf.Floor(fit));
             var r = new Rect((Screen.width - W * scale) / 2, Ps2TouchPad.Shown ? 24 : 4, W * scale, H * scale);
             GUI.DrawTexture(r, screen, ScaleMode.StretchToFill, false);
+            foreach (var (tex, x, y, w, h) in hiRes)
+                GUI.DrawTexture(new Rect(r.x + x * scale, r.y + y * scale, w * scale, h * scale), tex, ScaleMode.StretchToFill, true);
             Ps2TouchPad.Draw();
 
             if (style == null) style = new GUIStyle(GUI.skin.label) { fontSize = 13, richText = true };

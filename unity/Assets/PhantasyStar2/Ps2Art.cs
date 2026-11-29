@@ -199,11 +199,81 @@ namespace PhantasyStar2
         static Color32 BlockPixel(Ps2Image sheet, int band, int block, int x, int y) =>
             sheet.px[(band * 512 + (block >> 4) * 32 + y) * 512 + (block & 15) * 32 + x];
 
-        /// <summary>A full 320x224 picture ("title", "gameover", "ending", "ending_0"...), or null.</summary>
+        /// <summary>A full 320x224 picture ("title", "gameover", "ending", "ending_0"...), or null.
+        /// In the Gen 2 mode, the gen2 picture where there is one (at the Mega Drive size).</summary>
         public static Ps2Image Screen(string key)
         {
             Load();
+            if (key != null && Gen2 && Gen2Picture(key) is Gen2Art art) return art.small;
             return key != null && screens.TryGetValue(key, out var img) ? img : null;
+        }
+
+        // ---- the Gen 2 graphics mode ------------------------------------------------------
+        // Not in the original: the pictures of Phantasy Star generation:2 (Sega Ages 2500
+        // Vol. 17) in place of the Mega Drive's, where assets/gen2/mapping.csv pairs them
+        // (ps2cs/tools/gen_gen2_art.py -> Resources/Ps2Gen2, at twice the Mega Drive size).
+        // The views draw the Mega Drive-sized copy into the screen and, once nothing is fading,
+        // the full-size picture over it (Gen2Texture).
+
+        /// <summary>The Gen 2 graphics mode (a title menu option, kept: PlayerPrefs "ps2.gen2").</summary>
+        public static bool Gen2
+        {
+            get
+            {
+                if (gen2 < 0) gen2 = PlayerPrefs.GetInt("ps2.gen2", 0);
+                return gen2 != 0;
+            }
+            set
+            {
+                gen2 = value ? 1 : 0;
+                PlayerPrefs.SetInt("ps2.gen2", gen2);
+                PlayerPrefs.Save();
+            }
+        }
+        static int gen2 = -1;
+
+        sealed class Gen2Art { public Ps2Image small; public Texture2D full; }
+        static readonly Dictionary<string, Gen2Art> gen2Art = new Dictionary<string, Gen2Art>();
+
+        static Gen2Art Gen2Picture(string key)
+        {
+            if (gen2Art.TryGetValue(key, out var art)) return art;
+            var bytes = Resources.Load<TextAsset>("Ps2Gen2/" + key + ".png");
+            if (bytes != null)
+            {
+                var t = new Texture2D(2, 2, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+                t.LoadImage(bytes.bytes);
+                art = new Gen2Art { full = t, small = Half(t) };
+            }
+            gen2Art[key] = art;
+            return art;
+        }
+
+        /// <summary>The Gen 2 mode's full-size picture for a key, or null (mode off, or none).</summary>
+        public static Texture2D Gen2Texture(string key) =>
+            key != null && Gen2 && Gen2Picture(key) is Gen2Art art ? art.full : null;
+
+        /// <summary>A picture at half size, top row first: each pixel the average of the opaque
+        /// ones of its 2x2, transparent when most of them are.</summary>
+        static Ps2Image Half(Texture2D t)
+        {
+            var raw = t.GetPixels32();                 // bottom row first
+            var img = new Ps2Image { w = t.width / 2, h = t.height / 2 };
+            img.px = new Color32[img.w * img.h];
+            for (int y = 0; y < img.h; y++)
+                for (int x = 0; x < img.w; x++)
+                {
+                    int r = 0, g = 0, b = 0, n = 0;
+                    for (int dy = 0; dy < 2; dy++)
+                        for (int dx = 0; dx < 2; dx++)
+                        {
+                            var c = raw[(t.height - 1 - (y * 2 + dy)) * t.width + x * 2 + dx];
+                            if (c.a < 128) continue;
+                            r += c.r; g += c.g; b += c.b; n++;
+                        }
+                    img.px[y * img.w + x] = n >= 2 ? new Color32((byte)(r / n), (byte)(g / n), (byte)(b / n), 255) : new Color32(0, 0, 0, 0);
+                }
+            return img;
         }
 
         /// <summary>An enemy's battle picture (transparent around it), or null.</summary>
