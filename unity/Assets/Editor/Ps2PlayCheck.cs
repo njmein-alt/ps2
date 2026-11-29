@@ -288,14 +288,14 @@ namespace PhantasyStar2.EditorTools
             // the demo from the title, whole: each narration line logged with its time, then the end
             else if (phase == 50 && s.Demo)
             {
-                if (demoStart < 0) demoStart = t;
+                if (demoStart < 0) { demoStart = t; Note($"demo started after {t - demoAt:F0} s on the title"); }
                 string now = s.MessageNow;
                 if (now != null && now != demoText) { Note($"demo {t - demoStart:F0} s: {now.Replace('\n', ' ')}"); if (demoShots < 2) Shot(dir, $"0-demo-{++demoShots}.png"); }
                 demoText = now;
             }
             else if (phase == 50 && demoStart >= 0 && !s.Demo) { Note($"demo ended after {t - demoStart:F0} s: {s.Front?.Kind}"); phase = 52; nextPress = t + 1; }
-            else if (phase == 50 && demoStart < 0 && t > demoAt + 30) { Note("demo: did not start"); phase = 52; }
-            else if (phase == 50 && t > demoAt + 240) { Note("demo: still going after 4 minutes"); phase = 51; }
+            else if (phase == 50 && demoStart < 0 && t > demoAt + 45) { Note("demo: did not start"); phase = 52; }
+            else if (phase == 50 && t > demoAt + 300) { Note("demo: still going after 5 minutes"); phase = 51; }
             else if (phase == 51) { Press(Buttons.Start, t); nextPress = t + 1.5; phase = 52; }
             else if (phase == 52 && t > nextPress) { Note($"after Start: demo {s.Demo}, title {s.Front?.Kind}"); demoDone = true; s.ShowEnding(); endPage = 0; phase = 53; nextPress = t + 1; }
             // the ending: Kain's last words (the third page) and the first screen of credits

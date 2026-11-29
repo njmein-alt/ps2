@@ -177,7 +177,10 @@ namespace PhantasyStar2
         // from place to place and each text stays 270 frames ($10E); no party, no control; Start
         // goes back to the title, and so does the end of the last text (via the SEGA screen).
 
-        const int TitleWait = 600, DemoTextFrames = 0x10E;
+        // asm: GameMode_Title waits $B4 frames, then sets General_timer to $6CC (counting on through
+        // the women's and the logo's build-up): 32 s on the title before the demo, the title's
+        // "Phantasy" playing on into it
+        const int TitleWait = 0xB4 + 0x6CC, DemoTextFrames = 0x10E;
         bool demo;
         int titleIdle, demoTimer;
         public bool Demo => demo;
@@ -235,6 +238,8 @@ namespace PhantasyStar2
             demo = false;
             messages.Clear();
             NewGame();
+            // asm: the demo set $F640 to $82, so the title's UpdateSoundQueue($81) starts "Phantasy" afresh
+            musicNow = -1;
             ShowTitle();
         }
 
