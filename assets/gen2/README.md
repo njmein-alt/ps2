@@ -23,3 +23,11 @@ Maps each gen2 image to the matching original art elsewhere under `assets/`, one
 - Enemies: gen2 redrew the monsters with new colour schemes, so the family is reliable but the variant pairing inside a family is often a colour guess. Each gen2 monster variant has a parts sheet, a body sheet and usually an effects sheet; effects sheets point at the original `-effects.png` when one exists.
 - Loose rows cover technique/weapon effect sheets (grouped by element: fire→Foi, wind→Zan, lightning→Tsu, and so on), map tilesets (by area: Motavia towns, Dezolis towns, the four dams, tech dungeons), talk-scene backdrops (Genesis drew these into the portraits), menu/HUD sheets, cutscene stills and text images.
 - MONDAT 0138–0146 is a gen2-only monster family with no Genesis counterpart.
+
+## sfx/ and music/
+
+Audio from `SOUND.DAT` (27 entries in Sony's PS2 sound-bank format: an instrument header, ADPCM samples and, for music, a MIDI-style sequence).
+
+- `sfx/000.wav`–`066.wav`: the 67 samples in the sound-effect bank (entry 26), mono, 11 kHz, in bank order. The game stores no names.
+- `music/NN.wav`: each music entry rendered to 44.1 kHz stereo by a custom player (`NN` = entry number). Songs that loop play once through, repeat the loop section once and fade out. Entry 01 is identical to 00 and is left out.
+- The renders use the game's own instruments, notes, volumes, panning and envelopes, but not the console's reverb or vibrato, so they sound drier than in-game.
