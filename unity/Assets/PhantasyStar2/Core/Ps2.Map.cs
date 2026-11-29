@@ -127,10 +127,11 @@ namespace PhantasyStar2
                 {
                     if (g.map < MAP_ESPER_MANSION_B1 && t[p + 3] >= MAP_ESPER_MANSION_B1)
                     {
-                        /* entering a dungeon: remember the way out (Escapipe) */
+                        /* entering a dungeon: remember the way out (Escapipe), where the
+                         * party stands (Characters_RAM), not the exit tile ahead of it */
                         g.dungeon_map = g.map;
-                        g.dungeon_y = (ushort)(y & 0xFFF0);
-                        g.dungeon_x = (ushort)(x & 0xFFF0);
+                        g.dungeon_y = (ushort)(g.party_objs[0].y & 0xFFF0);
+                        g.dungeon_x = (ushort)(g.party_objs[0].x & 0xFFF0);
                         g.encounter_rate_decreased = 0;
                     }
                     ps2_hook_sound(g, SFX_MAP_CHANGED);
@@ -155,8 +156,10 @@ namespace PhantasyStar2
                 g.scene_param[0] = t[p + 4];                        /* $FFFFF764 */
                 g.scene_param[1] = t[p + 5];                        /* $FFFFF766 */
                 g.game_mode = GAMEMODE_SCENE;
-                g.map_y = (ushort)(y & 0xFFF0);
-                g.map_x = (ushort)(x & 0xFFF0);
+                /* loc_6EE6: back out where the party stood (Characters_RAM), in front of the
+                 * door - not on the door tile, which would leave it inside the building */
+                g.map_y = (ushort)(g.party_objs[0].y & 0xFFF0);
+                g.map_x = (ushort)(g.party_objs[0].x & 0xFFF0);
                 return PS2_TRANS_SCENE;
             }
             /* walked off the edge of a town or dungeon floor */

@@ -669,20 +669,40 @@ namespace PhantasyStar2
                     screenTop[y * W + x] = c;
         }
 
+        Ps2FrontEnd fadeFront;
+        int fadePage = -1;
+        float fadeStart;
+        const float FadeSeconds = 1.5f;
+
+        /// <summary>When an 8 x 8 tile appears in a build-up (0..1): a fixed scattered order.</summary>
+        static float TileOrder(int tx, int ty)
+        {
+            uint h = (uint)(tx * 73856093) ^ (uint)(ty * 19349663);
+            h ^= h >> 13; h *= 0x5bd1e995; h ^= h >> 15;
+            return (h & 0xFFFF) / 65536f;
+        }
+
         readonly Color32[] screenTop = new Color32[W * H];     // the frame, top row first
         readonly List<int> drawOrder = new List<int>();
         readonly ActorInfo[] actors = new ActorInfo[Ps2Session.ActorSlots];
 
         void Draw()
         {
-            if (naming != null) { PaintBack("title"); Present(); return; }
+            if (naming != null) { PaintBack("black"); Present(); return; }   // the original names the hero on black
             if (front != null)
             {
                 Ps2Image art = Ps2Art.Screen(front.Picture) ?? Ps2Art.Picture(front.Picture);
                 var dark = new Color32(0, 0, 0, 255);
+                // a picture building up or dissolving tile by tile (asm: ArtGradualFill / Clear)
+                if (front != fadeFront || front.PageIndex != fadePage) { fadeFront = front; fadePage = front.PageIndex; fadeStart = Time.unscaledTime; }
+                float shown = front.Fade == 0 ? 1f : Mathf.Clamp01((Time.unscaledTime - fadeStart) / FadeSeconds);
+                if (front.Fade < 0) shown = 1f - shown;
                 for (int y = 0; y < H; y++)
                     for (int x = 0; x < W; x++)
-                        pixels[(H - 1 - y) * W + x] = art != null && x < art.w && y < art.h ? art.px[y * art.w + x] : dark;
+                    {
+                        bool on = art != null && x < art.w && y < art.h && (front.Fade == 0 || TileOrder(x >> 3, y >> 3) < shown);
+                        pixels[(H - 1 - y) * W + x] = on ? art.px[y * art.w + x] : dark;
+                    }
                 screen.SetPixels32(pixels);
                 screen.Apply(false);
                 return;

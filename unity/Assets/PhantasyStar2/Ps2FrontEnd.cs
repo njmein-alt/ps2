@@ -20,6 +20,7 @@ namespace PhantasyStar2
             public string text, picture;
             public int x, y;            // > 0: the text is written straight on the picture there
             public bool credits;        // a screen of the staff credits
+            public int fade;            // +1: the picture builds up from black, -1: it dissolves to black
         }
 
         readonly List<Page> pages = new List<Page>();
@@ -38,6 +39,11 @@ namespace PhantasyStar2
         public int TextY => at < pages.Count ? pages[at].y : 0;
         /// <summary>The page is a screen of the credits: lines centred, "~" lines are jobs.</summary>
         public bool Credits => at < pages.Count && pages[at].credits;
+        /// <summary>+1: the picture builds up tile by tile on this page (asm: ArtGradualFill);
+        /// -1: it dissolves to black (ArtGradualClear); 0: it is simply shown.</summary>
+        public int Fade => at < pages.Count ? pages[at].fade : 0;
+        /// <summary>Which page is on show, to time a build-up or dissolve from its start.</summary>
+        public int PageIndex => at;
         public IReadOnlyList<string> Options => options;
         public int Cursor { get; private set; }
 
@@ -61,11 +67,13 @@ namespace PhantasyStar2
         public static Ps2FrontEnd Intro(string leader)
         {
             var f = new Ps2FrontEnd { Kind = FrontKind.Intro };
-            // the dream (asm: Intro_EventStartGame): the girl and the demon with $1502, gone with
-            // $1503, the hero's room with $1504 (pictures by ps2cs/tools/gen_dream_pictures.py)
-            f.AddScript(0x1501, "title", leader);
+            // the dream (asm: Intro_EventStartGame), as in the reference play-through: $1501 with
+            // the dream music while the girl and the demon build up from black (ArtGradualFill),
+            // $1502 over them, $1503 while they dissolve to black (ArtGradualClear), then the
+            // hero's room with $1504 (pictures by ps2cs/tools/gen_dream_pictures.py)
+            f.AddScript(0x1501, "dream_1", leader, +1);
             f.AddScript(0x1502, "dream_1", leader);
-            f.AddScript(0x1503, "black", leader);
+            f.AddScript(0x1503, "dream_1", leader, -1);
             f.AddScript(0x1504, "dream_2", leader);
             return f;
         }
@@ -135,7 +143,19 @@ namespace PhantasyStar2
         }
 
         /// <summary>A script line, at most three lines to a page.</summary>
-        void AddScript(int script, string pictureKey, string leader)
+        void AddScript(int script, string pictureKey, string leader, int fade = 0)
+        {
+            int first = pages.Count;
+            AddPages(script, pictureKey, leader);
+            if (pages.Count == first || fade == 0) return;
+            // a build-up on the script's first page; a dissolve on its last
+            int i = fade > 0 ? first : pages.Count - 1;
+            var p = pages[i];
+            p.fade = fade;
+            pages[i] = p;
+        }
+
+        void AddPages(int script, string pictureKey, string leader)
         {
             string raw = Ps2Text.Raw(script);
             if (raw == null) return;

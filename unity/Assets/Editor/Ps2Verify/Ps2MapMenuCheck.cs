@@ -109,6 +109,27 @@ namespace PhantasyStar2.EditorTools
             Expect(Close(m), "drop: could not close");
         }
 
+        /// <summary>Leaving a building puts the party back where it stood, in front of the door
+        /// (asm: loc_6EE6 keeps Characters_RAM's tile), not on the door tile inside the walls.</summary>
+        static void BuildingExit()
+        {
+            var s = Two(9);
+            Ps2Game g = s.Game;
+            var L = g.party_objs[0];
+            ushort y = L.y, x = L.x;
+            for (int n = 0; n < 240 && s.Mode == GameMode.Map; n++)
+            {
+                if (L.x_step == 0 && L.y_step == 0) { y = L.y; x = L.x; }    // where it stands between steps
+                s.MapFrame(Buttons.Up, Buttons.None, false);
+            }
+            Expect(s.Mode == GameMode.Scene, $"exit: walking up from the start did not reach Rolf's house (mode {s.Mode}, at {L.x:X},{L.y:X})");
+            if (s.Mode != GameMode.Scene) return;
+            g.game_mode = GAMEMODE_MAP;                                      // leave, as the scene's end does
+            s.BeginMap();
+            Expect((L.y & 0xFFF0) == (y & 0xFFF0) && (L.x & 0xFFF0) == (x & 0xFFF0),
+                   $"exit: back at {L.x:X},{L.y:X}, not where the party stood ({x & 0xFFF0:X},{y & 0xFFF0:X})");
+        }
+
         /// <summary>SAVE (this remake's own): saves where the party stands; loading starts there.</summary>
         static void SaveAnywhere()
         {
@@ -330,7 +351,7 @@ namespace PhantasyStar2.EditorTools
         {
             problems.Clear();
             var report = new StringBuilder();
-            foreach (var test in new Action[] { Items, SaveAnywhere, Equipment, TechniqueAndOrder, Telepipe, FrontEnd })
+            foreach (var test in new Action[] { Items, BuildingExit, SaveAnywhere, Equipment, TechniqueAndOrder, Telepipe, FrontEnd })
             {
                 try { test(); }
                 catch (Exception e) { problems.Add($"{test.Method.Name}: {e}"); }

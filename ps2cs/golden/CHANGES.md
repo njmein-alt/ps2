@@ -42,3 +42,15 @@ Re-recorded: map_2 and misc_1 to misc_12. With all of the above switched off
 results again. With only the layout changes off, map_2, misc_1 and misc_6
 matched, so those three differ only through the layout changes; the other ten
 differ (also) through the new objects and events.
+
+## 2026-11-29: leaving a building (Ps2.Map.cs, ps2_map_transition)
+
+Going into a building, the original keeps the tile the party stands on (asm: loc_6EE6,
+Characters_RAM's position) and puts it back there on leaving; the same for the way out of
+a dungeon (loc_6F1C, used by the Escapipe). The C version kept the door tile ahead of the
+party instead, so on leaving the party stood inside the building's walls and could walk
+around in it. Found on a phone build.
+
+Re-recorded: map_2, map_3, map_7, map_11 and misc_1 to misc_12. The engine was otherwise
+unchanged since every file last matched (commit 7cebc1d), so these differ only through this.
+The map menu check now walks into Rolf's house and back out to test it.

@@ -72,7 +72,6 @@ namespace PhantasyStar2
         {
             if (!Shown) return;
             if (label == null) label = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
-            label.fontSize = (int)(Unit * 0.32f);
             var old = GUI.color;
 
             // the d-pad: four arms
@@ -89,23 +88,29 @@ namespace PhantasyStar2
             GUI.color = old;
         }
 
-        static void Arm(Vector2 c, float size, bool down, string text)
+        // light pads on the black under the picture: brighter while held
+        static void DrawPad(Rect r, bool down, string text, int fontSize)
         {
-            var r = new Rect(c.x - size / 2, c.y - size / 2, size, size);
-            GUI.color = new Color(1, 1, 1, down ? 0.85f : 0.4f);
-            GUI.Box(r, "");
-            GUI.color = new Color(1, 1, 1, 0.9f);
+            GUI.color = new Color(1, 1, 1, down ? 0.55f : 0.2f);
+            GUI.DrawTexture(r, Texture2D.whiteTexture);
+            GUI.color = new Color(1, 1, 1, down ? 1f : 0.85f);
+            label.fontSize = fontSize;
             GUI.Label(r, text, label);
         }
 
+        static void Arm(Vector2 c, float size, bool down, string text) =>
+            DrawPad(new Rect(c.x - size / 2, c.y - size / 2, size, size), down, text, (int)(Unit * 0.32f));
+
         static void Round(Vector2 c, bool down, string text, float size = 1f)
         {
-            float s = ButtonRadius * 2 * size;
-            var r = new Rect(c.x - s / 2, c.y - s / 2 * (size < 1 ? 0.55f : 1), s, s * (size < 1 ? 0.55f : 1));
-            GUI.color = new Color(1, 1, 1, down ? 0.85f : 0.4f);
-            GUI.Box(r, "");
-            GUI.color = new Color(1, 1, 1, 0.9f);
-            GUI.Label(r, text, label);
+            if (size < 1f)                                          // Start: wide and low
+            {
+                float w = Unit * 1.7f, h = Unit * 0.6f;
+                DrawPad(new Rect(c.x - w / 2, c.y - h / 2, w, h), down, text, (int)(Unit * 0.24f));
+                return;
+            }
+            float s = ButtonRadius * 2;
+            DrawPad(new Rect(c.x - s / 2, c.y - s / 2, s, s), down, text, (int)(Unit * 0.4f));
         }
     }
 }
