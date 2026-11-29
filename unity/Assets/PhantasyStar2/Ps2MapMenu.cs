@@ -1,13 +1,16 @@
 // Ps2MapMenu.cs - the menu on the map: items, techniques, equipment, status and the
 // party's order. The rules are the engine's (Core/Ps2.Field.cs).
 //
-//   if (Ps2MapMenu.CanOpen(session)) menu = new Ps2MapMenu(session);
+//   if (Ps2MapMenu.CanOpen(session)) menu = new Ps2MapMenu(session, saves);
 //   menu.Press(pressed);                       // once per press
 //   if (menu.Done) { /* go on calling MapFrame; it reports a map change */ }
 //
 // The game waits while the menu is open. Something used from it can move the party
 // (MapFrame then reports MapChanged), start a walk on the map (a cutscene), or open
 // a scene (session.Mode, as with the Visiphone).
+//
+// Given the save slots, the menu also offers SAVE (not in the original, where only a town's
+// Data Memory saves): the game is saved where the party stands, in the same slots.
 using System.Collections.Generic;
 using static PhantasyStar2.Consts;
 using static PhantasyStar2.Ids;
@@ -17,8 +20,13 @@ namespace PhantasyStar2
     public sealed class Ps2MapMenu : Ps2DialogueMenu
     {
         bool close;       // something happened that ends the menu
+        readonly IPs2SaveSlots saves;
 
-        public Ps2MapMenu(Ps2Session session) : base(session) => Begin();
+        public Ps2MapMenu(Ps2Session session, IPs2SaveSlots saves = null) : base(session)
+        {
+            this.saves = saves;
+            Begin();
+        }
 
         /// <summary>The original opens its menu only while the party stands still and nothing
         /// else is going on.</summary>
@@ -37,10 +45,11 @@ namespace PhantasyStar2
                 // the original's menu (PlaneMap_WinPlayerMenu): B closes it
                 var top = Menu($"MESETA {g.money}").Add("ITEM", 0).Add("STATE", 4).Add("TECH", 1)
                                                    .Add("STRNG", 3).Add("EQP", 2);
+                if (saves != null) top.Add("SAVE", 5);
                 yield return top;
                 if (picked < 0) yield break;
                 IEnumerable<Prompt> part = picked == 0 ? ItemMenu() : picked == 1 ? TechMenu() : picked == 2 ? EquipMenu()
-                                         : picked == 3 ? Status() : Order();
+                                         : picked == 3 ? Status() : picked == 5 ? SaveMenu() : Order();
                 foreach (var p in part) yield return p;
             }
         }
@@ -57,6 +66,36 @@ namespace PhantasyStar2
         {
             if (result == PS2_FIELD_MAP_CHANGED || result == PS2_FIELD_CUTSCENE || result == PS2_FIELD_SCENE)
                 close = true;
+        }
+
+        // ---- saving anywhere -----------------------------------------------------------------
+
+        /// <summary>Saves where the party stands, in a Data Memory slot. The town the Telepipe
+        /// returns to stays the last Data Memory's.</summary>
+        IEnumerable<Prompt> SaveMenu()
+        {
+            int slot;
+            while (true)
+            {
+                Say(0x0305);                                     // "Which file?"
+                var slots = Menu();
+                for (int s = 0; s < Ps2SceneMenu.SaveSlots; s++)
+                {
+                    var image = saves.Read(s);
+                    string label = image == null ? "empty" : Ps2.ps2_save_name(image);
+                    slots.Add($"{s + 1}  {(label.Length > 0 ? label : "used")}", s);
+                }
+                yield return slots;
+                if (picked < 0) yield break;
+                slot = picked;
+                if (saves.Read(slot) == null) break;
+                Say(0x0306);                                     // erase it?
+                yield return YesNo();
+                if (picked != 0) break;
+            }
+            Ps2.ps2_save_here(g, out var saved);
+            saves.Write(slot, saved);
+            Say(0x0308);                                         // saved
         }
 
         // ---- items -------------------------------------------------------------------------

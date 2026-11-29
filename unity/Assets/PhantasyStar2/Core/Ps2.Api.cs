@@ -130,6 +130,21 @@ namespace PhantasyStar2
         public static void ps2_save_to(Ps2Game g, byte[] buf) { ps2_save_image(g, buf); }
         public static int ps2_load_from(Ps2Game g, byte[] buf) { return ps2_load_image(g, buf) ? 1 : 0; }
 
+        /// <summary>Saving anywhere on the map (not in the original): the image holds the tile
+        /// the party (or the Jet Scooter) stands on, so loading it starts there. The original
+        /// only saves in a building, where the map position is already the party's.</summary>
+        public static void ps2_save_here(Ps2Game g, out byte[] image)
+        {
+            ushort y = g.map_y, x = g.map_x;
+            Ps2MapObj o = g.map == MAP_MOTA_OVERWORLD && g.jet_scooter != 0 && g.objects[0].id == OBJ_JET_SCOOTER
+                          ? g.objects[0] : g.party_objs[0];
+            g.map_y = (ushort)(o.y & 0xFFF0);
+            g.map_x = (ushort)(o.x & 0xFFF0);
+            image = new byte[PS2_SAVE_SIZE];
+            ps2_save_image(g, image);
+            g.map_y = y; g.map_x = x;
+        }
+
         public static void ps2_map_facing_get(Ps2Game g, int y, int x, int dir, Ps2Facing @out)
         {
             @out.CopyFrom(ps2_map_facing(g, (ushort)y, (ushort)x, (uint)dir));

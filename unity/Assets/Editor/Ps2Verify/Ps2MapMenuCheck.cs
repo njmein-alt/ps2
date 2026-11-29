@@ -109,6 +109,41 @@ namespace PhantasyStar2.EditorTools
             Expect(Close(m), "drop: could not close");
         }
 
+        /// <summary>SAVE (this remake's own): saves where the party stands; loading starts there.</summary>
+        static void SaveAnywhere()
+        {
+            var s = Two(5);
+            Ps2Game g = s.Game;
+            var plain = new Ps2MapMenu(s);
+            Read(plain);
+            Expect(!System.Linq.Enumerable.Contains(plain.Options, "SAVE"), "save: offered without save slots");
+            Close(plain);
+
+            var L = g.party_objs[0];
+            L.x = (ushort)(L.x + 0x20); L.y = (ushort)(L.y + 0x10);     // somewhere the map was not entered
+            var slots = new Ps2MemorySaves();
+            var m = new Ps2MapMenu(s, slots);
+            Pick(m, 5, "save"); Pick(m, 1, "save in slot 2");
+            Read(m);
+            var image = slots.Read(1);
+            Expect(image != null, "save: nothing written to slot 2");
+            if (image == null) return;
+            var back = new Ps2Game();
+            Expect(ps2_load_from(back, image) == 1, "save: the image does not load");
+            Expect(back.map == g.map && back.map_y == (L.y & 0xFFF0) && back.map_x == (L.x & 0xFFF0),
+                   $"save: loads at map {back.map} {back.map_x:X},{back.map_y:X}, not {g.map} {L.x & 0xFFF0:X},{L.y & 0xFFF0:X}");
+            // the same slot again: asked first, and NO keeps the old one
+            Expect(Close(m), "save: could not close");
+            g.money += 100;
+            m = new Ps2MapMenu(s, slots);
+            Pick(m, 5, "save again"); Pick(m, 1, "slot 2 again"); Pick(m, 0, "erase it? NO");
+            Read(m);
+            var kept = new Ps2Game();
+            ps2_load_from(kept, slots.Read(1));
+            Expect(kept.money == g.money - 100, "save: NO still overwrote the slot");
+            Expect(Close(m), "save: could not close after NO");
+        }
+
         static void Equipment()
         {
             var s = Two(2);
@@ -295,7 +330,7 @@ namespace PhantasyStar2.EditorTools
         {
             problems.Clear();
             var report = new StringBuilder();
-            foreach (var test in new Action[] { Items, Equipment, TechniqueAndOrder, Telepipe, FrontEnd })
+            foreach (var test in new Action[] { Items, SaveAnywhere, Equipment, TechniqueAndOrder, Telepipe, FrontEnd })
             {
                 try { test(); }
                 catch (Exception e) { problems.Add($"{test.Method.Name}: {e}"); }

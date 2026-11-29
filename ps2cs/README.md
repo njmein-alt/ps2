@@ -82,7 +82,10 @@ ps2_battle_victory`, shops `ps2_shop_*`, saves `ps2_save_to / ps2_load_from`
 - A new game starts on the map and skips the opening, so the first visit to
   Rolf's house plays the scene where Nei joins.
 - **The map menu**: `Ps2MapMenu` (items, techniques, equipment, status, party
-  order), opened when `Ps2MapMenu.CanOpen(game)`; same interface again.
+  order), opened when `Ps2MapMenu.CanOpen(game)`; same interface again. Given the
+  save slots (`new Ps2MapMenu(game, saves)`) it also offers SAVE, which the original
+  doesn't have: the game is saved where the party stands (`ps2_save_here`), in the
+  Data Memory's slots, and loading starts there.
 - **Title, intro, ending, game over**: `Ps2FrontEnd`. The engine doesn't run
   these parts of the original, so they are staged here: a title menu over the
   title background (no logo or name), the opening narration from the script, a

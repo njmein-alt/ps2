@@ -452,7 +452,7 @@ namespace PhantasyStar2
             if ((pressed & (Buttons.C | Buttons.Start)) != 0 && messages.Count == 0 && Ps2MapMenu.CanOpen(game))
             {
                 startingMenu = true;
-                mapMenu = new Ps2MapMenu(game);
+                mapMenu = new Ps2MapMenu(game, saves ??= new FileSaves());   // SAVE: anywhere on the map
                 startingMenu = false;
                 Log("menu");
                 return;
@@ -1232,9 +1232,11 @@ namespace PhantasyStar2
         {
             var o = menu.Options;
             bool top = o.Count > 0 && o[0] == "ITEM";
-            string[] labels = { "ITEM", "STATE", "TECH", "STRNG", "EQP" };
-            if (top) Window(r, scale, 8, 8, 72, 72, MenuText("", o, menu.Cursor, 5));
-            else Window(r, scale, 8, 8, 72, 72, Choice + " " + string.Join("\n" + Choice + " ", labels));
+            // SAVE (saving anywhere) is this remake's own sixth line
+            string[] labels = { "ITEM", "STATE", "TECH", "STRNG", "EQP", "SAVE" };
+            int lines = top ? o.Count : labels.Length, height = 72 + 10 * (lines - 5);
+            if (top) Window(r, scale, 8, 8, 72, height, MenuText("", o, menu.Cursor, lines));
+            else Window(r, scale, 8, 8, 72, height, Choice + " " + string.Join("\n" + Choice + " ", labels));
             if (top) Window(r, scale, 16, 144, 104, 24, "MST " + Ps2.ps2_get_money(game.Game));   // WinID_MenuMeseta, with the menu itself only
             if (o.Count > 0 && !top)
             {

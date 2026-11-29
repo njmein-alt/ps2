@@ -1965,7 +1965,8 @@ namespace PhantasyStar2
             ps2_hook_sound(g, MUSIC_MOVEMENT);
             ps2_leading_character(g);
             ps2_hook_message(g, 0x1211);                             /* enemies defeated */
-            ps2_hook_message(g, 0x1212);                             /* EXP gained */
+            /* each message is sent once its number is in EXP_points_buffer: the original shows
+             * the window after the value is stored, and the text is filled in when sent */
 
             uint alive = 0;
             for (uint p = 0; p <= g.party_count_m1; p++)
@@ -1989,8 +1990,8 @@ namespace PhantasyStar2
                     if (c.exp >= 9999999) c.exp = 9999999;
                 }
             }
+            ps2_hook_message(g, 0x1212);                             /* EXP gained */
 
-            ps2_hook_message(g, 0x1213);                             /* meseta found */
             uint m = b.total_meseta;
 #pragma warning disable CS0162
             if (PS2_MESETA_GAIN == 1)
@@ -2004,6 +2005,7 @@ namespace PhantasyStar2
             g.money += m;
 #endif
             g.meseta_value = m;
+            ps2_hook_message(g, 0x1213);                             /* meseta found */
             ps2_battle_restore_stats(g);
 
             for (uint ch = 0; ch < PS2_CHAR_COUNT; ch++)
