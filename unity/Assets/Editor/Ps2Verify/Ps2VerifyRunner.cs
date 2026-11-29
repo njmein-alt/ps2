@@ -46,6 +46,7 @@ namespace PhantasyStar2.EditorTools
             }
             if (outDir == null) { Debug.LogError("[ps2] -ps2out missing"); EditorApplication.Exit(2); return; }
             Directory.CreateDirectory(outDir);
+            Ps2Art.Gen2 = false;            // the checks are of the original's graphics (a check run may have left Gen 2 on)
             var utf8 = new UTF8Encoding(false);
             File.WriteAllText(Path.Combine(outDir, "tests.txt"), RunTests(), utf8);
             string choices;

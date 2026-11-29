@@ -286,6 +286,8 @@ namespace PhantasyStar2
         public ushort camera_max_y, camera_max_x; // map size in pixels
         public byte collision_table;             // index into ps2_map_collision
         public bool collide_bg;                  // collision uses the BG layout
+        public Ps2Gen2Field gen2;                // not in the original: the map is played on gen2's (Ps2.Gen2.cs)
+        public int gen2_pos_map = -1;            // map_y / map_x were taken on gen2's version of this map
         public readonly Ps2MapObj[] objects = NewArray<Ps2MapObj>(32);     // map objects ($E800)
         public readonly Ps2MapObj[] party_objs = NewArray<Ps2MapObj>(16);  // party sprites ($E400, 4 used)
 
@@ -376,6 +378,7 @@ namespace PhantasyStar2
             camera_max_x = o.camera_max_x;
             collision_table = o.collision_table;
             collide_bg = o.collide_bg;
+            gen2 = o.gen2; gen2_pos_map = o.gen2_pos_map;
             for (int i = 0; i < objects.Length; i++) objects[i].CopyFrom(o.objects[i]);
             for (int i = 0; i < party_objs.Length; i++) party_objs[i].CopyFrom(o.party_objs[i]);
             for (int i = 0; i < pos_table.Length; i++) Array.Copy(o.pos_table[i], pos_table[i], pos_table[i].Length);
@@ -438,6 +441,7 @@ namespace PhantasyStar2
             Array.Clear(scene_param, 0, 2);
             map_type = 0; camera_max_y = 0; camera_max_x = 0;
             collision_table = 0; collide_bg = false;
+            gen2 = null; gen2_pos_map = -1;
             foreach (var o in objects) o.Clear();
             foreach (var o in party_objs) o.Clear();
             foreach (var p in pos_table) Array.Clear(p, 0, p.Length);

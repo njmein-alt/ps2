@@ -252,6 +252,13 @@ namespace PhantasyStar2.EditorTools
                    $"title smooth option: {title.Choice} {Ps2Art.Tweening} {title.Options[1]}");
             title.Press(Buttons.A);
             Expect(Ps2Art.Tweening == was, "title smooth option: switched back");
+            // the graphics option (Gen 2), last on the menu, switched in place too
+            bool gen2 = Ps2Art.Gen2;
+            title.Press(Buttons.Down); title.Press(Buttons.A);
+            Expect(title.Choice == FrontChoice.None && Ps2Art.Gen2 != gen2 && title.Options[2] == (gen2 ? "GRAPHICS ORIGINAL" : "GRAPHICS GEN 2"),
+                   $"title graphics option: {title.Choice} {Ps2Art.Gen2} {title.Options[2]}");
+            title.Press(Buttons.A);
+            Expect(Ps2Art.Gen2 == gen2, "title graphics option: switched back");
             title.Press(Buttons.Down); title.Press(Buttons.A);
             Expect(title.Choice == FrontChoice.NewGame, $"title: Down from the last line: {title.Choice}");
             title = Ps2FrontEnd.Title(true);

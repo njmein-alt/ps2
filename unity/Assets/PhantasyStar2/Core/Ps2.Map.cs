@@ -34,6 +34,7 @@ namespace PhantasyStar2
             }
             g.collision_table = l.collision;
             ps2_map_patch_layout(g);
+            if (g.gen2 != null) { g.camera_max_y = (ushort)g.gen2.h; g.camera_max_x = (ushort)g.gen2.w; }
             ps2_hook_sound(g, m.music);
         }
 
@@ -160,6 +161,7 @@ namespace PhantasyStar2
                  * door - not on the door tile, which would leave it inside the building */
                 g.map_y = (ushort)(g.party_objs[0].y & 0xFFF0);
                 g.map_x = (ushort)(g.party_objs[0].x & 0xFFF0);
+                gen2_mark(g);
                 return PS2_TRANS_SCENE;
             }
             /* walked off the edge of a town or dungeon floor */
@@ -277,6 +279,7 @@ namespace PhantasyStar2
         public static byte ps2_map_collision_at(Ps2Game g, int y, int x, bool use_bg,
                                                 out byte block, out uint bit)
         {
+            if (g.gen2 != null) return gen2_collision(g, y, x, out block, out bit);
             int my = g.camera_max_y, mx = g.camera_max_x;
             if (y < 0) y += my; else if (my != 0 && y >= my) y -= my;    /* the map wraps */
             if (x < 0) x += mx; else if (mx != 0 && x >= mx) x -= mx;
@@ -293,6 +296,11 @@ namespace PhantasyStar2
             uint bit;
             byte block_unused;                                   /* C passes NULL */
             int py = (int)y + dy, px = (int)x + dx;
+            if (g.gen2 != null)
+            {
+                int door = gen2_try_door(g, py, px, facing_up);
+                if (door >= 0) return door;
+            }
             byte c = ps2_map_collision_at(g, py, px, g.collide_bg, out block_unused, out bit);
             if ((c & (1u << (int)bit)) == 0) return PS2_MOVE_OK;
             if (g.map_type == 2 && !facing_up) return PS2_MOVE_BLOCKED;   /* town doors: walk up into them */
@@ -323,6 +331,7 @@ namespace PhantasyStar2
         /* has_step_flag: false where the C passes step_flag = NULL */
         static bool ps2_map_step_tile_flag(Ps2Game g, ushort y, ushort x, bool has_step_flag, ref ushort step_flag)
         {
+            if (g.gen2 != null) return gen2_step(g, y, x);
             byte block; uint bit;
             bool bg = g.map_type == 2 ? true : g.collide_bg;
             byte c = ps2_map_collision_at(g, y, x, bg, out block, out bit);
@@ -452,6 +461,13 @@ namespace PhantasyStar2
                 put_object(g, slot, (ushort)(((d[p + 0] >> 2) & 0x3F) + 0x14), (ushort)(w & 0x3FF),
                            (ushort)(d[p + 2] << 8 | d[p + 3]), (ushort)(d[p + 4] << 8 | d[p + 5]));
             }
+            if (g.gen2 != null)                                   /* gen2's places for them */
+                foreach (var kv in g.gen2.objects)
+                    if (kv.Key < PS2_MAP_OBJECTS && g.objects[kv.Key].id != 0)
+                    {
+                        g.objects[kv.Key].y = kv.Value.y;
+                        g.objects[kv.Key].x = kv.Value.x;
+                    }
             if (map == 0 && g.flags[FLAGS_EVENT + 0x06] != 0 && ps2_map_event_load(g) == 0)
                 put_object(g, 0, OBJ_JET_SCOOTER, 0x0006, g.scooter_x, g.scooter_y);  /* event 6 */
 

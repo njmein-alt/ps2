@@ -126,7 +126,10 @@ namespace PhantasyStar2
             put16(p, o + 0x24, g.party_count_backup);
             p[o + 0x27] = g.storage_count;
             Array.Copy(g.storage, 0, p, o + 0x28, PS2_MAX_ITEMS);
-            put16(p, o + 0x40, g.map);         put16(p, o + 0x42, g.map_y);      put16(p, o + 0x44, g.map_x);
+            {   /* on gen2's version of the map: saved as the original's nearest place */
+                var (sy, sx) = g.gen2 != null && g.gen2.map == g.map ? g.gen2.ToOriginal(g.map_y, g.map_x) : (g.map_y, g.map_x);
+                put16(p, o + 0x40, g.map);     put16(p, o + 0x42, sy);           put16(p, o + 0x44, sx);
+            }
             put16(p, o + 0x46, g.save_map);    put16(p, o + 0x48, g.save_y);     put16(p, o + 0x4A, g.save_x);
             put16(p, o + 0x4C, g.dungeon_map); put16(p, o + 0x4E, g.dungeon_y);  put16(p, o + 0x50, g.dungeon_x);
             put16(p, o + 0x52, g.jet_scooter); put16(p, o + 0x54, g.scooter_y);  put16(p, o + 0x56, g.scooter_x);

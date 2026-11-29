@@ -295,6 +295,7 @@ namespace PhantasyStar2
                         g.game_mode = GAMEMODE_SCENE;
                         g.map_y = (ushort)(o.y & 0xFFF0);
                         g.map_x = (ushort)(o.x & 0xFFF0);
+                        gen2_mark(g);
                         g.joy_held = g.joy_pressed = 0;
                         g.cutscene_flag = 0;   /* the scene loader clears it in the ROM */
                         return PS2_FRAME_MODE | PS2_FRAME_CUTSCENE_END;
@@ -1234,6 +1235,7 @@ namespace PhantasyStar2
             Array.Clear(g.shake, 0, g.shake.Length);
             g.pos_index = 0;
             g.talking = false;
+            gen2_begin(g);
             Ps2MapObj L = g.party_objs[0];
             L.id = OBJ_MAP_CHARACTER;
             L.frame = 3;

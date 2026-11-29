@@ -56,7 +56,7 @@ namespace PhantasyStar2.EditorTools
             }
             foreach (var f in Fields(o.GetType()))
             {
-                if (f.FieldType == typeof(Ps2Callbacks)) continue;
+                if (f.FieldType == typeof(Ps2Callbacks) || f.FieldType == typeof(Ps2Gen2Field)) continue;   // host links, not game state
                 object v = RandomValue(f.FieldType);
                 if (v != null) f.SetValue(o, v);
                 else if (f.FieldType.IsPrimitive) throw new Exception("unhandled field type " + f.FieldType);
@@ -79,7 +79,7 @@ namespace PhantasyStar2.EditorTools
             }
             foreach (var f in Fields(a.GetType()))
             {
-                if (f.FieldType == typeof(Ps2Callbacks)) continue;
+                if (f.FieldType == typeof(Ps2Callbacks) || f.FieldType == typeof(Ps2Gen2Field)) continue;   // host links, not game state
                 var d = Difference(f.GetValue(a), f.GetValue(b), path + "." + f.Name);
                 if (d != null) return d;
             }

@@ -118,6 +118,7 @@ namespace PhantasyStar2
         /// False if there is no art or no map loaded.</summary>
         public static bool DrawMap(Ps2Game g, Color32[] dst, int dw, int dh, int camX, int camY, bool covering)
         {
+            if (g.gen2 != null) return Ps2Gen2Fields.Draw(g, dst, dw, dh, camX, camY, covering);   // gen2's own map
             Ps2Image sheet = Blocks(g.map);
             int mapW = g.camera_max_x, mapH = g.camera_max_y;
             if (sheet == null || mapW <= 0 || mapH <= 0) return false;
@@ -257,6 +258,18 @@ namespace PhantasyStar2
             }
             gen2Art[key] = art;
             return art;
+        }
+
+        /// <summary>A Resources picture (PNG bytes) at half size, or null.</summary>
+        public static Ps2Image HalfImage(string resource)
+        {
+            var bytes = Resources.Load<TextAsset>(resource);
+            if (bytes == null) return null;
+            var t = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            t.LoadImage(bytes.bytes);
+            var img = Half(t);
+            UnityEngine.Object.Destroy(t);
+            return img;
         }
 
         /// <summary>The Gen 2 mode's full-size picture for a key, or null (mode off, or none).</summary>

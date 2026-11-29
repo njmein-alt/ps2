@@ -1,0 +1,141 @@
+/* Ps2.Gen2.cs - playing a map on Phantasy Star generation:2's own version of it (the "Gen 2"
+ * graphics mode). Not in the original.
+ *
+ * Gen 2 redrew the towns on its own layouts, so a gen2 map does not lie over the original's.
+ * When the host supplies a Ps2Gen2Field for the map being entered (ps2_gen2_field), the party
+ * walks on gen2's ground instead:
+ *   - the engine's coordinates on that map are gen2's pixels halved (one gen2 32 px tile is
+ *     one of the original's 16 px steps), and the map is gen2's size;
+ *   - collision is gen2's (assets/gen2/maps/collision, per pixel; a step is blocked when much
+ *     of the 16 x 16 cell it goes to is solid);
+ *   - gen2's door triggers run the original's door entries (the same buildings and scenes),
+ *     and its edge triggers lead out as the original's town edges do;
+ *   - people and objects stand where gen2 puts them;
+ *   - a position the original's code sets on the map (arriving, teleporting, the story) goes
+ *     to the gen2 place of the nearest known point (anchors), and back again for saving.
+ * Everything else - who is where in the story, what they say, the scenes - is the original's.
+ */
+using System;
+using System.Collections.Generic;
+using static PhantasyStar2.Consts;
+using static PhantasyStar2.Ids;
+
+namespace PhantasyStar2
+{
+    public sealed class Ps2Gen2Field
+    {
+        public int map;                       // the original's map it stands for
+        public int gen2;                      // gen2's map number (MAPDATA entry)
+        public int w, h;                      // size in engine pixels (gen2's halved)
+        public bool[] solid;                  // w * h, per engine pixel
+        public struct Box { public int id, y, x, h, w; }
+        public Box[] triggers = Array.Empty<Box>();       // engine pixels
+        public Dictionary<int, (ushort y, ushort x)> doors = new Dictionary<int, (ushort, ushort)>();  // trigger -> the original's door tile
+        public HashSet<int> exits = new HashSet<int>();   // triggers that lead out of the map
+        public List<(ushort my, ushort mx, ushort gy, ushort gx)> anchors = new List<(ushort, ushort, ushort, ushort)>();
+        public Dictionary<int, (ushort y, ushort x)> objects = new Dictionary<int, (ushort, ushort)>();  // slot -> place
+
+        public bool Solid(int y, int x) => y < 0 || x < 0 || y >= h || x >= w || solid[y * w + x];
+
+        /// <summary>The 16 x 16 cell holding (y, x) is mostly solid.</summary>
+        public bool CellSolid(int y, int x)
+        {
+            int y0 = y & ~15, x0 = x & ~15, n = 0;
+            if (y0 < 0 || x0 < 0 || y0 + 16 > h || x0 + 16 > w) return true;
+            for (int dy = 1; dy < 16; dy += 2)
+                for (int dx = 1; dx < 16; dx += 2)
+                    if (solid[(y0 + dy) * w + x0 + dx]) n++;
+            return n * 10 > 64 * 4;                       /* more than 40% */
+        }
+
+        /// <summary>The trigger whose box meets the 16 x 16 cell holding (y, x), among `ids`, or -1.</summary>
+        public int TriggerAt(int y, int x, Func<int, bool> ids)
+        {
+            int y0 = y & ~15, x0 = x & ~15;
+            foreach (var t in triggers)
+                if (ids(t.id) && t.x < x0 + 16 && t.x + t.w > x0 && t.y < y0 + 16 && t.y + t.h > y0) return t.id;
+            return -1;
+        }
+
+        /// <summary>The original's position (y, x) on this map, moved to gen2's.</summary>
+        public (ushort y, ushort x) ToGen2(int y, int x)
+        {
+            int best = int.MaxValue; (ushort, ushort) at = ((ushort)(h / 2 & ~15), (ushort)(w / 2 & ~15));
+            foreach (var a in anchors)
+            {
+                int d = (a.my - y) * (a.my - y) + (a.mx - x) * (a.mx - x);
+                if (d < best) { best = d; at = (a.gy, a.gx); }
+            }
+            return at;
+        }
+
+        /// <summary>A gen2 position, back to the original's (the nearest anchor), for saving.</summary>
+        public (ushort y, ushort x) ToOriginal(int y, int x)
+        {
+            int best = int.MaxValue; (ushort, ushort) at = ((ushort)y, (ushort)x);
+            foreach (var a in anchors)
+            {
+                int d = (a.gy - y) * (a.gy - y) + (a.gx - x) * (a.gx - x);
+                if (d < best) { best = d; at = (a.my, a.mx); }
+            }
+            return at;
+        }
+    }
+
+    public static partial class Ps2
+    {
+        /// <summary>Set by the host: the gen2 field to play a map on, or null for the original's.</summary>
+        public static Func<Ps2Game, int, Ps2Gen2Field> ps2_gen2_field;
+
+        /// <summary>ps2_map_begin: whether this map is played on gen2's, and the position on it.</summary>
+        static void gen2_begin(Ps2Game g)
+        {
+            var f = ps2_gen2_field?.Invoke(g, g.map);
+            bool ours = g.gen2_pos_map == g.map && g.gen2 == f && f != null;   /* already gen2 coordinates */
+            g.gen2 = f;
+            g.gen2_pos_map = -1;
+            if (f == null || ours) return;
+            var (y, x) = f.ToGen2(g.map_y, g.map_x);
+            g.map_y = y; g.map_x = x;
+        }
+
+        /// <summary>The position just taken from the party is on gen2's map.</summary>
+        static void gen2_mark(Ps2Game g)
+        {
+            g.gen2_pos_map = g.gen2 != null && g.gen2.map == g.map ? g.map : -1;
+        }
+
+        static byte gen2_collision(Ps2Game g, int y, int x, out byte block, out uint bit)
+        {
+            block = 0;
+            bit = (unchecked((uint)(y >> 3)) & 2) | (unchecked((uint)(x >> 4)) & 1);
+            return g.gen2.CellSolid(y, x) ? (byte)0x0F : (byte)0;
+        }
+
+        static bool gen2_exit_trigger(int id) => id >= 100 && id < 200;
+
+        /// <summary>A step into a door trigger goes through the original's door.</summary>
+        static int gen2_try_door(Ps2Game g, int py, int px, bool facing_up)
+        {
+            var f = g.gen2;
+            int t = f.TriggerAt(py, px, id => f.doors.ContainsKey(id));
+            if (t < 0 || !facing_up) return -1;
+            var (dy, dx) = f.doors[t];
+            return ps2_map_transition(g, dy, dx) != PS2_TRANS_NONE ? PS2_MOVE_EXIT : -1;
+        }
+
+        /// <summary>Standing on an edge trigger: out of the town, as at the original's edges.</summary>
+        static bool gen2_step(Ps2Game g, ushort y, ushort x)
+        {
+            var f = g.gen2;
+            if (f.TriggerAt(y, x, id => f.exits.Contains(id)) < 0) return false;
+            if (g.map >= 4 && g.map - 4 < ps2_overworld_exits.Length)
+            {
+                ps2_hook_sound(g, SFX_MAP_CHANGED);
+                go(g, ps2_overworld_exits[g.map - 4], 0);
+                return true;
+            }
+            return false;
+        }
+    }
+}

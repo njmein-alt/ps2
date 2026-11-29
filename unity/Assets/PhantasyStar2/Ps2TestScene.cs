@@ -89,6 +89,7 @@ namespace PhantasyStar2
             if (Ps2.ps2_api_version() < 2)
                 Debug.LogError("ps2 plugin is too old: rebuild it from this source tree");
             screen = new Texture2D(W, H, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            Ps2.ps2_gen2_field = Ps2Gen2Fields.Provider;      // the Gen 2 mode plays some maps on gen2's own
             NewGame();
             ShowTitle();
         }
@@ -159,6 +160,16 @@ namespace PhantasyStar2
 
         /// <summary>For checks: a new game's title screen.</summary>
         public void BackToTitle() { demo = false; NewGame(); ShowTitle(); titleIdle = 0; }
+
+        /// <summary>For checks: a new game standing on a map at the original's position (y, x).</summary>
+        public void PlayMap(int map, int y, int x)
+        {
+            demo = false; NewGame(); front = null; naming = null;
+            var g = game.Game;
+            g.map = (ushort)map; g.map_y = (ushort)y; g.map_x = (ushort)x;
+            g.game_mode = (byte)GameMode.Map;
+            game.BeginMap(); Ps2Art.MapLoaded();
+        }
 
         /// <summary>For checks: the ending screens.</summary>
         public void ShowEnding() { demo = false; front = Ps2FrontEnd.Ending(game); }
@@ -721,10 +732,17 @@ namespace PhantasyStar2
         // the Gen 2 mode's full-size pictures, drawn over the screen where their small copies are
         // (in 320x224 screen coordinates); made again with each frame
         readonly List<(Texture2D tex, int x, int y, int w, int h)> hiRes = new List<(Texture2D, int, int, int, int)>();
+        // a gen2 field at gen2's own resolution: its picture under the screen, its top layer over
+        // it, the screen itself see-through but for the characters (uv: the part of the picture shown)
+        Texture2D fieldBack, fieldTop;
+        Rect fieldUv;
+        bool fieldHiRes;
+        readonly Color32[] actorsLayer = new Color32[W * H];
 
         void Draw()
         {
             hiRes.Clear();
+            fieldHiRes = false;
             if (naming != null) { PaintBack("black"); Present(); return; }   // the original names the hero on black
             if (front != null)
             {
@@ -755,9 +773,15 @@ namespace PhantasyStar2
             Ps2.ps2_get_screen_shake(game.Game, shake);
             camX += shake[3]; camY += shake[1];
 
+            // a gen2 field at full size, when nothing is fading or changing (else at the screen's)
+            bool hiField = !showTiles && game.Game.gen2 != null && fadeStage == Fade.None && whiteFade <= 0 &&
+                           shownKey == ScreenKey() && !mapReloaded &&
+                           Ps2Gen2Fields.FullSize(game.Game.map, out fieldBack, out fieldTop);
+            if (hiField) for (int i = 0; i < screenTop.Length; i++) screenTop[i] = default;   // the actors alone first
+
             // the map: assembled from its blocks (G shows the collision tiles instead)
-            bool drawn = !showTiles && Ps2Art.DrawMap(game.Game, screenTop, W, H, camX, camY, false);
-            if (!drawn) DrawTiles(camX, camY);
+            bool drawn = !hiField && !showTiles && Ps2Art.DrawMap(game.Game, screenTop, W, H, camX, camY, false);
+            if (!drawn && !hiField) DrawTiles(camX, camY);
 
             // actors, back to front (higher on screen first)
             drawOrder.Clear();
@@ -790,9 +814,26 @@ namespace PhantasyStar2
                 Fill(sx + mx, sy + my, 2, 2, new Color32(20, 20, 20, 255));
             }
 
+            if (hiField)
+            {
+                // the screen as the fades will need it, and the actors alone for drawing
+                Array.Copy(screenTop, actorsLayer, actorsLayer.Length);
+                Ps2Art.DrawMap(game.Game, screenTop, W, H, camX, camY, false);
+                for (int i = 0; i < screenTop.Length; i++) if (actorsLayer[i].a != 0) screenTop[i] = actorsLayer[i];
+                Ps2Art.DrawMap(game.Game, screenTop, W, H, camX, camY, true);
+                float tw = fieldBack.width, th = fieldBack.height;
+                fieldUv = new Rect(camX * 2 / tw, 1f - (camY * 2 + H * 2) / th, W * 2 / tw, H * 2 / th);
+            }
             if (drawn) Ps2Art.DrawMap(game.Game, screenTop, W, H, camX, camY, true);   // roofs, treetops
             if (whiteFade > 0) Whiten(screenTop, whiteFade);
             Present();
+            if (hiField && fadeStage == Fade.None)
+            {
+                fieldHiRes = true;
+                for (int y = 0; y < H; y++) Array.Copy(actorsLayer, y * W, pixels, (H - 1 - y) * W, W);
+                screen.SetPixels32(pixels);
+                screen.Apply(false);
+            }
         }
 
         // In-between frames on the map. The engine only says which frame an actor shows now, so
@@ -1563,7 +1604,9 @@ namespace PhantasyStar2
             float fit = Mathf.Min(Screen.width / (float)W, (Screen.height - room) / (float)H);
             float scale = Ps2TouchPad.Shown ? Mathf.Max(1f, fit) : Mathf.Max(1f, Mathf.Floor(fit));
             var r = new Rect((Screen.width - W * scale) / 2, Ps2TouchPad.Shown ? 24 : 4, W * scale, H * scale);
-            GUI.DrawTexture(r, screen, ScaleMode.StretchToFill, false);
+            if (fieldHiRes) GUI.DrawTextureWithTexCoords(r, fieldBack, fieldUv, false);
+            GUI.DrawTexture(r, screen, ScaleMode.StretchToFill, fieldHiRes);
+            if (fieldHiRes && fieldTop != null) GUI.DrawTextureWithTexCoords(r, fieldTop, fieldUv, true);
             foreach (var (tex, x, y, w, h) in hiRes)
                 GUI.DrawTexture(new Rect(r.x + x * scale, r.y + y * scale, w * scale, h * scale), tex, ScaleMode.StretchToFill, true);
             Ps2TouchPad.Draw();
