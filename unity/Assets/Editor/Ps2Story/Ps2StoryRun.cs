@@ -576,11 +576,11 @@ namespace PhantasyStar2.EditorTools
             {
                 if (menu.Message != null)
                 {
-                    if (fair && battles <= 4) Note($"    [{formation}] {menu.Message.Replace("\n", " ")}");
+                    if (fair && (battles <= 4 || (formation >= 0x100 && bossLogs < 3))) Note($"    [{formation}] {menu.Message.Replace("\n", " ")}");
                     menu.Press(Buttons.A);
                     continue;
                 }
-                if (fair && battles <= 4)
+                if (fair && (battles <= 4 || (formation >= 0x100 && bossLogs < 3)))
                     Note($"    [{formation}] menu: [{string.Join(", ", menu.Options)}] round {menu.Rounds}; {Levels()}; enemies {EnemiesLeft(menu)}");
                 // a long fight: run, but never from a story fight (the original lets even a boss be fled
                 // 1 time in 256; fleeing Nei's lone fight with Neifirst leaves her the whole party)
@@ -596,9 +596,10 @@ namespace PhantasyStar2.EditorTools
                     continue;
                 }
                 if (!asIs) MakeUnbeatable();
-                if (fair && !asIs) BattleOrders();          // heal the hurt with techniques
+                if (fair && !asIs) BattleOrders(formation >= 0x100);          // heal the hurt with techniques
                 menu.Press(Buttons.A);                      // FIGHT is the first choice
             }
+            if (fair && formation >= 0x100) bossLogs++;
             if (fair && menu.Outcome == BattleOutcome.Fled) Fled();
             if (fair) FightCost(menu.Outcome);
             if (formation >= 0x100 || menu.Outcome != BattleOutcome.Won)
@@ -1141,6 +1142,9 @@ namespace PhantasyStar2.EditorTools
 
                     if (rounds % 2000 == 0)
                         Note($"[{rounds}] now going for {bestId}, {bestLength} steps away, from map {g.map} {Here().tx},{Here().ty}{(Here().ride ? " riding" : "")}");
+                    // without cheats: the last bosses wait at story spots in Noah; go in ready
+                    if (fair && ((bestThing != null && bestThing.type == 0 && bestThing.map >= MAP_NOAH_GROUND_F) ||
+                                 (bestBuilding != null && bestBuilding.scene < 0 && bestBuilding.map >= MAP_NOAH_GROUND_F)) && NotReadyForBoss()) continue;
                     if (!Walk(Path(reach, bestKey), out bool interrupted))
                     {
                         // a walk cut short (a battle, a step that changed the map) is tried again,

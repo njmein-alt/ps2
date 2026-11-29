@@ -20,6 +20,7 @@ line by line, checked to behave identically, and then removed from the repo
 | `unity/Assets/Editor/` | Menu **PS2 > Create Test Scene**, **PS2 > Verify** (650 checks), **PS2 > Logic Check**; the play check and the trace runner. |
 | `ps2cs/golden/` | Results recorded from the C version, for checking the C# after changes. |
 | `ps2cs/verify.ps1` | Runs the checks and the trace scenarios in Unity and compares them with `golden/`. |
+| `ps2cs/story.ps1` | Plays the whole story by script in Unity (`Ps2StoryRun.cs`), with cheats; `-Fair` plays without them (`Ps2StoryFair.cs`), `-Fair -Resume` goes on from its last save. |
 | `ps2cs/core`, `ps2cs/tests` | .NET projects that compile the same code outside Unity (build check only). |
 
 ## Driving the game
@@ -103,6 +104,24 @@ ps2_battle_victory`, shops `ps2_shop_*`, saves `ps2_save_to / ps2_load_from`
 - Gaps: no sound or music; no map animation (water and the like stay still); no
   battle animations or party battle sprites; the original's opening walk and
   name entry are not there.
+
+## Playing the story through
+
+```
+powershell -ExecutionPolicy Bypass -File ps2cs\story.ps1 [-Fair [-Resume]]
+```
+
+Plays the story by script through the real menus and reports in `ps2cs/out/story`
+(or `story-fair`). Without `-Fair` the party is unbeatable and has money to spare,
+which shows every story step can be reached (about 12 minutes). With `-Fair` it
+plays as a player would: it heals early and often, trains beside each town before
+going on, buys and wears the best gear, revives at clone labs, gives battle orders
+(heals with techniques and Trimates, attacks bosses with techniques), saves after
+each heal and loads that save after a lost fight. It finishes the game in about
+four hours of computer time, across a few runs with `-Resume` (each run stops
+after three hours); the party ends near level 50, well above the reference
+play-through's, as its tactics are simpler. A file named `stop` in the output
+folder ends a run.
 
 ## Checking after a change
 
