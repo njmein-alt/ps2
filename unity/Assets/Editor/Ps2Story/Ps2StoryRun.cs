@@ -25,7 +25,7 @@ using static PhantasyStar2.Ids;
 
 namespace PhantasyStar2.EditorTools
 {
-    public static class Ps2StoryRun
+    public static partial class Ps2StoryRun
     {
         // ---- where the party can walk ------------------------------------------------------
 
@@ -475,6 +475,9 @@ namespace PhantasyStar2.EditorTools
         // ---- playing -----------------------------------------------------------------------
 
         static int lostFights, problems;
+        // how often a walk may be cut short (by fights, mostly) before that way is given up;
+        // without cheats every trip has fights, and the party goes back to heal in between
+        static int CutLimit => fair ? 400 : 40;
 
         /// <summary>Uses an Escapipe (given to the leader first, like the money the explorer
         /// gives itself for shops). True if it took the party out.</summary>
@@ -485,8 +488,23 @@ namespace PhantasyStar2.EditorTools
             if (p > Math.Min((int)g.party_count_m1, 3)) { Note("  no room in anyone's bag for an Escapipe"); return false; }
             uint who = g.party[p];
             var c = g.chars[who];
-            ps2_add_item(g, who, (byte)ITEM_ESCAPIPE);
-            int slot = c.item_count - 1;
+            int slot = -1;
+            if (fair)
+            {
+                // only an Escapipe the party bought
+                for (p = 0; p <= Math.Min((int)g.party_count_m1, 3) && slot < 0; p++)
+                {
+                    who = g.party[p]; c = g.chars[who];
+                    for (int i = 0; i < c.item_count && i < 16 && slot < 0; i++)
+                        if ((c.items[i] & 0x7F) == ITEM_ESCAPIPE) slot = i;
+                }
+                if (slot < 0) { Note("  no Escapipe to leave by"); return false; }
+            }
+            else
+            {
+                ps2_add_item(g, who, (byte)ITEM_ESCAPIPE);
+                slot = c.item_count - 1;
+            }
             int before = g.map;
             g.inventory_offset = (ushort)slot;
             int result = ps2_field_use_item(g, who, (uint)slot, who, new Ps2Facing());
@@ -517,7 +535,7 @@ namespace PhantasyStar2.EditorTools
 
         static void MakeUnbeatable()
         {
-            for (int i = 0; i < 8; i++)
+            for (int i = 0; i < 8 && !fair; i++)
             {
                 var c = g.chars[i];
                 c.max_hp = 999; c.max_tp = 500; c.tp = 500;
@@ -551,15 +569,23 @@ namespace PhantasyStar2.EditorTools
             var before = new Ps2Game();
             before.CopyFrom(g);
             // Nei's fight with Neifirst is the story: she goes in alone, as she is
+            if (fair) hpBeforeFight = PartyHp();
             var menu = new Ps2BattleMenu(game, formation);
             int presses = 0;
             while (!menu.Done && presses++ < 20000)
             {
-                if (menu.Message != null) { menu.Press(Buttons.A); continue; }
+                if (menu.Message != null)
+                {
+                    if (fair && battles <= 4) Note($"    [{formation}] {menu.Message.Replace("\n", " ")}");
+                    menu.Press(Buttons.A);
+                    continue;
+                }
+                if (fair && battles <= 4)
+                    Note($"    [{formation}] menu: [{string.Join(", ", menu.Options)}] round {menu.Rounds}; {Levels()}; enemies {EnemiesLeft(menu)}");
                 // a long fight: run, but never from a story fight (the original lets even a boss be fled
                 // 1 time in 256; fleeing Nei's lone fight with Neifirst leaves her the whole party)
                 // (STGY, then RUN, picked by their labels: Down twice wrapped back to FGHT)
-                if (menu.Rounds > 60 && formation < 0x100)
+                if (formation < 0x100 && (menu.Rounds > 60 || (fair && Losing())))
                 {
                     int at = -1;
                     for (int i = 0; i < menu.Options.Count && at < 0; i++)
@@ -572,6 +598,8 @@ namespace PhantasyStar2.EditorTools
                 if (!asIs) MakeUnbeatable();
                 menu.Press(Buttons.A);                      // FIGHT is the first choice
             }
+            if (fair && menu.Outcome == BattleOutcome.Fled) Fled();
+            if (fair) FightCost(menu.Outcome);
             if (formation >= 0x100 || menu.Outcome != BattleOutcome.Won)
                 Note($"  battle {formation}: {menu.Outcome} after {menu.Rounds} rounds");
             if (!menu.Done)
@@ -597,6 +625,13 @@ namespace PhantasyStar2.EditorTools
                 problems++;
             }
             menu.Dispose();
+            if (fair && game.Mode != GameMode.Map && menu.Outcome == BattleOutcome.GameOver && !asIs)
+            {
+                lostFights++;
+                Note($"  battle {formation} lost on map {g.map} (levels {Levels()})");
+                LoadSave("lost");
+                return;
+            }
             if (game.Mode != GameMode.Map && g.map < 0x100 && menu.Outcome == BattleOutcome.GameOver)
             {
                 // a lost fight says nothing about the story: go back and leave it, as if the party ran
@@ -623,7 +658,8 @@ namespace PhantasyStar2.EditorTools
             string place = $"{scene}/{g.map}/{g.scene_param[1]}";
             sceneVisits.TryGetValue(place, out int visit);
             sceneVisits[place] = visit + 1;
-            g.money = Math.Max(g.money, 500000u);
+            if (!fair) g.money = Math.Max(g.money, 500000u);
+            else FairScene(scene);
             said.Clear();
             var menu = new Ps2SceneMenu(game, new Ps2MemorySaves(), fromCutscene);
             int presses = 0, choices = 0;
@@ -928,7 +964,7 @@ namespace PhantasyStar2.EditorTools
                 {
                     int who = g.party[p];
                     if (!ps2_known_techs(g, (uint)who, false).Contains((byte)TECH_MUSIK)) continue;
-                    g.chars[who].tp = 500;
+                    if (!fair) g.chars[who].tp = 500;
                     if (ps2_field_use_tech(g, (uint)who, TECH_MUSIK, (uint)who, f) != PS2_FIELD_NO_EFFECT) Note("  played MUSIK");
                     break;
                 }
@@ -937,6 +973,7 @@ namespace PhantasyStar2.EditorTools
         /// <summary>Keeps room for what chests hold: throws away what can be bought again.</summary>
         static void MakeRoom()
         {
+            if (fair) { MakeRoomFair(); return; }
             for (int p = 0; p <= g.party_count_m1; p++)
             {
                 int who = g.party[p];
@@ -1011,15 +1048,24 @@ namespace PhantasyStar2.EditorTools
                 var clock = System.Diagnostics.Stopwatch.StartNew();
                 runTime.Restart();
                 if (!Settle("start")) return;
-                while (rounds++ < 100000 && clock.Elapsed.TotalMinutes < 40 && problems < 20)
+                if (fair) { Note("fair play: no cheats"); Save(); }
+                while (rounds++ < 100000 && clock.Elapsed.TotalMinutes < (fair ? 170 : 40) && problems < 20)
                 {
-                    if (!Settle("between visits")) break;
+                    if (File.Exists(System.IO.Path.Combine(outDir, "stop"))) { Note($"[{rounds}] stopped (the stop file)"); break; }
+                    if (!Settle("between visits"))
+                    {
+                        if (fair && game.Mode == GameMode.Sega && saved != null) { LoadSave("everyone died"); continue; }
+                        break;
+                    }
                     if (rounds % 40 == 0) blockedNow.Clear();
                     Report();
                     MakeRoom();
-                    g.money = Math.Max(g.money, 500000u);
-                    for (int p = 0; p <= g.party_count_m1; p++)
-                        if (g.chars[g.party[p]].hp == 0) g.chars[g.party[p]].hp = 999;
+                    if (!fair)
+                    {
+                        g.money = Math.Max(g.money, 500000u);
+                        for (int p = 0; p <= g.party_count_m1; p++)
+                            if (g.chars[g.party[p]].hp == 0) g.chars[g.party[p]].hp = 999;
+                    }
                     string state = StoryState();
                     if (state != countedFor) { count.Clear(); countedFor = state; }   // the limits start again when the story moves on
                     var reach = Explore(Here());
@@ -1032,19 +1078,23 @@ namespace PhantasyStar2.EditorTools
                                     Note($"    {t.Id} at {t.x >> 4},{t.y >> 4}: beside {(Beside(reach, t, Scratch(m), out _, out _) ? "yes" : "no")}");
                         }
 
+                    // without cheats: heal, revive and train first, as a player would
+                    if (fair && FairTurn(reach)) continue;
+
                     // the nearest thing or building not tried since the story last changed
                     string bestId = null; int bestKey = 0, bestDir = 0, bestLength = int.MaxValue;
                     Thing bestThing = null; Building bestBuilding = null;
                     // never tried at all comes first: something the story has just opened, however far
                     int Known(string id) => everTried.Contains(id) ? 5000 : 0;
                     // a way given up on stays given up until the story moves on (count is cleared then)
-                    bool GaveUp(string id) => (count.TryGetValue("cut " + id, out var cut) && cut > 40) ||
+                    bool GaveUp(string id) => (count.TryGetValue("cut " + id, out var cut) && cut > CutLimit) ||
                                               (count.TryGetValue("walk " + id, out var walk) && walk > 12);
                     bool Fresh(string id) => (!tried.TryGetValue(id, out var when) || when != state) && !GaveUp(id) &&
                                              (!count.TryGetValue(id, out var c) || c < (id.StartsWith("person") ? 3 : 8));
                     foreach (int m in reach.maps)
                         foreach (var t in ThingsOn(m))              // leaves that map's objects in Scratch(m)
                         {
+                            if (TownOnly() && !InTown(m)) continue;
                             if (!Fresh(t.Id) || !Beside(reach, t, Scratch(m), out int key, out int dir)) continue;
                             int length = reach.steps[key].length + (t.type == 1 && count.ContainsKey(t.Id) ? 300 : 0) + Known(t.Id);
                             if (length < bestLength) { bestLength = length; bestId = t.Id; bestKey = key; bestDir = dir; bestThing = t; bestBuilding = null; }
@@ -1053,10 +1103,11 @@ namespace PhantasyStar2.EditorTools
                     {
                         var b = kv.Value;
                         string id = "building " + kv.Key;
-                        if (!Fresh(id)) continue;
+                        if (!Fresh(id) || (TownOnly() && !InTown(b.map))) continue;
                         int length = reach.steps[b.fromKey].length + (count.ContainsKey(id) ? 200 : 0) + Known(id);
                         if (length < bestLength) { bestLength = length; bestId = id; bestKey = b.fromKey; bestDir = b.dir; bestBuilding = b; bestThing = null; }
                     }
+                    if (bestId == null && TownOnly() && Grind(reach)) continue;   // nothing left in town: train
                     if (bestId == null)
                     {
                         if (blockedNow.Count > 0 && stuck++ < 3) { blockedNow.Clear(); tried.Clear(); continue; }
@@ -1083,7 +1134,7 @@ namespace PhantasyStar2.EditorTools
                         string key = (interrupted ? "cut " : "walk ") + bestId;
                         count.TryGetValue(key, out int w);
                         count[key] = w + 1;
-                        if (w == (interrupted ? 40 : 12))
+                        if (w == (interrupted ? CutLimit : 12))
                         {
                             tried[bestId] = state;
                             everTried.Add(bestId);
@@ -1134,6 +1185,7 @@ namespace PhantasyStar2.EditorTools
                 for (int m = 0; m < PS2_MAP_COUNT; m++)
                     if (!visited.Contains(m)) missing.Add(m);
                 Note("maps never reached: " + string.Join(" ", missing));
+                if (fair) FairReport();
                 Note("story flags: " + string.Join(" ", SetFlags()));
                 Note("story items: " + string.Join(", ", itemsSeen));
                 Note($"party joined {g.party_joined}, next {g.party_join_next}; map {g.map}");
@@ -1206,6 +1258,7 @@ namespace PhantasyStar2.EditorTools
             string outDir = "PlayStory";
             for (int i = 0; i + 1 < args.Length; i++)
                 if (args[i] == "-ps2out") outDir = args[i + 1];
+            fair = Array.IndexOf(args, "-ps2fair") >= 0;
             Directory.CreateDirectory(outDir);
             try { Play(outDir); }
             catch (Exception e)
