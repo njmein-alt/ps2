@@ -38,7 +38,44 @@ def frame(sheet, member, k):
     return sheet.crop((x0, y0, x0 + CW, y0 + CH))
 
 
+# townspeople: the original's sheet key -> (gen2 MAPDATA entry, first cell of the figure, cells
+# for down/right/up or None for 'down only'). Gen2 lays them out as the party: 9 cells a figure,
+# 40 x 72, 12 to a row.
+PEOPLE = {
+    'young_man': (39, 0, None),
+    'young_woman': (39, 9, None),
+    'child': (39, 63, None),
+    'old_man': (35, 54, 'down'),          # the old man in Kain's slot: only facing down
+    'dezolian': (44, 0, None),
+    'motavian': (47, 0, None),
+}
+
+
+def cell(sheet, n):
+    x0, y0 = (n % 12) * CW + 3, (n // 12) * 72
+    return sheet.crop((x0, y0, x0 + CW, y0 + CH))
+
+
+def people():
+    """One sheet per kind: 12 cells in the original's people order - up, down, left, right."""
+    for key, (entry, first, only) in PEOPLE.items():
+        src = Image.open(os.path.join(repo, 'assets', 'gen2', 'MAPDATA', f'{entry:04d}.png')).convert('RGBA')
+        down = [cell(src, first + s) for s in range(3)]
+        if only == 'down':
+            right = up = down
+        else:
+            right = [cell(src, first + 3 + s) for s in range(3)]
+            up = [cell(src, first + 6 + s) for s in range(3)]
+        cells = up + down + [ImageOps.mirror(c) for c in right] + right
+        out = Image.new('RGBA', (12 * CW, CH), (0, 0, 0, 0))
+        for c, img in enumerate(cells):
+            out.paste(img, (c * CW, 0))
+        out.save(os.path.join(os.path.dirname(OUT), f'people_{key}.png.bytes'), 'PNG', optimize=True)
+        print(key, out.size)
+
+
 def main():
+    people()
     sheet = Image.open(SRC).convert('RGBA')
     out = Image.new('RGBA', (12 * CW, 8 * CH), (0, 0, 0, 0))
     for member in range(8):

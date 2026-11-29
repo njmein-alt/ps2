@@ -329,7 +329,8 @@ namespace PhantasyStar2
             return keys;
         }
 
-        static string SheetFor(int obj)
+        /// <summary>The sheet key an object is drawn from, or null.</summary>
+        public static string SheetFor(int obj)
         {
             switch (obj)
             {

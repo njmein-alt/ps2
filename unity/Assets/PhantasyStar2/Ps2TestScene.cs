@@ -741,7 +741,7 @@ namespace PhantasyStar2
         // the party on a gen2 field: gen2's sprites at gen2's size (Resources/Ps2Gen2/party.png),
         // drawn between the picture and its top layer; at the screen's size for the fades
         readonly Color32[] partyLayer = new Color32[W * H];
-        readonly List<(Rect uv, int x, int y)> hiSprites = new List<(Rect, int, int)>();
+        readonly List<(Texture2D tex, Rect uv, int x, int y)> hiSprites = new List<(Texture2D, Rect, int, int)>();
         Texture2D partyTex;
 
         void Draw()
@@ -813,7 +813,16 @@ namespace PhantasyStar2
                     Ps2Art.Blit(psheet, pcell, partyLayer, W, H, sx, sy);
                     int row = pcell / 12, col = pcell % 12;
                     float pw = partyTex.width, ph = partyTex.height;
-                    hiSprites.Add((new Rect(col * 40 / pw, 1f - (row + 1) * 72 / ph, 40 / pw, 72 / ph), sx - 10, sy + 8 - 36));
+                    hiSprites.Add((partyTex, new Rect(col * 40 / pw, 1f - (row + 1) * 72 / ph, 40 / pw, 72 / ph), sx - 10, sy + 8 - 36));
+                    continue;
+                }
+                // townspeople: gen2's figure for their kind (same 12 cells as the original's sheet)
+                if (partyTex != null && Ps2Gen2Fields.People(Ps2Art.SheetFor(a.id)) is Texture2D ptex &&
+                    Ps2Art.Sprite(a.id, character, a.frame, out var nsheet, out int ncell))
+                {
+                    Ps2Art.Blit(nsheet, ncell, partyLayer, W, H, sx, sy);
+                    int col = ncell % 12;
+                    hiSprites.Add((ptex, new Rect(col / 12f, 0, 1 / 12f, 1), sx - 10, sy + 8 - 36));
                     continue;
                 }
                 if (!showTiles && Ps2Art.Sprite(a.id, character, a.frame, out var sheet, out int cell))
@@ -1627,8 +1636,12 @@ namespace PhantasyStar2
             if (fieldHiRes) GUI.DrawTextureWithTexCoords(r, fieldBack, fieldUv, false);
             GUI.DrawTexture(r, screen, ScaleMode.StretchToFill, fieldHiRes);
             if (fieldHiRes && partyTex != null)
-                foreach (var (uv, x, y) in hiSprites)
-                    GUI.DrawTextureWithTexCoords(new Rect(r.x + x * scale, r.y + y * scale, 20 * scale, 36 * scale), partyTex, uv, true);
+            {
+                GUI.BeginGroup(r);                                // clipped to the game screen
+                foreach (var (tex, uv, x, y) in hiSprites)
+                    GUI.DrawTextureWithTexCoords(new Rect(x * scale, y * scale, 20 * scale, 36 * scale), tex, uv, true);
+                GUI.EndGroup();
+            }
             if (fieldHiRes && fieldTop != null) GUI.DrawTextureWithTexCoords(r, fieldTop, fieldUv, true);
             foreach (var (tex, x, y, w, h) in hiRes)
                 GUI.DrawTexture(new Rect(r.x + x * scale, r.y + y * scale, w * scale, h * scale), tex, ScaleMode.StretchToFill, true);

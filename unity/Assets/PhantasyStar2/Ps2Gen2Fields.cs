@@ -94,6 +94,16 @@ namespace PhantasyStar2
             return back != null;
         }
 
+        static readonly Dictionary<string, Texture2D> people = new Dictionary<string, Texture2D>();
+
+        /// <summary>gen2's sprites for a kind of townsperson (the original's sheet key), or null.</summary>
+        public static Texture2D People(string key)
+        {
+            if (key == null) return null;
+            if (!people.TryGetValue(key, out var t)) people[key] = t = Texture($"Ps2Gen2/people_{key}.png");
+            return t;
+        }
+
         static Texture2D party;
         static bool partyLoaded;
 
