@@ -11,12 +11,14 @@ stream, then a flag bitstream read LSB first; a copy is a u16 LE "LLLLOOOOOOOOOO
 length L+3 from distance O+1).
 
 Map entries (header 4 x u32: layer count P, width and height in 32x32 tiles, 7):
-  - 0x20: P+1 16-byte layer records: tileset slot, blend (0 = alpha, 1 = additive),
-    opacity in percent; the extra record is the collision layer.
-  - then P+1 planes of W*H u16 tile words, row-major. Low byte = tile in a 512x512
+  - 0x20: P 16-byte layer records: tileset slot, blend (0 = alpha, 1 = additive),
+    opacity in percent.
+  - then P planes of W*H u16 tile words, row-major. Low byte = tile in a 512x512
     tileset (16x16 tiles of 32x32); bit 15 = horizontal flip, bit 14 = vertical flip;
     tile 0 = empty.
   - layers are drawn from the last to the first (layer 0 is on top).
+  - after the planes: u32 NPC count + 28-byte NPC records, the collision plane
+    (W*H u16), then u32 trigger count + 12-byte trigger records (see gen2_collision.py).
 Tilesets are "SGGG" images in the same archive. Which image each layer uses is not in
 the map file: the game executable holds a table (one record per map, in map order)
 with one MAPDATA index per layer, followed by the map's exits. That table is read here.
@@ -60,7 +62,7 @@ def sggg_tiles(d):
 def is_map(d):
     if len(d) < 32 or d[:4] == b'SGGG': return False
     P, W, H, s = struct.unpack_from('<4I', d, 0)
-    return 1 <= P <= 12 and 0 < W < 400 and 0 < H < 400 and s == 7 and len(d) >= 32+16*(P+1)+P*W*H*2
+    return 1 <= P <= 12 and 0 < W < 400 and 0 < H < 400 and s == 7 and len(d) >= 32+16*P+P*W*H*2
 
 def layer_table(elf, maps, ents):
     """Read the per-map tileset table from the executable (0x14be60 in SLPM_625.53)."""
@@ -91,7 +93,7 @@ def layer_table(elf, maps, ents):
 
 def render(ents, m, sets):
     d = ents[m]; P, W, H, _ = struct.unpack_from('<4I', d, 0)
-    info = [d[32+16*i:32+16*i+16] for i in range(P+1)]; off = 32+16*(P+1)
+    info = [d[32+16*i:32+16*i+16] for i in range(P)]; off = 32+16*P
     out = np.zeros((H*32, W*32, 3), np.float32); cache = {}
     for l in reversed(range(P)):
         a = np.frombuffer(d, np.uint16, W*H, off+l*W*H*2).reshape(H, W).astype(np.int64)
