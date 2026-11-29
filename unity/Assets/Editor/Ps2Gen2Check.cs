@@ -110,7 +110,18 @@ namespace PhantasyStar2.EditorTools
                 }
             }
             else if (phase == 31 && t > until) { s.PlayMap(Ids.MAP_DEZOLIS_SKURE, 0x4F0, 0x3C0); phase = 33; until = t + 3; }
-            else if (phase == 33 && t > until) { Note("Dezolis: " + Where(s)); Shot(dir, "g2-8-dezolis.png"); phase = 12; until = t + 0.5; }
+            else if (phase == 33 && t > until) { Note("Dezolis: " + Where(s)); Shot(dir, "g2-8-dezolis.png"); phase = 40; until = t + 0.5; }
+            // the jet scooter on gen2's Motavia: riding from where the story hands it over
+            else if (phase == 40 && t > until)
+            {
+                s.PlayMap(Ids.MAP_MOTA_OVERWORLD, 0x730, 0x590);
+                var g = s.Session.Game;
+                g.map_y = 0x730; g.map_x = 0x590; g.flags[Consts.FLAGS_EVENT + 0x06] = 1; g.jet_scooter = 1; g.scooter_y = 0x730; g.scooter_x = 0x590; g.scooter_gen2 = false;
+                s.Session.BeginMap(); Ps2Art.MapLoaded();
+                phase = 41; until = t + 2;
+            }
+            else if (phase == 41 && t > until) { Note("scooter: " + Where(s) + $", scooter {s.Session.Game.scooter_y},{s.Session.Game.scooter_x}"); Shot(dir, "g2-9-scooter.png"); phase = 42; until = t + 6; }
+            else if (phase == 42) { held = t < until - 3 ? Buttons.Down : Buttons.Left; if (t > until) { held = 0; Note("scooter sailed: " + Where(s)); Shot(dir, "g2-10-sailed.png"); phase = 12; until = t + 0.5; } }
             // the other towns, each where the overworld puts the party: a look and a walk
             else if (phase == 12 && t > until)
             {

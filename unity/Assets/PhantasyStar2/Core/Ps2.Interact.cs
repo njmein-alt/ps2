@@ -157,6 +157,7 @@ namespace PhantasyStar2
                 g.flags[FLAGS_EVENT + 0x06] = 1;                 /* Event_flag_Jet_Scooter $C716 */
                 g.scooter_y = 0x730;
                 g.scooter_x = 0x590;
+                g.scooter_gen2 = false;
                 return PS2_INTERACT_DONE;
             }
             if (npc == 0x88) return ps2_run_event(g, 0x32);      /* Event_EsperMansionEntrance */

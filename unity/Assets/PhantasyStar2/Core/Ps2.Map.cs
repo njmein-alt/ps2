@@ -479,7 +479,10 @@ namespace PhantasyStar2
                         g.objects[kv.Key].x = kv.Value.x;
                     }
             if (map == 0 && g.flags[FLAGS_EVENT + 0x06] != 0 && ps2_map_event_load(g) == 0)
+            {
+                gen2_scooter_place(g);
                 put_object(g, 0, OBJ_JET_SCOOTER, 0x0006, g.scooter_x, g.scooter_y);  /* event 6 */
+            }
 
             if (map <= MAP_RYUON)
                 g.flags[FLAGS_TOWN + map] = (byte)map;            /* the teleport station knows it */
@@ -497,6 +500,7 @@ namespace PhantasyStar2
             {
                 g.scooter_y = towns[park].sy;
                 g.scooter_x = towns[park].sx;
+                g.scooter_gen2 = false;
             }
 
             if (map == MAP_DARUM_TUBE && ps2_find_party_item(g, ITEM_TEIM) == 0)

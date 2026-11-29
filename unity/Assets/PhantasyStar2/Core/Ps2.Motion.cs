@@ -127,6 +127,7 @@ namespace PhantasyStar2
         /* asm: JetScooter_ChkCanMove */
         static bool scooter_blocked(Ps2Game g, Ps2MapObj o, int dy, int dx)
         {
+            if (g.gen2 != null && gen2_scooter_entrance(g, (short)o.y + dy, (short)o.x + dx)) return true;
             uint bit;
             byte block;
             int py = (short)o.y + dy, px = (short)o.x + dx;
@@ -754,6 +755,7 @@ namespace PhantasyStar2
             /* loc_DA26 */
             g.scooter_y = (ushort)(s.y & 0xFFF0);
             g.scooter_x = (ushort)(s.x & 0xFFF0);
+            g.scooter_gen2 = g.gen2 != null;
             g.jet_scooter = 0;
             for (uint k = 0; k <= g.party_count_m1 && k < 16; k++)
             {
@@ -1234,7 +1236,7 @@ namespace PhantasyStar2
             g.encounter_step_flag = 0;
 #endif
             g.encounter_step_counter = 0;
-            if (riding(g)) { g.scooter_y = g.map_y; g.scooter_x = g.map_x; }
+            if (riding(g)) { g.scooter_y = g.map_y; g.scooter_x = g.map_x; g.scooter_gen2 = g.gen2_pos_map == g.map; }
             foreach (Ps2MapObj p in g.party_objs) p.Clear();
             foreach (Ps2MapObj p in g.objects) p.Clear();
             Array.Clear(g.shake, 0, g.shake.Length);

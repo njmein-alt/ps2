@@ -28,6 +28,7 @@ namespace PhantasyStar2
         public int gen2;                      // gen2's map number (MAPDATA entry)
         public int w, h;                      // size in engine pixels (gen2's halved)
         public bool[] solid;                  // w * h, per engine pixel
+        public bool[] sea;                    // where the jet scooter may go (Motavia: MAPDATA entry 309), or null
         public struct Box { public int id, y, x, h, w; }
         public Box[] triggers = Array.Empty<Box>();       // engine pixels
         public Dictionary<int, (ushort y, ushort x)> doors = new Dictionary<int, (ushort, ushort)>();  // trigger -> the original's door tile
@@ -49,6 +50,32 @@ namespace PhantasyStar2
                 for (int dx = 1; dx < 16; dx += 2)
                     if (solid[(y0 + dy) * w + x0 + dx]) n++;
             return n * 10 > 64 * 4;                       /* more than 40% */
+        }
+
+        /// <summary>The 16 x 16 cell holding (y, x) is mostly sea.</summary>
+        public bool CellSea(int y, int x)
+        {
+            int y0 = y & ~15, x0 = x & ~15, n = 0;
+            if (sea == null || y0 < 0 || x0 < 0 || y0 + 16 > h || x0 + 16 > w) return false;
+            for (int dy = 1; dy < 16; dy += 2)
+                for (int dx = 1; dx < 16; dx += 2)
+                    if (sea[(y0 + dy) * w + x0 + dx]) n++;
+            return n * 10 > 64 * 6;                       /* more than 60% */
+        }
+
+        /// <summary>The nearest place to (y, x) where the scooter fits (a 32 x 32 block of sea).</summary>
+        public (ushort y, ushort x) NearestSea(int y, int x)
+        {
+            for (int r = 0; r < 40; r++)
+                for (int dy = -r; dy <= r; dy++)
+                    for (int dx = -r; dx <= r; dx++)
+                    {
+                        if (Math.Max(Math.Abs(dy), Math.Abs(dx)) != r) continue;
+                        int cy = ((y >> 4) + dy) << 4, cx = ((x >> 4) + dx) << 4;
+                        if (CellSea(cy, cx) && CellSea(cy - 16, cx) && CellSea(cy, cx - 16) && CellSea(cy - 16, cx - 16))
+                            return ((ushort)cy, (ushort)cx);
+                    }
+            return ((ushort)y, (ushort)x);
         }
 
         /// <summary>The trigger whose box meets the 16 x 16 cell holding (y, x), among `ids`, or -1.</summary>
@@ -127,7 +154,29 @@ namespace PhantasyStar2
         {
             block = 0;
             bit = (unchecked((uint)(y >> 3)) & 2) | (unchecked((uint)(x >> 4)) & 1);
+            if (g.collision_table == ps2_collision_scooter && g.gen2.sea != null)     /* the jet scooter: sea only */
+                return g.gen2.CellSea(y, x) ? (byte)0 : (byte)0x0F;
             return g.gen2.CellSolid(y, x) ? (byte)0x0F : (byte)0;
+        }
+
+        /// <summary>The jet scooter running into an entrance (an island's): through it.</summary>
+        static bool gen2_scooter_entrance(Ps2Game g, int py, int px)
+        {
+            var f = g.gen2;
+            int e = f.TriggerAt(py, px, id => f.steps.ContainsKey(id) && gen2_open(g, f.steps[id]));
+            if (e < 0) return false;
+            var (ey, ex) = f.steps[e];
+            return ps2_map_transition(g, ey, ex) != PS2_TRANS_NONE;
+        }
+
+        /// <summary>Where the parked jet scooter stands on gen2's map: the original's place moved
+        /// over, on the nearest sea.</summary>
+        static void gen2_scooter_place(Ps2Game g)
+        {
+            if (g.gen2 == null || g.scooter_gen2 || g.gen2.sea == null) return;
+            var (y, x) = g.gen2.ToGen2(g.scooter_y, g.scooter_x);
+            (g.scooter_y, g.scooter_x) = g.gen2.NearestSea(y, x);
+            g.scooter_gen2 = true;
         }
 
         static bool gen2_exit_trigger(int id) => id >= 100 && id < 200;

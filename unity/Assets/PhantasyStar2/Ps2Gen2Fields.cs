@@ -58,6 +58,19 @@ namespace PhantasyStar2
                 for (int x = 0; x < f.w && x < t.width; x++)
                     f.solid[y * f.w + x] = px[(t.height - 1 - y) * t.width + x].r > 127;
             UnityEngine.Object.Destroy(t);
+            // the jet scooter's sea (Motavia)
+            var seaBytes = Resources.Load<TextAsset>($"Ps2Gen2/field_{map:D2}_sea.png");
+            if (seaBytes != null)
+            {
+                var st = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+                st.LoadImage(seaBytes.bytes);
+                var sp = st.GetPixels32();
+                f.sea = new bool[f.w * f.h];
+                for (int y = 0; y < f.h && y < st.height; y++)
+                    for (int x = 0; x < f.w && x < st.width; x++)
+                        f.sea[y * f.w + x] = sp[(st.height - 1 - y) * st.width + x].r > 127;
+                UnityEngine.Object.Destroy(st);
+            }
             return f;
         }
 

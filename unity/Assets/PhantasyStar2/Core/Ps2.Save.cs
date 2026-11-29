@@ -136,7 +136,11 @@ namespace PhantasyStar2
                 var (dy, dx) = df != null ? df.ToOriginal(g.dungeon_y, g.dungeon_x) : (g.dungeon_y, g.dungeon_x);
                 put16(p, o + 0x4C, g.dungeon_map); put16(p, o + 0x4E, dy);        put16(p, o + 0x50, dx);
             }
-            put16(p, o + 0x52, g.jet_scooter); put16(p, o + 0x54, g.scooter_y);  put16(p, o + 0x56, g.scooter_x);
+            {   /* parked on gen2's Motavia: saved as the original's nearest place */
+                var sf = g.scooter_gen2 ? ps2_gen2_field?.Invoke(g, MAP_MOTA_OVERWORLD) : null;
+                var (sy, sx) = sf != null ? sf.ToOriginal(g.scooter_y, g.scooter_x) : (g.scooter_y, g.scooter_x);
+                put16(p, o + 0x52, g.jet_scooter); put16(p, o + 0x54, sy);         put16(p, o + 0x56, sx);
+            }
             put16(p, o + 0x58, g.planet);
             put16(p, o + 0x5A, g.save_planet);
             put16(p, o + 0x5C, g.save_town);
@@ -164,6 +168,7 @@ namespace PhantasyStar2
             g.dungeon_map = get16(p, o + 0x4C); g.dungeon_y = get16(p, o + 0x4E); g.dungeon_x = get16(p, o + 0x50);
             g.dungeon_gen2 = false;                                   /* saves hold the original's places */
             g.jet_scooter = get16(p, o + 0x52); g.scooter_y = get16(p, o + 0x54); g.scooter_x = get16(p, o + 0x56);
+            g.scooter_gen2 = false;
             g.planet = get16(p, o + 0x58);
             g.save_planet = get16(p, o + 0x5A);
             g.save_town = get16(p, o + 0x5C);
