@@ -1087,6 +1087,11 @@ namespace PhantasyStar2.EditorTools
                                     Note($"    {t.Id} at {t.x >> 4},{t.y >> 4}: beside {(Beside(reach, t, Scratch(m), out _, out _) ? "yes" : "no")}");
                         }
 
+                    if (fair)
+                    {
+                        townInReach = false;
+                        foreach (int m in reach.maps) if (InTown(m)) townInReach = true;
+                    }
                     // without cheats: heal, revive and train first, as a player would
                     if (fair && FairTurn(reach)) continue;
 

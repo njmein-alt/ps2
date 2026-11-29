@@ -69,7 +69,10 @@ namespace PhantasyStar2.EditorTools
 
         /// <summary>Below the level for this point of the story: only towns, and training
         /// beside them (the reference player fights near each town before going on).</summary>
-        static bool TownOnly() => fair && MinLevel() < grindTo && easyStreak < 40;   // or the fights here are easy now
+        // or the fights here are easy now; and only where a town is within reach (not in the
+        // Gaira prison, where the only way on is the story)
+        static bool TownOnly() => fair && townInReach && MinLevel() < grindTo && easyStreak < 40;
+        static bool townInReach;
 
         /// <summary>A fight the party had to run from: three since the last save mean it is
         /// too weak for where it is.</summary>
