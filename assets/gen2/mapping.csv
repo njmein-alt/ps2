@@ -1,0 +1,938 @@
+gen2,original,confidence,note
+BTLDAT/0000.png,fonts/f-game-font-japanese.png,loose,"menu/battle HUD sheet: window frames, gauges, icons and menu text; the Genesis font sheet holds the equivalent frames and icons"
+BTLDAT/0001.png,fonts/f-game-font-japanese.png,loose,"menu/battle HUD sheet: window frames, gauges, icons and menu text; the Genesis font sheet holds the equivalent frames and icons"
+BTLDAT/0002.png,fonts/f-game-font-japanese.png,loose,"menu/battle HUD sheet: window frames, gauges, icons and menu text; the Genesis font sheet holds the equivalent frames and icons"
+BTLDAT/0003.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLDAT/0004.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLDAT/0005.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLDAT/0006.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLDAT/0007.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLDAT/0008.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLDAT/0009.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLDAT/0010.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLDAT/0011.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLDAT/0012.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLDAT/0013.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLDAT/0014.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLDAT/0015.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLDAT/0016.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLDAT/0017.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLDAT/0018.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLDAT/0019.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLDAT/0020.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLDAT/0021.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLDAT/0022.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLDAT/0023.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLDAT/0024.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLDAT/0025.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLDAT/0026.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLDAT/0027.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLDAT/0028.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLDAT/0029.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLDAT/0030.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLDAT/0031.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLDAT/0032.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLDAT/0033.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLDAT/0034.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLDAT/0035.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLDAT/0036.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLDAT/0037.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLDAT/0038.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLDAT/0039.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLDAT/0040.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLDAT/0041.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLDAT/0042.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLDAT/0043.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLDAT/0044.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLDAT/0045.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLDAT/0046.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLDAT/0047.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLDAT/0048.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLDAT/0049.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLDAT/0050.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLDAT/0051.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLDAT/0052.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLDAT/0053.png,party/walking_sprites/w-sprites-party-walking-all-directions.png,loose,tiny party icons for the battle order display; nearest are the small walking sprites
+BTLDAT/0054.png,party/battle_sprites/b-sprites-r-battle-2.png,high,Rolf battle sprites and attack frames
+BTLDAT/0055.png,party/battle_sprites/b-sprites-r-battle-2.png,high,Rolf battle sprites and attack frames
+BTLDAT/0056.png,party/battle_sprites/b-sprites-r-battle-2.png,high,Rolf battle sprites and attack frames
+BTLDAT/0057.png,party/battle_sprites/b-sprites-r-battle-2.png,high,Rolf battle sprites and attack frames
+BTLDAT/0058.png,party/battle_sprites/b-sprites-r-battle-2.png,high,Rolf battle sprites and attack frames
+BTLDAT/0059.png,party/battle_sprites/b-sprites-r-battle-2.png,high,Rolf battle sprites and attack frames
+BTLDAT/0060.png,party/battle_sprites/b-sprites-r-battle-2.png,high,Rolf battle sprites and attack frames
+BTLDAT/0061.png,party/battle_sprites/b-sprites-n-battle.png,low,"small pink figure with green claw slashes, probably Nei"
+BTLDAT/0062.png,party/battle_sprites/b-sprites-n-battle.png,high,Nei battle sprites and attack frames
+BTLDAT/0063.png,party/battle_sprites/b-sprites-n-battle.png,high,Nei battle sprites and attack frames
+BTLDAT/0064.png,party/battle_sprites/b-sprites-n-battle.png,high,Nei battle sprites and attack frames
+BTLDAT/0065.png,party/battle_sprites/b-sprites-n-battle.png,high,Nei battle sprites and attack frames
+BTLDAT/0066.png,party/battle_sprites/b-sprites-r-battle.png,low,Rudo battle sprites and attack frames
+BTLDAT/0067.png,party/battle_sprites/b-sprites-n-battle.png,low,"small pink figure with green claw slashes, probably Nei"
+BTLDAT/0068.png,party/battle_sprites/b-sprites-n-battle.png,low,"small pink figure with green claw slashes, probably Nei"
+BTLDAT/0069.png,party/battle_sprites/b-sprites-n-battle.png,low,"small pink figure with green claw slashes, probably Nei"
+BTLDAT/0070.png,party/battle_sprites/b-sprites-r-battle.png,high,Rudo battle sprites and attack frames
+BTLDAT/0071.png,party/battle_sprites/b-sprites-r-battle.png,high,Rudo battle sprites and attack frames
+BTLDAT/0072.png,party/battle_sprites/b-sprites-r-battle.png,high,Rudo battle sprites and attack frames
+BTLDAT/0073.png,party/battle_sprites/b-sprites-r-battle.png,high,Rudo battle sprites and attack frames
+BTLDAT/0074.png,party/battle_sprites/b-sprites-r-battle.png,high,Rudo battle sprites and attack frames
+BTLDAT/0075.png,party/battle_sprites/b-sprites-r-battle.png,high,Rudo battle sprites and attack frames
+BTLDAT/0076.png,party/battle_sprites/b-sprites-r-battle.png,high,Rudo battle sprites and attack frames
+BTLDAT/0077.png,party/battle_sprites/b-sprites-r-battle.png,high,Rudo battle sprites and attack frames
+BTLDAT/0078.png,party/battle_sprites/b-sprites-a-battle.png,high,Amy battle sprites and attack frames
+BTLDAT/0079.png,party/battle_sprites/b-sprites-a-battle.png,high,Amy battle sprites and attack frames
+BTLDAT/0080.png,party/battle_sprites/b-sprites-a-battle.png,high,Amy battle sprites and attack frames
+BTLDAT/0081.png,party/battle_sprites/b-sprites-a-battle.png,high,Amy battle sprites and attack frames
+BTLDAT/0082.png,party/battle_sprites/b-sprites-a-battle.png,high,Amy battle sprites and attack frames
+BTLDAT/0083.png,party/battle_sprites/b-sprites-n-battle.png,low,"small pink figure with green claw slashes, probably Nei"
+BTLDAT/0084.png,party/battle_sprites/b-sprites-n-battle.png,low,"small pink figure with green claw slashes, probably Nei"
+BTLDAT/0085.png,party/battle_sprites/b-sprites-h-battle.png,high,Hugh battle sprites and attack frames
+BTLDAT/0086.png,party/battle_sprites/b-sprites-h-battle.png,high,Hugh battle sprites and attack frames
+BTLDAT/0087.png,party/battle_sprites/b-sprites-h-battle.png,high,Hugh battle sprites and attack frames
+BTLDAT/0088.png,party/battle_sprites/b-sprites-h-battle.png,high,Hugh battle sprites and attack frames
+BTLDAT/0089.png,party/battle_sprites/b-sprites-h-battle.png,high,Hugh battle sprites and attack frames
+BTLDAT/0090.png,party/battle_sprites/b-sprites-h-battle.png,high,Hugh battle sprites and attack frames
+BTLDAT/0091.png,party/battle_sprites/b-sprites-h-battle.png,high,Hugh battle sprites and attack frames
+BTLDAT/0092.png,party/battle_sprites/b-sprites-n-battle.png,low,"small pink figure with green claw slashes, probably Nei"
+BTLDAT/0093.png,party/battle_sprites/b-sprites-n-battle.png,low,"small pink figure with green claw slashes, probably Nei"
+BTLDAT/0094.png,party/battle_sprites/b-sprites-a-battle-2.png,high,Anna battle sprites and attack frames
+BTLDAT/0095.png,party/battle_sprites/b-sprites-a-battle-2.png,high,Anna battle sprites and attack frames
+BTLDAT/0096.png,party/battle_sprites/b-sprites-a-battle-2.png,high,Anna battle sprites and attack frames
+BTLDAT/0097.png,party/battle_sprites/b-sprites-a-battle-2.png,high,Anna battle sprites and attack frames
+BTLDAT/0098.png,party/battle_sprites/b-sprites-a-battle-2.png,high,Anna battle sprites and attack frames
+BTLDAT/0099.png,party/battle_sprites/b-sprites-a-battle-2.png,high,Anna battle sprites and attack frames
+BTLDAT/0100.png,party/battle_sprites/b-sprites-a-battle-2.png,high,Anna battle sprites and attack frames
+BTLDAT/0101.png,party/battle_sprites/b-sprites-a-battle-2.png,high,Anna battle sprites and attack frames
+BTLDAT/0102.png,party/battle_sprites/b-sprites-k-battle.png,high,Kain battle sprites and attack frames
+BTLDAT/0103.png,party/battle_sprites/b-sprites-k-battle.png,high,Kain battle sprites and attack frames
+BTLDAT/0104.png,party/battle_sprites/b-sprites-k-battle.png,high,Kain battle sprites and attack frames
+BTLDAT/0105.png,party/battle_sprites/b-sprites-k-battle.png,high,Kain battle sprites and attack frames
+BTLDAT/0106.png,party/battle_sprites/b-sprites-k-battle.png,high,Kain battle sprites and attack frames
+BTLDAT/0107.png,party/battle_sprites/b-sprites-k-battle.png,high,Kain battle sprites and attack frames
+BTLDAT/0108.png,party/battle_sprites/b-sprites-k-battle.png,high,Kain battle sprites and attack frames
+BTLDAT/0109.png,party/battle_sprites/b-sprites-n-battle.png,low,"small pink figure with green claw slashes, probably Nei"
+BTLDAT/0110.png,party/battle_sprites/b-sprites-s-battle.png,high,Shir battle sprites and attack frames
+BTLDAT/0111.png,party/battle_sprites/b-sprites-s-battle.png,high,Shir battle sprites and attack frames
+BTLDAT/0112.png,party/battle_sprites/b-sprites-s-battle.png,high,Shir battle sprites and attack frames
+BTLDAT/0113.png,party/battle_sprites/b-sprites-s-battle.png,high,Shir battle sprites and attack frames
+BTLDAT/0114.png,party/battle_sprites/b-sprites-r-battle.png,low,Rudo battle sprites and attack frames
+BTLDAT/0115.png,party/battle_sprites/b-sprites-n-battle.png,low,"small pink figure with green claw slashes, probably Nei"
+BTLDAT/0116.png,party/battle_sprites/b-sprites-n-battle.png,low,"small pink figure with green claw slashes, probably Nei"
+BTLDAT/0117.png,party/battle_sprites/b-sprites-n-battle.png,low,"small pink figure with green claw slashes, probably Nei"
+BTLDAT/0126.png,battle_effects/weapons/w-n-shot-fired.png,loose,"weapon shots, muzzle sparks and impact puffs; nearest is the N-shot"
+BTLDAT/0128.png,battle_effects/techniques/t-foi.png,loose,"fire technique effects (flames, fireballs, fire pillars); nearest is Foi"
+BTLDAT/0129.png,battle_effects/techniques/t-foi.png,loose,"fire technique effects (flames, fireballs, fire pillars); nearest is Foi"
+BTLDAT/0130.png,battle_effects/techniques/t-foi.png,loose,"fire technique effects (flames, fireballs, fire pillars); nearest is Foi"
+BTLDAT/0131.png,battle_effects/techniques/t-gaj-hit.png,loose,"ice/crystal shard effects; Genesis has no ice element, nearest in role is Gaj (piercing shards)"
+BTLDAT/0132.png,battle_effects/techniques/t-gaj-hit.png,loose,"ice/crystal shard effects; Genesis has no ice element, nearest in role is Gaj (piercing shards)"
+BTLDAT/0133.png,battle_effects/techniques/t-gaj-hit.png,loose,"ice/crystal shard effects; Genesis has no ice element, nearest in role is Gaj (piercing shards)"
+BTLDAT/0134.png,battle_effects/techniques/t-tsu-cast.png,loose,"lightning technique effects (bolts, sparks); nearest is Tsu"
+BTLDAT/0135.png,battle_effects/techniques/t-tsu-cast.png,loose,"lightning technique effects (bolts, sparks); nearest is Tsu"
+BTLDAT/0136.png,battle_effects/techniques/t-tsu-cast.png,loose,"lightning technique effects (bolts, sparks); nearest is Tsu"
+BTLDAT/0137.png,battle_effects/techniques/t-zan-cast.png,loose,"wind technique effects (tornados, wind blades); nearest is Zan"
+BTLDAT/0138.png,battle_effects/techniques/t-zan-cast.png,loose,"wind technique effects (tornados, wind blades); nearest is Zan"
+BTLDAT/0139.png,battle_effects/techniques/t-zan-cast.png,loose,"wind technique effects (tornados, wind blades); nearest is Zan"
+BTLDAT/0140.png,battle_effects/techniques/t-gra-cast.png,loose,glowing energy orbs and spheres; nearest is the Gra cast
+BTLDAT/0141.png,battle_effects/techniques/t-gra-cast.png,loose,glowing energy orbs and spheres; nearest is the Gra cast
+BTLDAT/0142.png,battle_effects/techniques/t-gra-cast.png,loose,glowing energy orbs and spheres; nearest is the Gra cast
+BTLDAT/0143.png,battle_effects/techniques/t-gen.png,loose,bright star bursts and radial flashes; nearest is Gen
+BTLDAT/0144.png,battle_effects/techniques/t-gen.png,loose,bright star bursts and radial flashes; nearest is Gen
+BTLDAT/0145.png,battle_effects/techniques/t-gen.png,loose,bright star bursts and radial flashes; nearest is Gen
+BTLDAT/0146.png,battle_effects/weapons/w-slasher-thrown.png,loose,crescent blades/boomerang arcs; nearest is the slasher
+BTLDAT/0147.png,battle_effects/techniques/t-eijia-hit.png,loose,"teal/green sparkle clusters, healing and support casts; Genesis healing has no dedicated effect file, nearest is the Eijia sparkle"
+BTLDAT/0148.png,map_npcs_and_objects/effects/e-explosion.png,loose,smoke and cloud puffs; nearest is the explosion sprite
+BTLDAT/0149.png,battle_effects/weapons/w-pulse-cannon.png,loose,long beam and targeting reticles; nearest is the pulse cannon
+BTLDAT/0150.png,battle_effects/techniques/t-deban-hit.png,loose,"expanding coloured rings (barrier/status casts); nearest is Deban, also similar to Shift"
+BTLDAT/0151.png,battle_effects/techniques/t-deban-hit.png,loose,"expanding coloured rings (barrier/status casts); nearest is Deban, also similar to Shift"
+BTLDAT/0152.png,battle_effects/techniques/t-gra-hit.png,loose,explosion clusters; nearest is the Gra blast
+BTLDAT/0153.png,battle_effects/techniques/t-gra-hit.png,loose,explosion clusters; nearest is the Gra blast
+BTLDAT/0154.png,battle_effects/techniques/t-gra-hit.png,loose,explosion clusters; nearest is the Gra blast
+BTLDAT/0155.png,battle_effects/techniques/t-gra-hit.png,loose,explosion clusters; nearest is the Gra blast
+BTLDAT/0156.png,battle_effects/techniques/t-gra-hit.png,loose,explosion clusters; nearest is the Gra blast
+BTLDAT/0157.png,battle_effects/techniques/t-gra-hit.png,loose,explosion clusters; nearest is the Gra blast
+BTLDAT/0158.png,battle_effects/techniques/t-foi.png,loose,"fire technique effects (flames, fireballs, fire pillars); nearest is Foi"
+BTLDAT/0159.png,battle_effects/techniques/t-foi.png,loose,"fire technique effects (flames, fireballs, fire pillars); nearest is Foi"
+BTLDAT/0160.png,battle_effects/techniques/t-gra-cast.png,loose,glowing energy orbs and spheres; nearest is the Gra cast
+BTLDAT/0161.png,battle_effects/techniques/t-gra-cast.png,loose,glowing energy orbs and spheres; nearest is the Gra cast
+BTLDAT/0162.png,battle_effects/weapons/w-slasher-thrown.png,loose,crescent blades/boomerang arcs; nearest is the slasher
+BTLDAT/0163.png,battle_effects/weapons/w-slasher-thrown.png,loose,crescent blades/boomerang arcs; nearest is the slasher
+BTLDAT/0164.png,battle_effects/techniques/t-megid-cast.png,loose,purple dark clouds and void textures; nearest is Megid
+BTLDAT/0165.png,battle_effects/techniques/t-tsu-cast.png,loose,"lightning technique effects (bolts, sparks); nearest is Tsu"
+BTLDAT/0166.png,battle_effects/techniques/t-gen.png,loose,bright star bursts and radial flashes; nearest is Gen
+BTLDAT/0167.png,battle_effects/weapons/w-pulse-cannon.png,loose,long beam and targeting reticles; nearest is the pulse cannon
+BTLDAT/0168.png,battle_effects/techniques/t-tsu-cast.png,loose,"lightning technique effects (bolts, sparks); nearest is Tsu"
+BTLDAT/0169.png,battle_effects/techniques/t-gra-cast.png,loose,glowing energy orbs and spheres; nearest is the Gra cast
+BTLDAT/0170.png,battle_effects/weapons/w-slasher-thrown.png,loose,crescent blades/boomerang arcs; nearest is the slasher
+BTLDAT/0171.png,battle_effects/weapons/w-slasher-thrown.png,loose,crescent blades/boomerang arcs; nearest is the slasher
+BTLDAT/0172.png,battle_effects/techniques/t-deban-hit.png,loose,"expanding coloured rings (barrier/status casts); nearest is Deban, also similar to Shift"
+BTLDAT/0173.png,battle_effects/techniques/t-eijia-hit.png,loose,"teal/green sparkle clusters, healing and support casts; Genesis healing has no dedicated effect file, nearest is the Eijia sparkle"
+BTLDAT/0174.png,battle_effects/techniques/t-eijia-hit.png,loose,"teal/green sparkle clusters, healing and support casts; Genesis healing has no dedicated effect file, nearest is the Eijia sparkle"
+BTLDAT/0175.png,battle_effects/techniques/t-deban-hit.png,loose,"expanding coloured rings (barrier/status casts); nearest is Deban, also similar to Shift"
+BTLDAT/0176.png,battle_effects/techniques/t-eijia-hit.png,loose,"teal/green sparkle clusters, healing and support casts; Genesis healing has no dedicated effect file, nearest is the Eijia sparkle"
+BTLDAT/0177.png,battle_effects/techniques/t-eijia-hit.png,loose,"teal/green sparkle clusters, healing and support casts; Genesis healing has no dedicated effect file, nearest is the Eijia sparkle"
+BTLDAT/0178.png,battle_effects/techniques/t-eijia-hit.png,loose,"teal/green sparkle clusters, healing and support casts; Genesis healing has no dedicated effect file, nearest is the Eijia sparkle"
+BTLDAT/0179.png,battle_effects/techniques/t-eijia-hit.png,loose,"teal/green sparkle clusters, healing and support casts; Genesis healing has no dedicated effect file, nearest is the Eijia sparkle"
+BTLDAT/0180.png,battle_effects/techniques/t-deban-hit.png,loose,"expanding coloured rings (barrier/status casts); nearest is Deban, also similar to Shift"
+BTLDAT/0181.png,battle_effects/techniques/t-eijia-hit.png,loose,"teal/green sparkle clusters, healing and support casts; Genesis healing has no dedicated effect file, nearest is the Eijia sparkle"
+BTLDAT/0182.png,battle_effects/techniques/t-eijia-hit.png,loose,"teal/green sparkle clusters, healing and support casts; Genesis healing has no dedicated effect file, nearest is the Eijia sparkle"
+BTLDAT/0183.png,battle_effects/techniques/t-eijia-hit.png,loose,"teal/green sparkle clusters, healing and support casts; Genesis healing has no dedicated effect file, nearest is the Eijia sparkle"
+BTLDAT/0184.png,battle_effects/techniques/t-eijia-hit.png,loose,"teal/green sparkle clusters, healing and support casts; Genesis healing has no dedicated effect file, nearest is the Eijia sparkle"
+BTLDAT/0185.png,battle_effects/enemy_attacks/e-attacks-fanbite-acid-shot.png,loose,poison/acid clouds; nearest is the Fanbite acid shot
+BTLDAT/0186.png,battle_effects/techniques/t-megid-cast.png,loose,purple dark clouds and void textures; nearest is Megid
+BTLDAT/0187.png,battle_effects/techniques/t-deban-hit.png,loose,"expanding coloured rings (barrier/status casts); nearest is Deban, also similar to Shift"
+BTLDAT/0188.png,battle_effects/techniques/t-eijia-hit.png,loose,"teal/green sparkle clusters, healing and support casts; Genesis healing has no dedicated effect file, nearest is the Eijia sparkle"
+BTLDAT/0189.png,battle_effects/techniques/t-eijia-hit.png,loose,"teal/green sparkle clusters, healing and support casts; Genesis healing has no dedicated effect file, nearest is the Eijia sparkle"
+BTLDAT/0190.png,battle_effects/techniques/t-deban-hit.png,loose,"expanding coloured rings (barrier/status casts); nearest is Deban, also similar to Shift"
+BTLDAT/0191.png,battle_effects/techniques/t-eijia-hit.png,loose,"teal/green sparkle clusters, healing and support casts; Genesis healing has no dedicated effect file, nearest is the Eijia sparkle"
+BTLDAT/0192.png,battle_effects/techniques/t-eijia-hit.png,loose,"teal/green sparkle clusters, healing and support casts; Genesis healing has no dedicated effect file, nearest is the Eijia sparkle"
+BTLDAT/0193.png,battle_effects/techniques/t-eijia-hit.png,loose,"teal/green sparkle clusters, healing and support casts; Genesis healing has no dedicated effect file, nearest is the Eijia sparkle"
+BTLDAT/0194.png,battle_effects/techniques/t-eijia-hit.png,loose,"teal/green sparkle clusters, healing and support casts; Genesis healing has no dedicated effect file, nearest is the Eijia sparkle"
+BTLDAT/0195.png,battle_effects/techniques/t-eijia-hit.png,loose,"teal/green sparkle clusters, healing and support casts; Genesis healing has no dedicated effect file, nearest is the Eijia sparkle"
+BTLDAT/0196.png,battle_effects/techniques/t-eijia-hit.png,loose,"teal/green sparkle clusters, healing and support casts; Genesis healing has no dedicated effect file, nearest is the Eijia sparkle"
+BTLDAT/0197.png,,loose,mixed small effect pieces with no clear Genesis counterpart
+BTLDAT/0198.png,battle_effects/techniques/t-gra-cast.png,loose,glowing energy orbs and spheres; nearest is the Gra cast
+BTLDAT/0199.png,battle_effects/techniques/t-eijia-hit.png,loose,"teal/green sparkle clusters, healing and support casts; Genesis healing has no dedicated effect file, nearest is the Eijia sparkle"
+BTLDAT/0200.png,battle_effects/techniques/t-gaj-hit.png,loose,"ice/crystal shard effects; Genesis has no ice element, nearest in role is Gaj (piercing shards)"
+BTLDAT/0201.png,battle_effects/enemy_attacks/e-attacks-fanbite-acid-shot.png,loose,poison/acid clouds; nearest is the Fanbite acid shot
+BTLDAT/0202.png,battle_effects/techniques/t-gra-cast.png,loose,glowing energy orbs and spheres; nearest is the Gra cast
+BTLDAT/0203.png,battle_effects/techniques/t-gra-hit.png,loose,explosion clusters; nearest is the Gra blast
+BTLDAT/0204.png,battle_effects/techniques/t-zan-cast.png,loose,"wind technique effects (tornados, wind blades); nearest is Zan"
+BTLDAT/0205.png,battle_effects/techniques/t-megid-cast.png,loose,purple dark clouds and void textures; nearest is Megid
+BTLDAT/0206.png,battle_effects/techniques/t-megid-cast.png,loose,purple dark clouds and void textures; nearest is Megid
+BTLDAT/0207.png,battle_effects/techniques/t-megid-cast.png,loose,purple dark clouds and void textures; nearest is Megid
+BTLDAT/0208.png,battle_effects/techniques/t-megid-cast.png,loose,purple dark clouds and void textures; nearest is Megid
+BTLDAT/0209.png,battle_effects/techniques/t-megid-cast.png,loose,purple dark clouds and void textures; nearest is Megid
+BTLDAT/0210.png,map_npcs_and_objects/effects/e-explosion.png,loose,smoke and cloud puffs; nearest is the explosion sprite
+BTLDAT/0211.png,map_npcs_and_objects/effects/e-explosion.png,loose,smoke and cloud puffs; nearest is the explosion sprite
+BTLDAT/0212.png,portraits/party/p-r-portrait-2.png,medium,Rolf battle figure (back view); closest original is the portrait
+BTLDAT/0213.png,portraits/party/p-n-portrait.png,medium,Nei battle figure (back view); closest original is the portrait
+BTLDAT/0214.png,portraits/party/p-r-portrait.png,medium,Rudo battle figure (back view); closest original is the portrait
+BTLDAT/0215.png,portraits/party/p-a-portrait-2.png,medium,Amy battle figure (back view); closest original is the portrait
+BTLDAT/0216.png,portraits/party/p-h-portrait.png,medium,Hugh battle figure (back view); closest original is the portrait
+BTLDAT/0217.png,portraits/party/p-a-portrait.png,medium,Anna battle figure (back view); closest original is the portrait
+BTLDAT/0218.png,portraits/party/p-k-portrait.png,medium,Kain battle figure (back view); closest original is the portrait
+BTLDAT/0219.png,portraits/party/p-s-portrait.png,medium,Shir battle figure (back view); closest original is the portrait
+BTLDAT/0220.png,portraits/party/p-r-portrait-2.png,high,Rolf face portrait
+BTLDAT/0221.png,portraits/party/p-n-portrait.png,high,Nei face portrait
+BTLDAT/0222.png,portraits/party/p-r-portrait.png,high,Rudo face portrait
+BTLDAT/0223.png,portraits/party/p-a-portrait-2.png,high,Amy face portrait
+BTLDAT/0224.png,portraits/party/p-h-portrait.png,high,Hugh face portrait
+BTLDAT/0225.png,portraits/party/p-a-portrait.png,high,Anna face portrait
+BTLDAT/0226.png,portraits/party/p-k-portrait.png,high,Kain face portrait
+BTLDAT/0227.png,portraits/party/p-s-portrait.png,high,Shir face portrait
+BTLSYS/0000.png,fonts/f-game-font-japanese.png,loose,"menu/battle HUD sheet: window frames, gauges, icons and menu text; the Genesis font sheet holds the equivalent frames and icons"
+BTLSYS/0001.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLSYS/0002.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLSYS/0003.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLSYS/0004.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLSYS/0005.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLSYS/0006.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLSYS/0007.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLSYS/0008.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLSYS/0009.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLSYS/0010.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLSYS/0011.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLSYS/0012.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLSYS/0013.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLSYS/0014.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLSYS/0015.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLSYS/0016.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLSYS/0017.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLSYS/0018.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLSYS/0019.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLSYS/0020.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLSYS/0021.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLSYS/0022.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLSYS/0023.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLSYS/0024.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLSYS/0025.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLSYS/0026.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
+BTLSYS/0027.png,screens/title/t-game-over-background.png,high,game over screen
+BTLSYS/0029.png,map_npcs_and_objects/effects/e-explosion.png,loose,smoke and cloud puffs; nearest is the explosion sprite
+BTLSYS/0030.png,map_npcs_and_objects/effects/e-explosion.png,loose,smoke and cloud puffs; nearest is the explosion sprite
+BTLSYS/0032.png,,loose,mixed small effect pieces with no clear Genesis counterpart
+BTLSYS/0033.png,battle_effects/techniques/t-foi.png,loose,"fire technique effects (flames, fireballs, fire pillars); nearest is Foi"
+BTLSYS/0034.png,battle_effects/techniques/t-zan-cast.png,loose,"wind technique effects (tornados, wind blades); nearest is Zan"
+BTLSYS/0035.png,battle_effects/techniques/t-zan-cast.png,loose,"wind technique effects (tornados, wind blades); nearest is Zan"
+BTLSYS/0036.png,battle_effects/techniques/t-tsu-cast.png,loose,"lightning technique effects (bolts, sparks); nearest is Tsu"
+BTLSYS/0037.png,battle_effects/techniques/t-tsu-cast.png,loose,"lightning technique effects (bolts, sparks); nearest is Tsu"
+BTLSYS/0038.png,battle_effects/techniques/t-gaj-hit.png,loose,"ice/crystal shard effects; Genesis has no ice element, nearest in role is Gaj (piercing shards)"
+BTLSYS/0039.png,battle_effects/techniques/t-gaj-hit.png,loose,"ice/crystal shard effects; Genesis has no ice element, nearest in role is Gaj (piercing shards)"
+BTLSYS/0040.png,battle_effects/techniques/t-deban-hit.png,loose,"expanding coloured rings (barrier/status casts); nearest is Deban, also similar to Shift"
+BTLSYS/0041.png,battle_effects/techniques/t-eijia-hit.png,loose,"teal/green sparkle clusters, healing and support casts; Genesis healing has no dedicated effect file, nearest is the Eijia sparkle"
+BTLSYS/0042.png,battle_effects/techniques/t-eijia-hit.png,loose,"teal/green sparkle clusters, healing and support casts; Genesis healing has no dedicated effect file, nearest is the Eijia sparkle"
+BTLSYS/0043.png,battle_effects/techniques/t-gaj-hit.png,loose,"ice/crystal shard effects; Genesis has no ice element, nearest in role is Gaj (piercing shards)"
+BTLSYS/0044.png,battle_effects/techniques/t-eijia-hit.png,loose,"teal/green sparkle clusters, healing and support casts; Genesis healing has no dedicated effect file, nearest is the Eijia sparkle"
+BTLSYS/0045.png,battle_effects/techniques/t-megid-cast.png,loose,purple dark clouds and void textures; nearest is Megid
+BTLSYS/0046.png,battle_effects/techniques/t-deban-hit.png,loose,"expanding coloured rings (barrier/status casts); nearest is Deban, also similar to Shift"
+BTLSYS/0047.png,battle_effects/techniques/t-foi.png,loose,"fire technique effects (flames, fireballs, fire pillars); nearest is Foi"
+BTLSYS/0048.png,battle_effects/weapons/w-pulse-cannon.png,loose,long beam and targeting reticles; nearest is the pulse cannon
+BTLSYS/0049.png,battle_effects/techniques/t-tsu-cast.png,loose,"lightning technique effects (bolts, sparks); nearest is Tsu"
+BTLSYS/0050.png,battle_effects/techniques/t-gen.png,loose,bright star bursts and radial flashes; nearest is Gen
+BTLSYS/0051.png,battle_effects/techniques/t-foi.png,loose,"fire technique effects (flames, fireballs, fire pillars); nearest is Foi"
+BTLSYS/0052.png,map_npcs_and_objects/effects/e-explosion.png,loose,smoke and cloud puffs; nearest is the explosion sprite
+BTLSYS/0053.png,battle_effects/techniques/t-zan-cast.png,loose,"wind technique effects (tornados, wind blades); nearest is Zan"
+BTLSYS/0054.png,battle_effects/techniques/t-foi.png,loose,"fire technique effects (flames, fireballs, fire pillars); nearest is Foi"
+BTLSYS/0055.png,battle_effects/techniques/t-tsu-cast.png,loose,"lightning technique effects (bolts, sparks); nearest is Tsu"
+BTLSYS/0056.png,battle_effects/techniques/t-foi.png,loose,"fire technique effects (flames, fireballs, fire pillars); nearest is Foi"
+BTLSYS/0057.png,battle_effects/techniques/t-eijia-hit.png,loose,"teal/green sparkle clusters, healing and support casts; Genesis healing has no dedicated effect file, nearest is the Eijia sparkle"
+BTLSYS/0058.png,battle_effects/techniques/t-eijia-hit.png,loose,"teal/green sparkle clusters, healing and support casts; Genesis healing has no dedicated effect file, nearest is the Eijia sparkle"
+BTLSYS/0059.png,battle_effects/techniques/t-gaj-hit.png,loose,"ice/crystal shard effects; Genesis has no ice element, nearest in role is Gaj (piercing shards)"
+BTLSYS/0060.png,battle_effects/techniques/t-gra-cast.png,loose,glowing energy orbs and spheres; nearest is the Gra cast
+BTLSYS/0061.png,battle_effects/techniques/t-eijia-hit.png,loose,"teal/green sparkle clusters, healing and support casts; Genesis healing has no dedicated effect file, nearest is the Eijia sparkle"
+BTLSYS/0062.png,map_npcs_and_objects/effects/e-explosion.png,loose,smoke and cloud puffs; nearest is the explosion sprite
+BTLSYS/0063.png,screens/backgrounds/b-battle-background.png,loose,"battle background (road, ruins, rooftop); Genesis used one generic background"
+BTLSYS/0064.png,screens/backgrounds/b-battle-background.png,loose,"battle background (road, ruins, rooftop); Genesis used one generic background"
+BTLSYS/0065.png,battle_effects/techniques/t-tsu-cast.png,loose,"lightning technique effects (bolts, sparks); nearest is Tsu"
+BTLSYS/0066.png,screens/backgrounds/b-battle-background.png,loose,"battle background (road, ruins, rooftop); Genesis used one generic background"
+BTLSYS/0067.png,battle_effects/enemy_attacks/e-attacks-fanbite-acid-shot.png,loose,"monster attack pieces (horns, whips, claws); nearest is the only original enemy-attack sheet"
+BTLSYS/0068.png,,loose,solid black fill (screen fade)
+EVENT/0027.png,portraits/party/p-n-portrait.png,loose,Nei-like face in a purple swirl (opening dream)
+EVENT/0028.png,screens/cutscenes/c-t-spaceship-1.png,medium,Rudo at the spaceship console (originals 1-5 are the monitor frames)
+EVENT/0029.png,screens/cutscenes/c-t-spaceship-1.png,medium,Rudo at the spaceship console
+EVENT/0030.png,portraits/party/p-r-portrait-2.png,loose,Rolf holding Nei (story scene); see also p-n-portrait
+EVENT/0031.png,portraits/party/p-r-portrait-2.png,loose,Rolf holding Nei (story scene); see also p-n-portrait
+EVENT/0032.png,portraits/party/p-n-portrait.png,loose,"Nei close-up, eyes open"
+EVENT/0033.png,portraits/party/p-n-portrait.png,loose,"Nei close-up, eyes closed"
+EVENT/0034.png,portraits/party/p-r-portrait-2.png,high,Rolf full figure
+EVENT/0035.png,portraits/party/p-r-portrait-2.png,high,"Rolf full figure, legs"
+EVENT/0036.png,portraits/party/p-n-portrait.png,high,Nei full figure
+EVENT/0037.png,portraits/party/p-n-portrait.png,high,"Nei full figure, legs"
+EVENT/0038.png,portraits/party/p-r-portrait.png,high,Rudo intro
+EVENT/0039.png,portraits/party/p-r-portrait.png,high,"Rudo intro, legs"
+EVENT/0040.png,portraits/party/p-a-portrait-2.png,high,Amy intro
+EVENT/0041.png,portraits/party/p-a-portrait-2.png,high,"Amy intro, legs"
+EVENT/0042.png,portraits/party/p-h-portrait.png,high,Hugh intro
+EVENT/0043.png,portraits/party/p-h-portrait.png,high,"Hugh intro, legs"
+EVENT/0044.png,portraits/party/p-a-portrait.png,high,Anna intro
+EVENT/0045.png,portraits/party/p-a-portrait.png,high,"Anna intro, legs"
+EVENT/0046.png,portraits/party/p-k-portrait.png,high,Kain intro
+EVENT/0047.png,portraits/party/p-k-portrait.png,high,"Kain intro, legs"
+EVENT/0048.png,portraits/party/p-s-portrait.png,high,Shir intro
+EVENT/0049.png,portraits/party/p-s-portrait.png,high,"Shir intro, legs"
+EVENT/0050.png,,loose,line drawing of a biomonster (story illustration)
+EVENT/0051.png,,loose,Rolf drifting in the opening dream
+EVENT/0052.png,portraits/party/p-n-portrait.png,loose,Nei talking to Rolf
+EVENT/0053.png,portraits/party/p-n-portrait.png,loose,Nei talking to Rolf
+EVENT/0054.png,enemies/d/d-force-dark-force.png,loose,opening dream: the heroine facing Dark Force
+EVENT/0055.png,enemies/d/d-force-dark-force.png,loose,"opening dream, second frame"
+EVENT/0056.png,portraits/party/p-r-portrait-2.png,loose,Rolf waking up in bed
+EVENT/0057.png,,loose,small window icon
+EVENT/0058.png,map_npcs_and_objects/creatures/c-darum.png,loose,crouching man in green (Darum)
+EVENT/0064.png,screens/title/t-background-only.png,loose,small planet and ship sprites
+EVENT/0065.png,screens/title/t-background-only.png,loose,small planet sprites
+EVENT/0066.png,map_tilesets/m_dungeons/m-dungeons-red-dam-palette.png,loose,"dam exterior, red"
+EVENT/0067.png,map_tilesets/m_dungeons/m-dungeons-yellow-dam-palette.png,loose,"dam exterior, yellow"
+EVENT/0068.png,map_tilesets/m_dungeons/m-dungeons-blue-dam-palette.png,loose,"dam exterior, blue"
+EVENT/0069.png,map_tilesets/m_dungeons/m-dungeons-green-dam-palette.png,loose,"dam exterior, green"
+EVENT/0071.png,screens/ending/e-r.png,high,Rolf action picture
+EVENT/0072.png,screens/ending/e-r-2.png,high,Rudo action picture
+EVENT/0073.png,screens/ending/e-a-2.png,high,Amy action picture
+EVENT/0074.png,screens/ending/e-h.png,high,Hugh action picture
+EVENT/0075.png,screens/ending/e-a.png,high,Anna action picture
+EVENT/0076.png,screens/ending/e-k.png,high,Kain action picture
+EVENT/0077.png,screens/ending/e-s.png,high,Shir action picture
+EVENT/0078.png,screens/ending/e-background.png,medium,space background
+EVENT/0079.png,portraits/places/p-library-graph-portrait.png,high,library graph
+EVENT/0081.png,screens/cutscenes/c-l.png,high,Lutz
+EVENT/0082.png,portraits/n/n-governor-portrait.png,medium,meeting the governor
+EVENT/0083.png,portraits/places/p-library-graph-portrait.png,loose,small star map / radar screen
+EVENT/0084.png,portraits/party/p-n-portrait.png,loose,Nei with another character
+EVENT/0085.png,map_npcs_and_objects/story/s-l-seated.png,loose,armoured dark figure (Lashiec)
+EVENT/0086.png,map_npcs_and_objects/story/s-l-seated.png,loose,"armoured dark figure, legs"
+EVENT/0087.png,screens/cutscenes/c-t-spaceship-1.png,loose,spaceship console
+EVENT/0088.png,portraits/places/p-central-tower-outside-portrait.png,loose,tower doorway
+EVENT/0089.png,portraits/party/p-r-portrait.png,loose,Rudo and Rolf
+EVENT/0090.png,screens/title/t-background-only.png,loose,three planets of the Algol system
+EVENT/0091.png,,loose,UI shapes for a cutscene
+EVENT/0092.png,screens/cutscenes/c-t-spaceship-1.png,loose,spaceship cockpit
+EVENT/0093.png,map_npcs_and_objects/story/s-earthman.png,loose,corridor lined with people (Earthmen)
+EVENT/0094.png,,loose,moustached soldier (story character)
+EVENT/0095.png,,loose,cloaked blonde woman (story character)
+EVENT/0096.png,portraits/party/p-r-portrait-2.png,loose,Rolf and Nei
+EVENT/0097.png,map_npcs_and_objects/story/s-mother-brain-scene.png,loose,Mother Brain silhouette
+EVENT/0098.png,enemies/m6/m-brain-mother-brain.png,loose,Mother Brain revealed
+EVENT/0099.png,portraits/party/p-r-portrait-2.png,loose,eye close-ups of the party
+EVENT/0100.png,map_npcs_and_objects/story/s-earthman.png,loose,rows of Earthmen
+EVENT/0101.png,map_npcs_and_objects/story/s-earthman.png,loose,Earthman leader
+EVENT/0102.png,,loose,story text rendered as an image
+EVENT/0103.png,,loose,story text rendered as an image
+EVENT/0104.png,,loose,story text rendered as an image
+EVENT/0105.png,,loose,story text rendered as an image
+EVENT/0106.png,,loose,story text rendered as an image
+EVENT/0107.png,,loose,story text rendered as an image
+EVENT/0108.png,,loose,story text rendered as an image
+EVENT/0109.png,party/walking_sprites/w-sprites-party-walking-all-directions.png,loose,small character sprites for a cutscene
+EVENT/0110.png,enemies/n/n-n-first.png,loose,Nei fighting (Nei / Nei First scene)
+EVENT/0111.png,,loose,story text rendered as an image
+EVENT/0112.png,screens/ending/e-r.png,loose,Rolf powering up
+EVENT/0113.png,portraits/party/p-r-portrait-2.png,high,Rolf portrait
+EVENT/0114.png,portraits/party/p-n-portrait.png,high,Nei portrait
+EVENT/0115.png,screens/ending/e-background.png,loose,lone tree in the desert (ending)
+EVENT/0116.png,,loose,small cutscene effect pieces
+EVENT/0117.png,fonts/f-ending-credits-font.png,loose,ending credits strip
+EVENT/0118.png,screens/ending/e-background.png,loose,space background
+EVENT/0119.png,screens/title/t-background-only.png,loose,planets
+EVENT/0120.png,screens/ending/e-background.png,loose,"""THE END"" and planet"
+MAPDATA/0002_font_layer0.png,fonts/f-game-font-japanese.png,medium,game font (layer 0)
+MAPDATA/0002_font_layer1.png,fonts/f-game-font-japanese.png,medium,game font (layer 1)
+MAPDATA/0002_font_layer2.png,fonts/f-game-font-japanese.png,medium,game font (layer 2)
+MAPDATA/0002_font_layer3.png,fonts/f-game-font-japanese.png,medium,game font (layer 3)
+MAPDATA/0005.png,fonts/f-game-font-japanese.png,loose,"menu/battle HUD sheet: window frames, gauges, icons and menu text; the Genesis font sheet holds the equivalent frames and icons"
+MAPDATA/0006.png,,loose,uniformed woman with headband (menu character)
+MAPDATA/0007.png,portraits/party/p-n-portrait.png,medium,"small Rolf, Nei and Rudo faces"
+MAPDATA/0007.png,portraits/party/p-r-portrait-2.png,medium,"small Rolf, Nei and Rudo faces"
+MAPDATA/0007.png,portraits/party/p-r-portrait.png,medium,"small Rolf, Nei and Rudo faces"
+MAPDATA/0008.png,portraits/places/p-central-tower-outside-portrait.png,loose,talk-scene backdrop: control room; Genesis drew backdrops into each portrait
+MAPDATA/0009.png,portraits/places/p-central-tower-outside-portrait.png,loose,talk-scene backdrop: window onto the city
+MAPDATA/0010.png,portraits/places/p-central-tower-outside-portrait.png,loose,talk-scene backdrop: corridor
+MAPDATA/0011.png,portraits/places/p-central-tower-outside-portrait.png,loose,talk-scene backdrop: shop shelves
+MAPDATA/0012.png,portraits/places/p-central-tower-roof-spaceship-portrait.png,loose,talk-scene backdrop: spaceship on a landing pad
+MAPDATA/0013.png,portraits/n/n-clone-lab-grandma-portrait.png,loose,talk-scene backdrop: clone lab tanks
+MAPDATA/0014.png,portraits/places/p-central-tower-outside-portrait.png,loose,talk-scene backdrop: pink machinery
+MAPDATA/0015.png,portraits/places/p-central-tower-outside-portrait.png,loose,talk-scene backdrop: yellow machinery
+MAPDATA/0016.png,portraits/places/p-central-tower-outside-portrait.png,loose,talk-scene backdrop: light pillars
+MAPDATA/0017.png,portraits/n/n-clone-lab-grandma-portrait.png,loose,talk-scene backdrop: green tanks
+MAPDATA/0018.png,portraits/places/p-central-tower-outside-portrait.png,loose,talk-scene backdrop: control screens
+MAPDATA/0019.png,portraits/n/n-librarian-portrait.png,loose,talk-scene backdrop: library/office
+MAPDATA/0020.png,portraits/places/p-central-tower-outside-portrait.png,loose,talk-scene backdrop: dome machinery
+MAPDATA/0021.png,screens/cutscenes/c-t-spaceship-1.png,loose,talk-scene backdrop: cockpit
+MAPDATA/0022.png,portraits/places/p-central-tower-outside-portrait.png,loose,talk-scene backdrop: hallway
+MAPDATA/0023.png,portraits/n/n-m-weapon-seller-portrait.png,high,weapon seller
+MAPDATA/0024.png,portraits/n/n-m-armor-seller-portrait.png,high,armor seller
+MAPDATA/0025.png,portraits/n/n-m-item-seller-portrait.png,high,item seller
+MAPDATA/0026.png,portraits/n/n-m-save-employee-portrait.png,high,save (data memory) employee
+MAPDATA/0027.png,portraits/n/n-m-teleport-employee-portrait.png,high,teleport employee
+MAPDATA/0028.png,portraits/n/n-clone-lab-grandma-portrait.png,high,clone lab
+MAPDATA/0029.png,portraits/n/n-m-doctor-portrait.png,high,doctor
+MAPDATA/0030.png,portraits/n/n-governor-portrait.png,high,governor (left) and librarian (right) in one image
+MAPDATA/0030.png,portraits/n/n-librarian-portrait.png,high,governor (left) and librarian (right) in one image
+MAPDATA/0031.png,portraits/party/p-r-portrait-2.png,loose,Rolf and Nei talk portrait; see also p-n-portrait
+MAPDATA/0032.png,portraits/n/n-u-portrait.png,high,Ustvestia
+MAPDATA/0033.png,portraits/n/,medium,Dezorian (n-d-1 to n-d-4: which one depends on the shop)
+MAPDATA/0034.png,portraits/n/n-item-keeper-portrait.png,medium,storage keeper
+MAPDATA/0035.png,party/walking_sprites/w-sprites-party-walking-all-directions.png,medium,party walking sprites
+MAPDATA/0036.png,,loose,SEGA logo
+MAPDATA/0037.png,screens/title/t-background-only.png,loose,title artwork
+MAPDATA/0038.png,screens/title/t-background-only.png,loose,Phantasy Star logo
+MAPDATA/0039.png,map_npcs_and_objects/m_people/,loose,"town people walking sprites, many colours"
+MAPDATA/0040.png,map_npcs_and_objects/m_people/,loose,town people walking sprites
+MAPDATA/0041.png,map_npcs_and_objects/m_people/,loose,town people walking sprites
+MAPDATA/0042.png,map_npcs_and_objects/m_people/,loose,town people walking sprites
+MAPDATA/0043.png,map_npcs_and_objects/m_people/,loose,town people walking sprites
+MAPDATA/0044.png,map_npcs_and_objects/m_people/,loose,town people walking sprites
+MAPDATA/0045.png,map_npcs_and_objects/m_people/,loose,town people walking sprites
+MAPDATA/0046.png,map_npcs_and_objects/m_people/,loose,town people walking sprites
+MAPDATA/0047.png,map_npcs_and_objects/d_people/d-people-d.png,loose,hooded Dezorian walking sprites
+MAPDATA/0048.png,map_npcs_and_objects/m_people/,loose,people walking sprites
+MAPDATA/0049.png,map_npcs_and_objects/m_people/,loose,people walking sprites
+MAPDATA/0050.png,map_npcs_and_objects/m_people/,loose,people walking sprites
+MAPDATA/0051.png,map_npcs_and_objects/creatures/c-musk-cat.png,loose,small golden animal sprites
+MAPDATA/0052.png,map_npcs_and_objects/creatures/c-musk-cat.png,loose,small golden animal sprites
+MAPDATA/0053.png,portraits/n/,medium,Dezorian (n-d-1 to n-d-4: which one depends on the shop)
+MAPDATA/0054.png,portraits/n/,medium,Dezorian (n-d-1 to n-d-4: which one depends on the shop)
+MAPDATA/0055.png,portraits/n/,medium,Dezorian (n-d-1 to n-d-4: which one depends on the shop)
+MAPDATA/0056.png,portraits/n/,medium,Dezorian (n-d-1 to n-d-4: which one depends on the shop)
+MAPDATA/0057.png,portraits/n/,medium,Dezorian (n-d-1 to n-d-4: which one depends on the shop)
+MAPDATA/0058.png,portraits/n/,medium,Dezorian (n-d-1 to n-d-4: which one depends on the shop)
+MAPDATA/0059.png,map_npcs_and_objects/creatures/,loose,tiny creature sprite
+MAPDATA/0060.png,map_npcs_and_objects/m_people/,loose,people walking sprites
+MAPDATA/0061.png,map_npcs_and_objects/objects/o-door.png,loose,people sprites plus grey door frames
+MAPDATA/0062.png,map_npcs_and_objects/objects/o-door.png,loose,brown door frames
+MAPDATA/0063.png,map_npcs_and_objects/objects/o-door.png,loose,door frames
+MAPDATA/0064.png,map_npcs_and_objects/objects/o-door.png,loose,grey door frames
+MAPDATA/0065.png,map_npcs_and_objects/objects/o-door.png,loose,door frames
+MAPDATA/0066.png,map_npcs_and_objects/objects/o-door.png,loose,door frames
+MAPDATA/0067.png,map_npcs_and_objects/objects/o-door.png,loose,green door/panel
+MAPDATA/0068.png,map_npcs_and_objects/objects/o-door.png,loose,door frames
+MAPDATA/0069.png,map_npcs_and_objects/m_people/,loose,people walking sprites
+MAPDATA/0070.png,map_npcs_and_objects/m_people/,loose,people walking sprites
+MAPDATA/0071.png,map_npcs_and_objects/objects/o-door.png,loose,door frames
+MAPDATA/0072.png,map_npcs_and_objects/m_people/,loose,people walking sprites
+MAPDATA/0073.png,screens/title/t-background-only.png,high,"space with planets, title background"
+MAPDATA/0074.png,map_npcs_and_objects/effects/e-explosion.png,medium,explosion
+MAPDATA/0076.png,map_tilesets/m_overworld/m-overworld-atom-overworld-palette.png,loose,map tileset: Motavia overworld terrain
+MAPDATA/0077.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0078.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0079.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0080.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0082.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0083.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0084.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0085.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0086.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0088.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town, dry/brown ground variant"
+MAPDATA/0089.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0090.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town, dry/brown ground variant"
+MAPDATA/0091.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0093.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0094.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0095.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0096.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0098.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0099.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0100.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0101.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0103.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0104.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0105.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0106.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0108.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0109.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0110.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0111.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0112.png,,loose,"collision tileset (white masks, not art)"
+MAPDATA/0113.png,map_tilesets/towns/t-atom-town-palette.png,loose,map tileset: trees and dark smoke (town extras)
+MAPDATA/0115.png,map_tilesets/d/d-overworld-and-skure-d-skure-palette.png,loose,"map tileset: Dezolis overworld (ice, snow, mountains)"
+MAPDATA/0116.png,map_tilesets/d/d-overworld-and-skure-d-skure-palette.png,loose,"map tileset: Dezolis overworld (ice, snow, mountains)"
+MAPDATA/0117.png,map_tilesets/towns/t-atom-town-palette.png,loose,map tileset: red-cross floor pattern (hospital)
+MAPDATA/0118.png,map_tilesets/d/d-overworld-and-skure-d-skure-palette.png,loose,"map tileset: Dezolis overworld (ice, snow, mountains)"
+MAPDATA/0120.png,map_tilesets/towns/t-ozed-town-palette.png,loose,"map tileset: Dezolis town (snow, pines, buildings)"
+MAPDATA/0121.png,map_tilesets/towns/t-ozed-town-palette.png,loose,"map tileset: Dezolis town (snow, pines, buildings)"
+MAPDATA/0122.png,map_tilesets/towns/t-ozed-town-palette.png,loose,"map tileset: Dezolis town (snow, pines, buildings)"
+MAPDATA/0124.png,map_tilesets/towns/t-ozed-town-palette.png,loose,"map tileset: Dezolis town (snow, pines, buildings)"
+MAPDATA/0125.png,map_tilesets/towns/t-ozed-town-palette.png,loose,"map tileset: Dezolis town (snow, pines, buildings)"
+MAPDATA/0126.png,map_tilesets/towns/t-ozed-town-palette.png,loose,"map tileset: Dezolis town (snow, pines, buildings)"
+MAPDATA/0127.png,map_tilesets/towns/t-ozed-town-palette.png,loose,"map tileset: Dezolis town (snow, pines, buildings)"
+MAPDATA/0129.png,map_tilesets/towns/t-ozed-town-palette.png,loose,"map tileset: Dezolis town (snow, pines, buildings)"
+MAPDATA/0130.png,map_tilesets/towns/t-ozed-town-palette.png,loose,"map tileset: Dezolis town (snow, pines, buildings)"
+MAPDATA/0131.png,map_tilesets/towns/t-ozed-town-palette.png,loose,"map tileset: Dezolis town (snow, pines, buildings)"
+MAPDATA/0133.png,map_tilesets/m_dungeons/,loose,"map tileset: Motavia tech dungeon (grey-green panels, rails); which dungeon is unclear"
+MAPDATA/0134.png,map_tilesets/m_dungeons/,loose,"map tileset: Motavia tech dungeon (grey-green panels, rails); which dungeon is unclear"
+MAPDATA/0135.png,map_tilesets/m_dungeons/,loose,"map tileset: Motavia tech dungeon (grey-green panels, rails); which dungeon is unclear"
+MAPDATA/0136.png,map_tilesets/m_dungeons/,loose,"map tileset: Motavia tech dungeon (grey-green panels, rails); which dungeon is unclear"
+MAPDATA/0137.png,map_tilesets/m_dungeons/,loose,"map tileset: Motavia tech dungeon (grey-green panels, rails); which dungeon is unclear"
+MAPDATA/0142.png,map_tilesets/m_dungeons/,loose,"map tileset: Motavia tech dungeon (grey-green panels, rails); which dungeon is unclear"
+MAPDATA/0143.png,map_tilesets/m_dungeons/,loose,"map tileset: Motavia tech dungeon (grey-green panels, rails); which dungeon is unclear"
+MAPDATA/0144.png,map_tilesets/m_dungeons/,loose,"map tileset: Motavia tech dungeon (grey-green panels, rails); which dungeon is unclear"
+MAPDATA/0151.png,map_tilesets/m_dungeons/,loose,"map tileset: Motavia tech dungeon (grey-green panels, rails); which dungeon is unclear"
+MAPDATA/0152.png,map_tilesets/m_dungeons/,loose,"map tileset: Motavia tech dungeon (grey-green panels, rails); which dungeon is unclear"
+MAPDATA/0153.png,map_tilesets/m_dungeons/,loose,"map tileset: Motavia tech dungeon (grey-green panels, rails); which dungeon is unclear"
+MAPDATA/0154.png,map_tilesets/m_dungeons/,loose,"map tileset: Motavia tech dungeon (grey-green panels, rails); which dungeon is unclear"
+MAPDATA/0159.png,map_tilesets/m_dungeons/m-dungeons-roron-palette.png,loose,map tileset: scorched/burnt tech dungeon
+MAPDATA/0160.png,map_tilesets/m_dungeons/m-dungeons-roron-palette.png,loose,map tileset: scorched/burnt tech dungeon
+MAPDATA/0161.png,map_tilesets/m_dungeons/m-dungeons-roron-palette.png,loose,map tileset: scorched/burnt tech dungeon
+MAPDATA/0162.png,map_tilesets/m_dungeons/m-dungeons-roron-palette.png,loose,map tileset: scorched/burnt tech dungeon
+MAPDATA/0167.png,map_tilesets/islands_and_passageways/i-and-passageways-uzo-palette.png,loose,map tileset: desert/rock island
+MAPDATA/0168.png,map_tilesets/islands_and_passageways/i-and-passageways-uzo-palette.png,loose,map tileset: desert/rock island
+MAPDATA/0169.png,map_tilesets/islands_and_passageways/i-and-passageways-underwater-passage-palette.png,loose,map tileset: sea and clouds
+MAPDATA/0172.png,map_tilesets/m_dungeons/,loose,map tileset: Motavia tech dungeon (blue-grey)
+MAPDATA/0174.png,map_tilesets/m_dungeons/,loose,map tileset: Motavia tech dungeon (blue-grey)
+MAPDATA/0175.png,map_tilesets/m_dungeons/,loose,map tileset: Motavia tech dungeon (blue-grey)
+MAPDATA/0177.png,map_tilesets/m_dungeons/,loose,map tileset: Motavia tech dungeon (blue-grey)
+MAPDATA/0178.png,map_tilesets/m_dungeons/m-dungeons-biosystems-lab-palette.png,loose,"map tileset: overgrown lab (green plants, red)"
+MAPDATA/0179.png,map_tilesets/m_dungeons/,loose,map tileset: Motavia tech dungeon with large machines
+MAPDATA/0180.png,map_tilesets/m_dungeons/,loose,map tileset: Motavia tech dungeon with large machines
+MAPDATA/0181.png,map_tilesets/m_dungeons/,loose,map tileset: Motavia tech dungeon with large machines
+MAPDATA/0182.png,map_tilesets/m_dungeons/,loose,map tileset: Motavia tech dungeon with large machines
+MAPDATA/0192.png,map_tilesets/m_dungeons/,loose,map tileset: Motavia tech dungeon with large machines
+MAPDATA/0193.png,map_tilesets/m_dungeons/,loose,map tileset: Motavia tech dungeon with large machines
+MAPDATA/0194.png,map_tilesets/m_dungeons/,loose,map tileset: Motavia tech dungeon with large machines
+MAPDATA/0195.png,map_tilesets/m_dungeons/,loose,map tileset: Motavia tech dungeon with large machines
+MAPDATA/0202.png,map_tilesets/m_dungeons/m-dungeons-red-dam-palette.png,loose,map tileset: pink/red dam interior
+MAPDATA/0203.png,map_tilesets/m_dungeons/m-dungeons-red-dam-palette.png,loose,map tileset: pink/red dam interior
+MAPDATA/0204.png,map_tilesets/m_dungeons/m-dungeons-red-dam-palette.png,loose,map tileset: pink/red dam interior
+MAPDATA/0205.png,map_tilesets/m_dungeons/m-dungeons-red-dam-palette.png,loose,map tileset: pink/red dam interior
+MAPDATA/0209.png,map_tilesets/m_dungeons/m-dungeons-yellow-dam-palette.png,loose,map tileset: gold/yellow dam interior
+MAPDATA/0210.png,map_tilesets/m_dungeons/m-dungeons-yellow-dam-palette.png,loose,map tileset: gold/yellow dam interior
+MAPDATA/0211.png,map_tilesets/m_dungeons/m-dungeons-yellow-dam-palette.png,loose,map tileset: gold/yellow dam interior
+MAPDATA/0212.png,map_tilesets/m_dungeons/m-dungeons-yellow-dam-palette.png,loose,map tileset: gold/yellow dam interior
+MAPDATA/0217.png,map_tilesets/m_dungeons/m-dungeons-blue-dam-palette.png,loose,map tileset: blue dam interior
+MAPDATA/0218.png,map_tilesets/m_dungeons/m-dungeons-blue-dam-palette.png,loose,map tileset: blue dam interior
+MAPDATA/0219.png,map_tilesets/m_dungeons/m-dungeons-blue-dam-palette.png,loose,map tileset: blue dam interior
+MAPDATA/0220.png,map_tilesets/m_dungeons/m-dungeons-blue-dam-palette.png,loose,map tileset: blue dam interior
+MAPDATA/0226.png,map_tilesets/m_dungeons/m-dungeons-green-dam-palette.png,loose,map tileset: green dam interior
+MAPDATA/0227.png,map_tilesets/m_dungeons/m-dungeons-green-dam-palette.png,loose,map tileset: green dam interior
+MAPDATA/0228.png,map_tilesets/m_dungeons/m-dungeons-green-dam-palette.png,loose,map tileset: green dam interior
+MAPDATA/0229.png,map_tilesets/m_dungeons/m-dungeons-green-dam-palette.png,loose,map tileset: green dam interior
+MAPDATA/0232.png,map_tilesets/m_dungeons/m-dungeons-tube-palette.png,loose,map tileset: pipes and tubes
+MAPDATA/0233.png,map_tilesets/m_dungeons/m-dungeons-tube-palette.png,loose,map tileset: pipes and tubes
+MAPDATA/0234.png,map_tilesets/m_dungeons/m-dungeons-gaira-palette.png,loose,map tileset: space backdrop
+MAPDATA/0236.png,map_tilesets/d_dungeons/,loose,map tileset: Dezolis dungeon (red/grey stone)
+MAPDATA/0237.png,map_tilesets/d_dungeons/,loose,map tileset: Dezolis dungeon (red/grey stone)
+MAPDATA/0238.png,map_tilesets/d_dungeons/,loose,map tileset: dark cave
+MAPDATA/0242.png,map_tilesets/d_dungeons/,loose,map tileset: Dezolis ice dungeon (blue structures)
+MAPDATA/0243.png,map_tilesets/d_dungeons/,loose,map tileset: Dezolis ice dungeon (blue structures)
+MAPDATA/0247.png,map_tilesets/d_dungeons/,loose,map tileset: Dezolis ice dungeon (blue structures)
+MAPDATA/0248.png,map_tilesets/d_dungeons/,loose,map tileset: Dezolis ice dungeon (blue structures)
+MAPDATA/0249.png,map_tilesets/d_dungeons/,loose,map tileset: Dezolis ice dungeon (blue structures)
+MAPDATA/0252.png,map_tilesets/d_dungeons/d-dungeons-noah-palette.png,loose,map tileset: beige stone castle above the clouds
+MAPDATA/0253.png,map_tilesets/d_dungeons/d-dungeons-noah-palette.png,loose,map tileset: beige stone castle above the clouds
+MAPDATA/0254.png,map_tilesets/d_dungeons/d-dungeons-noah-palette.png,loose,map tileset: beige stone castle above the clouds
+MAPDATA/0255.png,map_tilesets/d_dungeons/d-dungeons-noah-palette.png,loose,map tileset: beige stone castle above the clouds
+MAPDATA/0260.png,map_tilesets/d_dungeons/d-dungeons-noah-palette.png,loose,map tileset: beige stone castle above the clouds
+MAPDATA/0261.png,map_tilesets/d_dungeons/d-dungeons-noah-palette.png,loose,map tileset: beige stone castle above the clouds
+MAPDATA/0262.png,map_tilesets/d_dungeons/d-dungeons-noah-palette.png,loose,map tileset: beige stone castle above the clouds
+MAPDATA/0263.png,map_tilesets/d_dungeons/d-dungeons-noah-palette.png,loose,map tileset: beige stone castle above the clouds
+MAPDATA/0269.png,map_tilesets/d_dungeons/d-dungeons-noah-palette.png,loose,map tileset: beige stone castle above the clouds
+MAPDATA/0270.png,map_tilesets/d_dungeons/d-dungeons-noah-palette.png,loose,map tileset: beige stone castle above the clouds
+MAPDATA/0271.png,map_tilesets/d_dungeons/d-dungeons-noah-palette.png,loose,map tileset: beige stone castle above the clouds
+MAPDATA/0272.png,map_tilesets/d_dungeons/d-dungeons-noah-palette.png,loose,map tileset: beige stone castle above the clouds
+MAPDATA/0290.png,map_tilesets/d_dungeons/d-dungeons-noah-palette.png,loose,map tileset: beige stone castle above the clouds
+MAPDATA/0291.png,map_tilesets/d_dungeons/d-dungeons-noah-palette.png,loose,map tileset: beige stone castle above the clouds
+MAPDATA/0292.png,map_tilesets/d_dungeons/d-dungeons-noah-palette.png,loose,map tileset: beige stone castle above the clouds
+MAPDATA/0293.png,map_tilesets/d_dungeons/d-dungeons-noah-palette.png,loose,map tileset: beige stone castle above the clouds
+MAPDATA/0301.png,map_tilesets/m_dungeons/m-dungeons-gaira-palette.png,loose,map tileset: grey space-station panels with space backdrop
+MAPDATA/0302.png,map_tilesets/m_dungeons/m-dungeons-gaira-palette.png,loose,map tileset: grey space-station panels with space backdrop
+MAPDATA/0303.png,map_tilesets/m_dungeons/m-dungeons-gaira-palette.png,loose,map tileset: grey space-station panels with space backdrop
+MAPDATA/0304.png,map_tilesets/m_dungeons/m-dungeons-gaira-palette.png,loose,map tileset: grey space-station panels with space backdrop
+MAPDATA/0307.png,map_npcs_and_objects/m_people/,low,town people walking sprites; _palN files are recolours
+MAPDATA/0307_pal1.png,map_npcs_and_objects/m_people/,loose,recolour of 0307 using palette 1
+MAPDATA/0307_pal2.png,map_npcs_and_objects/m_people/,loose,recolour of 0307 using palette 2
+MAPDATA/0307_pal3.png,map_npcs_and_objects/m_people/,loose,recolour of 0307 using palette 3
+MAPDATA/0307_pal4.png,map_npcs_and_objects/m_people/,loose,recolour of 0307 using palette 4
+MAPDATA/0307_pal5.png,map_npcs_and_objects/m_people/,loose,recolour of 0307 using palette 5
+MAPDATA/0307_pal6.png,map_npcs_and_objects/m_people/,loose,recolour of 0307 using palette 6
+MAPDATA/0307_pal7.png,map_npcs_and_objects/m_people/,loose,recolour of 0307 using palette 7
+MAPDATA/0308.png,map_npcs_and_objects/d_people/d-people-d.png,low,town people walking sprites; _palN files are recolours
+MAPDATA/0308_pal1.png,map_npcs_and_objects/d_people/d-people-d.png,loose,recolour of 0308 using palette 1
+MAPDATA/0308_pal2.png,map_npcs_and_objects/d_people/d-people-d.png,loose,recolour of 0308 using palette 2
+MAPDATA/0308_pal3.png,map_npcs_and_objects/d_people/d-people-d.png,loose,recolour of 0308 using palette 3
+MAPDATA/0308_pal4.png,map_npcs_and_objects/d_people/d-people-d.png,loose,recolour of 0308 using palette 4
+MAPDATA/0308_pal5.png,map_npcs_and_objects/d_people/d-people-d.png,loose,recolour of 0308 using palette 5
+MAPDATA/0308_pal6.png,map_npcs_and_objects/d_people/d-people-d.png,loose,recolour of 0308 using palette 6
+MAPDATA/0308_pal7.png,map_npcs_and_objects/d_people/d-people-d.png,loose,recolour of 0308 using palette 7
+MAPDATA/0316.png,map_npcs_and_objects/story/s-corpse.png,loose,"people, lying figures and beds (story sprites); see also s-cryogenic-chamber-bed"
+MAPDATA/0317.png,map_npcs_and_objects/story/s-cryogenic-chamber.png,loose,row of green tanks and a vortex
+MAPDATA/0318.png,portraits/places/p-central-tower-roof-spaceship-portrait.png,loose,"spaceship, large"
+MAPDATA/0319.png,portraits/places/p-central-tower-roof-spaceship-portrait.png,loose,"spaceship, medium"
+MAPDATA/0320.png,portraits/places/p-central-tower-roof-spaceship-portrait.png,loose,"spaceship, small sizes"
+MAPDATA/0321.png,screens/title/t-background-only.png,loose,planets Dezolis and Motavia with labels
+MAPDATA/0322.png,screens/title/t-background-only.png,loose,planets Dezolis and Motavia with labels
+MAPDATA/0323.png,screens/ending/e-background.png,loose,star field
+MAPDATA/0324.png,screens/ending/e-background.png,loose,star field
+MAPDATA/0327.png,map_npcs_and_objects/story/s-earthman.png,loose,people sprites (Earthmen)
+MAPDATA/0328.png,,loose,story text rendered as an image
+MAPDATA/0329.png,map_npcs_and_objects/story/s-earthman.png,loose,people in capsules
+MONDAT/0001.png,enemies/a2/a-fire-ant.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0002.png,enemies/a2/a-fire-ant.png,high,"enemy body; family match high, variant match high"
+MONDAT/0003.png,enemies/a2/a-fire-ant-effects.png,high,"enemy effects; family match high, variant match high"
+MONDAT/0004.png,enemies/a2/a-armor-ant.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0005.png,enemies/a2/a-armor-ant.png,high,"enemy body; family match high, variant match high"
+MONDAT/0006.png,enemies/a2/a-armor-ant-effects.png,high,"enemy effects; family match high, variant match high"
+MONDAT/0007.png,enemies/a2/a-pinch-ant.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0008.png,enemies/a2/a-pinch-ant.png,high,"enemy body; family match high, variant match high"
+MONDAT/0009.png,enemies/a2/a-pinch-ant-effects.png,high,"enemy effects; family match high, variant match high"
+MONDAT/0011.png,enemies/m5/m-stinger.png,low,"enemy parts; family match high, variant match low"
+MONDAT/0012.png,enemies/m5/m-stinger.png,low,"enemy body; family match high, variant match low"
+MONDAT/0013.png,enemies/m5/m-mosquito.png,low,"enemy parts; family match high, variant match low"
+MONDAT/0014.png,enemies/m5/m-mosquito.png,low,"enemy body; family match high, variant match low"
+MONDAT/0015.png,enemies/m5/m-waspy.png,low,"enemy parts; family match high, variant match low"
+MONDAT/0016.png,enemies/m5/m-waspy.png,low,"enemy body; family match high, variant match low"
+MONDAT/0018.png,enemies/s/s-spinner.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0019.png,enemies/s/s-spinner.png,high,"enemy body; family match high, variant match high"
+MONDAT/0020.png,enemies/s/s-spinner.png,high,"enemy body; family match high, variant match high"
+MONDAT/0021.png,enemies/s/s-vortex.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0022.png,enemies/s/s-vortex.png,high,"enemy body; family match high, variant match high"
+MONDAT/0023.png,enemies/s/s-vortex-effects.png,high,"enemy effects; family match high, variant match high"
+MONDAT/0024.png,enemies/s/s-whirly.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0025.png,enemies/s/s-whirly.png,high,"enemy body; family match high, variant match high"
+MONDAT/0026.png,enemies/s/s-whirly-effects.png,high,"enemy effects; family match high, variant match high"
+MONDAT/0028.png,enemies/b/b-bee.png,medium,"enemy parts; family match high, variant match medium"
+MONDAT/0029.png,enemies/b/b-bee.png,medium,"enemy body; family match high, variant match medium"
+MONDAT/0030.png,enemies/b/b-buzzer.png,medium,"enemy parts; family match high, variant match medium"
+MONDAT/0031.png,enemies/b/b-buzzer.png,medium,"enemy body; family match high, variant match medium"
+MONDAT/0032.png,enemies/b/b-insecta.png,medium,"enemy parts; family match high, variant match medium"
+MONDAT/0033.png,enemies/b/b-insecta.png,medium,"enemy body; family match high, variant match medium"
+MONDAT/0035.png,enemies/p/p-poisoner.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0036.png,enemies/p/p-poisoner.png,high,"enemy body; family match high, variant match high"
+MONDAT/0037.png,enemies/p/p-poisoner.png,high,"enemy body; family match high, variant match high"
+MONDAT/0038.png,enemies/p/p-spitkill.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0039.png,enemies/p/p-spitkill.png,high,"enemy body; family match high, variant match high"
+MONDAT/0040.png,enemies/p/p-spitkill-effects.png,high,"enemy effects; family match high, variant match high"
+MONDAT/0041.png,enemies/p/p-spitfang.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0042.png,enemies/p/p-spitfang.png,high,"enemy body; family match high, variant match high"
+MONDAT/0043.png,enemies/p/p-spitfang-effects.png,high,"enemy effects; family match high, variant match high"
+MONDAT/0045.png,enemies/h/h-tail-hit-tail.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0046.png,enemies/h/h-tail-hit-tail.png,high,"enemy body; family match high, variant match high"
+MONDAT/0047.png,enemies/h/h-tail-hit-tail.png,high,"enemy body; family match high, variant match high"
+MONDAT/0048.png,enemies/h/h-tail-center.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0049.png,enemies/h/h-tail-center.png,high,"enemy body; family match high, variant match high"
+MONDAT/0050.png,enemies/h/h-tail-center-effects.png,high,"enemy effects; family match high, variant match high"
+MONDAT/0051.png,enemies/h/h-tail-scaly.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0052.png,enemies/h/h-tail-scaly.png,high,"enemy body; family match high, variant match high"
+MONDAT/0053.png,enemies/h/h-tail-scaly-effects.png,high,"enemy effects; family match high, variant match high"
+MONDAT/0055.png,enemies/f3/f-froggy.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0056.png,enemies/f3/f-froggy.png,high,"enemy body; family match high, variant match high"
+MONDAT/0057.png,enemies/f3/f-froggy.png,high,"enemy body; family match high, variant match high"
+MONDAT/0058.png,enemies/f3/f-squat.png,low,"enemy parts; family match high, variant match low"
+MONDAT/0059.png,enemies/f3/f-squat.png,low,"enemy body; family match high, variant match low"
+MONDAT/0060.png,enemies/f3/f-squat.png,low,"enemy body; family match high, variant match low"
+MONDAT/0061.png,enemies/f3/f-toader.png,low,"enemy parts; family match high, variant match low"
+MONDAT/0062.png,enemies/f3/f-toader.png,low,"enemy body; family match high, variant match low"
+MONDAT/0063.png,enemies/f3/f-toader.png,low,"enemy body; family match high, variant match low"
+MONDAT/0065.png,enemies/c/c-carrier.png,low,"enemy parts; family match medium, variant match low"
+MONDAT/0066.png,enemies/c/c-carrier.png,low,"enemy body; family match medium, variant match low"
+MONDAT/0068.png,enemies/c/c-mushroom.png,low,"enemy parts; family match medium, variant match low"
+MONDAT/0069.png,enemies/c/c-mushroom.png,low,"enemy body; family match medium, variant match low"
+MONDAT/0071.png,enemies/c/c-head-rot.png,low,"enemy parts; family match medium, variant match low"
+MONDAT/0072.png,enemies/c/c-head-rot.png,low,"enemy body; family match medium, variant match low"
+MONDAT/0074.png,enemies/l2/l-locust.png,medium,"enemy parts; family match medium, variant match medium"
+MONDAT/0075.png,enemies/l2/l-locust.png,medium,"enemy body; family match medium, variant match medium"
+MONDAT/0076.png,enemies/l2/l-locusta.png,medium,"enemy parts; family match medium, variant match medium"
+MONDAT/0077.png,enemies/l2/l-locusta.png,medium,"enemy body; family match medium, variant match medium"
+MONDAT/0078.png,enemies/l2/l-fanbite.png,medium,"enemy parts; family match medium, variant match medium"
+MONDAT/0079.png,enemies/l2/l-fanbite.png,medium,"enemy body; family match medium, variant match medium"
+MONDAT/0081.png,enemies/a/a-amoeba.png,medium,"enemy parts; family match high, variant match medium"
+MONDAT/0082.png,enemies/a/a-amoeba.png,medium,"enemy body; family match high, variant match medium"
+MONDAT/0083.png,enemies/a/a-amoeba.png,medium,"enemy body; family match high, variant match medium"
+MONDAT/0084.png,enemies/a/a-jelly.png,medium,"enemy parts; family match high, variant match medium"
+MONDAT/0085.png,enemies/a/a-jelly.png,medium,"enemy body; family match high, variant match medium"
+MONDAT/0086.png,enemies/a/a-jelly-effects.png,medium,"enemy effects; family match high, variant match medium"
+MONDAT/0087.png,enemies/a/a-slugmess.png,medium,"enemy parts; family match high, variant match medium"
+MONDAT/0088.png,enemies/a/a-slugmess.png,medium,"enemy body; family match high, variant match medium"
+MONDAT/0089.png,enemies/a/a-slugmess-effects.png,medium,"enemy effects; family match high, variant match medium"
+MONDAT/0091.png,enemies/l/l-leecher.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0092.png,enemies/l/l-leecher.png,high,"enemy body; family match high, variant match high"
+MONDAT/0093.png,enemies/l/l-leecher.png,high,"enemy body; family match high, variant match high"
+MONDAT/0094.png,enemies/l/l-python.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0095.png,enemies/l/l-python.png,high,"enemy body; family match high, variant match high"
+MONDAT/0096.png,enemies/l/l-python-effects.png,high,"enemy effects; family match high, variant match high"
+MONDAT/0097.png,enemies/l/l-fang.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0098.png,enemies/l/l-fang.png,high,"enemy body; family match high, variant match high"
+MONDAT/0099.png,enemies/l/l-fang-effects.png,high,"enemy effects; family match high, variant match high"
+MONDAT/0101.png,enemies/p4/p-pulser.png,medium,"enemy parts; family match high, variant match medium"
+MONDAT/0102.png,enemies/p4/p-pulser.png,medium,"enemy body; family match high, variant match medium"
+MONDAT/0103.png,enemies/p4/p-pulser.png,medium,"enemy body; family match high, variant match medium"
+MONDAT/0104.png,enemies/p4/p-blaster.png,medium,"enemy parts; family match high, variant match medium"
+MONDAT/0105.png,enemies/p4/p-blaster.png,medium,"enemy body; family match high, variant match medium"
+MONDAT/0106.png,enemies/p4/p-blaster-effects.png,medium,"enemy effects; family match high, variant match medium"
+MONDAT/0107.png,enemies/p4/p-blastoid.png,medium,"enemy parts; family match high, variant match medium"
+MONDAT/0108.png,enemies/p4/p-blastoid.png,medium,"enemy body; family match high, variant match medium"
+MONDAT/0109.png,enemies/p4/p-blastoid-effects.png,medium,"enemy effects; family match high, variant match medium"
+MONDAT/0111.png,enemies/r2/r-wood-rot-wood.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0112.png,enemies/r2/r-wood-rot-wood.png,high,"enemy body; family match high, variant match high"
+MONDAT/0113.png,enemies/r2/r-wood-blockhed.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0114.png,enemies/r2/r-wood-blockhed.png,high,"enemy body; family match high, variant match high"
+MONDAT/0115.png,enemies/r2/r-wood-firia.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0116.png,enemies/r2/r-wood-firia.png,high,"enemy body; family match high, variant match high"
+MONDAT/0118.png,enemies/w4/w-wolfang.png,medium,"enemy parts; family match high, variant match medium"
+MONDAT/0119.png,enemies/w4/w-wolfang.png,medium,"enemy body; family match high, variant match medium"
+MONDAT/0120.png,enemies/w4/w-wolfang.png,medium,"enemy body; family match high, variant match medium"
+MONDAT/0121.png,enemies/w4/w-burnwolf.png,medium,"enemy parts; family match high, variant match medium"
+MONDAT/0122.png,enemies/w4/w-burnwolf.png,medium,"enemy body; family match high, variant match medium"
+MONDAT/0123.png,enemies/w4/w-burnwolf-effects.png,medium,"enemy effects; family match high, variant match medium"
+MONDAT/0124.png,enemies/w4/w-flarewlf.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0125.png,enemies/w4/w-flarewlf.png,high,"enemy body; family match high, variant match high"
+MONDAT/0126.png,enemies/w4/w-flarewlf-effects.png,high,"enemy effects; family match high, variant match high"
+MONDAT/0128.png,enemies/p3/p-hit-pug-hit.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0129.png,enemies/p3/p-hit-pug-hit.png,high,"enemy body; family match high, variant match high"
+MONDAT/0130.png,enemies/p3/p-hit-pug-hit.png,high,"enemy body; family match high, variant match high"
+MONDAT/0131.png,enemies/p3/p-hit-pug-brat.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0132.png,enemies/p3/p-hit-pug-brat.png,high,"enemy body; family match high, variant match high"
+MONDAT/0133.png,enemies/p3/p-hit-pug-brat.png,high,"enemy body; family match high, variant match high"
+MONDAT/0134.png,enemies/p3/p-hit-pug-kill.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0135.png,enemies/p3/p-hit-pug-kill.png,high,"enemy body; family match high, variant match high"
+MONDAT/0136.png,enemies/p3/p-hit-pug-kill.png,high,"enemy body; family match high, variant match high"
+MONDAT/0138.png,enemies/h/,loose,"gen2-only monster family (finned eel/seahorse creature, teal/green/purple); no direct counterpart, nearest in shape are the worm-like tail monsters in enemies/h"
+MONDAT/0139.png,enemies/h/,loose,"gen2-only monster family (finned eel/seahorse creature, teal/green/purple); no direct counterpart, nearest in shape are the worm-like tail monsters in enemies/h"
+MONDAT/0140.png,enemies/h/,loose,"gen2-only monster family (finned eel/seahorse creature, teal/green/purple); no direct counterpart, nearest in shape are the worm-like tail monsters in enemies/h"
+MONDAT/0141.png,enemies/h/,loose,"gen2-only monster family (finned eel/seahorse creature, teal/green/purple); no direct counterpart, nearest in shape are the worm-like tail monsters in enemies/h"
+MONDAT/0142.png,enemies/h/,loose,"gen2-only monster family (finned eel/seahorse creature, teal/green/purple); no direct counterpart, nearest in shape are the worm-like tail monsters in enemies/h"
+MONDAT/0143.png,enemies/h/,loose,"gen2-only monster family (finned eel/seahorse creature, teal/green/purple); no direct counterpart, nearest in shape are the worm-like tail monsters in enemies/h"
+MONDAT/0144.png,enemies/h/,loose,"gen2-only monster family (finned eel/seahorse creature, teal/green/purple); no direct counterpart, nearest in shape are the worm-like tail monsters in enemies/h"
+MONDAT/0145.png,enemies/h/,loose,"gen2-only monster family (finned eel/seahorse creature, teal/green/purple); no direct counterpart, nearest in shape are the worm-like tail monsters in enemies/h"
+MONDAT/0146.png,enemies/h/,loose,"gen2-only monster family (finned eel/seahorse creature, teal/green/purple); no direct counterpart, nearest in shape are the worm-like tail monsters in enemies/h"
+MONDAT/0148.png,enemies/f/f-eye-fire-eye.png,medium,"enemy parts; family match high, variant match medium"
+MONDAT/0149.png,enemies/f/f-eye-fire-eye.png,medium,"enemy body; family match high, variant match medium"
+MONDAT/0150.png,enemies/f/f-eye-fire-eye.png,medium,"enemy body; family match high, variant match medium"
+MONDAT/0151.png,enemies/f/f-eye-glowstik.png,medium,"enemy parts; family match high, variant match medium"
+MONDAT/0152.png,enemies/f/f-eye-glowstik.png,medium,"enemy body; family match high, variant match medium"
+MONDAT/0153.png,enemies/f/f-eye-glowstik-effects.png,medium,"enemy effects; family match high, variant match medium"
+MONDAT/0154.png,enemies/f/f-eye-forest.png,medium,"enemy parts; family match high, variant match medium"
+MONDAT/0155.png,enemies/f/f-eye-forest.png,medium,"enemy body; family match high, variant match medium"
+MONDAT/0156.png,enemies/f/f-eye-forest-effects.png,medium,"enemy effects; family match high, variant match medium"
+MONDAT/0158.png,enemies/c2/c-catman.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0159.png,enemies/c2/c-catman.png,high,"enemy body; family match high, variant match high"
+MONDAT/0160.png,enemies/c2/c-catfang.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0161.png,enemies/c2/c-catfang.png,high,"enemy body; family match high, variant match high"
+MONDAT/0162.png,enemies/c2/c-cateye.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0163.png,enemies/c2/c-cateye.png,high,"enemy body; family match high, variant match high"
+MONDAT/0165.png,enemies/c3/c-cooley61.png,low,"enemy parts; family match medium, variant match low"
+MONDAT/0166.png,enemies/c3/c-cooley61.png,low,"enemy body; family match medium, variant match low"
+MONDAT/0167.png,enemies/c3/c-cooley61.png,low,"enemy body; family match medium, variant match low"
+MONDAT/0168.png,enemies/c3/c-lrgminer.png,low,"enemy parts; family match medium, variant match low"
+MONDAT/0169.png,enemies/c3/c-lrgminer.png,low,"enemy body; family match medium, variant match low"
+MONDAT/0170.png,enemies/c3/c-lrgminer-effects.png,low,"enemy effects; family match medium, variant match low"
+MONDAT/0171.png,enemies/c3/c-monster.png,low,"enemy parts; family match medium, variant match low"
+MONDAT/0172.png,enemies/c3/c-monster.png,low,"enemy body; family match medium, variant match low"
+MONDAT/0173.png,enemies/c3/c-monster-effects.png,low,"enemy effects; family match medium, variant match low"
+MONDAT/0175.png,enemies/t/t-terakite.png,low,"enemy parts; family match medium, variant match low"
+MONDAT/0176.png,enemies/t/t-terakite.png,low,"enemy body; family match medium, variant match low"
+MONDAT/0177.png,enemies/t/t-terakite.png,low,"enemy body; family match medium, variant match low"
+MONDAT/0178.png,enemies/t/t-kite-drgn.png,low,"enemy parts; family match medium, variant match low"
+MONDAT/0179.png,enemies/t/t-kite-drgn.png,low,"enemy body; family match medium, variant match low"
+MONDAT/0180.png,enemies/t/t-kite-drgn-effects.png,low,"enemy effects; family match medium, variant match low"
+MONDAT/0181.png,enemies/t/t-reptile.png,low,"enemy parts; family match medium, variant match low"
+MONDAT/0182.png,enemies/t/t-reptile.png,low,"enemy body; family match medium, variant match low"
+MONDAT/0183.png,enemies/t/t-reptile-effects.png,low,"enemy effects; family match medium, variant match low"
+MONDAT/0185.png,enemies/w2/w-face-wireface.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0186.png,enemies/w2/w-face-wireface.png,high,"enemy body; family match high, variant match high"
+MONDAT/0187.png,enemies/w2/w-face-wirehead.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0188.png,enemies/w2/w-face-wirehead.png,high,"enemy body; family match high, variant match high"
+MONDAT/0189.png,enemies/w2/w-face-pod-head.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0190.png,enemies/w2/w-face-pod-head.png,high,"enemy body; family match high, variant match high"
+MONDAT/0192.png,enemies/m3/m-mechoman.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0193.png,enemies/m3/m-mechoman.png,high,"enemy body; family match high, variant match high"
+MONDAT/0194.png,enemies/m3/m-sonomech.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0195.png,enemies/m3/m-sonomech.png,high,"enemy body; family match high, variant match high"
+MONDAT/0196.png,enemies/m3/m-attmech.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0197.png,enemies/m3/m-attmech.png,high,"enemy body; family match high, variant match high"
+MONDAT/0199.png,enemies/m2/m-kilgamma.png,low,"enemy parts; family match high, variant match low"
+MONDAT/0200.png,enemies/m2/m-kilgamma.png,low,"enemy body; family match high, variant match low"
+MONDAT/0201.png,enemies/m2/m-kilgamma-effects.png,low,"enemy effects; family match high, variant match low"
+MONDAT/0202.png,enemies/m2/m-firgamma.png,medium,"enemy parts; family match high, variant match medium"
+MONDAT/0203.png,enemies/m2/m-firgamma.png,medium,"enemy body; family match high, variant match medium"
+MONDAT/0204.png,enemies/m2/m-firgamma-effects.png,medium,"enemy effects; family match high, variant match medium"
+MONDAT/0205.png,enemies/m2/m-mazgamma.png,low,"enemy parts; family match high, variant match low"
+MONDAT/0206.png,enemies/m2/m-mazgamma.png,low,"enemy body; family match high, variant match low"
+MONDAT/0207.png,enemies/m2/m-mazgamma.png,low,"enemy body; family match high, variant match low"
+MONDAT/0209.png,enemies/m4/m-metalman.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0210.png,enemies/m4/m-metalman.png,high,"enemy body; family match high, variant match high"
+MONDAT/0211.png,enemies/m4/m-metalman.png,high,"enemy body; family match high, variant match high"
+MONDAT/0212.png,enemies/m4/m-twig-man.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0213.png,enemies/m4/m-twig-man.png,high,"enemy body; family match high, variant match high"
+MONDAT/0214.png,enemies/m4/m-twig-man-effects.png,high,"enemy effects; family match high, variant match high"
+MONDAT/0215.png,enemies/m4/m-twigtall.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0216.png,enemies/m4/m-twigtall.png,high,"enemy body; family match high, variant match high"
+MONDAT/0217.png,enemies/m4/m-twigtall-effects.png,high,"enemy effects; family match high, variant match high"
+MONDAT/0219.png,enemies/e/e-eyesore.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0220.png,enemies/e/e-eyesore.png,high,"enemy body; family match high, variant match high"
+MONDAT/0221.png,enemies/e/e-eyesore.png,high,"enemy body; family match high, variant match high"
+MONDAT/0222.png,enemies/e/e-hvysolid.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0223.png,enemies/e/e-hvysolid.png,high,"enemy body; family match high, variant match high"
+MONDAT/0224.png,enemies/e/e-hvysolid-effects.png,high,"enemy effects; family match high, variant match high"
+MONDAT/0225.png,enemies/e/e-gun-bust.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0226.png,enemies/e/e-gun-bust.png,high,"enemy body; family match high, variant match high"
+MONDAT/0227.png,enemies/e/e-gun-bust-effects.png,high,"enemy effects; family match high, variant match high"
+MONDAT/0229.png,enemies/a4/a-eye-army-eye.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0230.png,enemies/a4/a-eye-army-eye.png,high,"enemy body; family match high, variant match high"
+MONDAT/0231.png,enemies/a4/a-eye-trcrbase.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0232.png,enemies/a4/a-eye-trcrbase.png,high,"enemy body; family match high, variant match high"
+MONDAT/0233.png,enemies/a4/a-eye-specter.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0234.png,enemies/a4/a-eye-specter.png,high,"enemy body; family match high, variant match high"
+MONDAT/0236.png,enemies/p2/p-poleziax.png,medium,"enemy parts; family match high, variant match medium"
+MONDAT/0237.png,enemies/p2/p-poleziax.png,medium,"enemy body; family match high, variant match medium"
+MONDAT/0238.png,enemies/p2/p-poleziss.png,medium,"enemy parts; family match high, variant match medium"
+MONDAT/0239.png,enemies/p2/p-poleziss.png,medium,"enemy body; family match high, variant match medium"
+MONDAT/0240.png,enemies/p2/p-polezi.png,medium,"enemy parts; family match high, variant match medium"
+MONDAT/0241.png,enemies/p2/p-polezi.png,medium,"enemy body; family match high, variant match medium"
+MONDAT/0243.png,enemies/v/v-van.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0244.png,enemies/v/v-van.png,high,"enemy body; family match high, variant match high"
+MONDAT/0245.png,enemies/v/v-van.png,high,"enemy body; family match high, variant match high"
+MONDAT/0246.png,enemies/v/v-vanleadr.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0247.png,enemies/v/v-vanleadr.png,high,"enemy body; family match high, variant match high"
+MONDAT/0248.png,enemies/v/v-vanleadr-effects.png,high,"enemy effects; family match high, variant match high"
+MONDAT/0249.png,enemies/v/v-aerotank.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0250.png,enemies/v/v-aerotank.png,high,"enemy body; family match high, variant match high"
+MONDAT/0251.png,enemies/v/v-aerotank-effects.png,high,"enemy effects; family match high, variant match high"
+MONDAT/0253.png,enemies/w5/w-wrestler.png,low,"enemy parts; family match high, variant match low"
+MONDAT/0254.png,enemies/w5/w-wrestler.png,low,"enemy body; family match high, variant match low"
+MONDAT/0255.png,enemies/w5/w-wrestler.png,low,"enemy body; family match high, variant match low"
+MONDAT/0256.png,enemies/w5/w-sakoff.png,low,"enemy parts; family match high, variant match low"
+MONDAT/0257.png,enemies/w5/w-sakoff.png,low,"enemy body; family match high, variant match low"
+MONDAT/0258.png,enemies/w5/w-sakoff-effects.png,low,"enemy effects; family match high, variant match low"
+MONDAT/0259.png,enemies/w5/w-mesoman.png,low,"enemy parts; family match high, variant match low"
+MONDAT/0260.png,enemies/w5/w-mesoman.png,low,"enemy body; family match high, variant match low"
+MONDAT/0261.png,enemies/w5/w-mesoman-effects.png,low,"enemy effects; family match high, variant match low"
+MONDAT/0263.png,enemies/m/m-mastodon.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0264.png,enemies/m/m-mastodon.png,high,"enemy body; family match high, variant match high"
+MONDAT/0265.png,enemies/m/m-eletusk.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0266.png,enemies/m/m-eletusk.png,high,"enemy body; family match high, variant match high"
+MONDAT/0267.png,enemies/m/m-elephant.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0268.png,enemies/m/m-elephant.png,high,"enemy body; family match high, variant match high"
+MONDAT/0270.png,enemies/d3/d-owl-skytiara.png,medium,"enemy parts; family match high, variant match medium"
+MONDAT/0271.png,enemies/d3/d-owl-skytiara.png,medium,"enemy body; family match high, variant match medium"
+MONDAT/0272.png,enemies/d3/d-owl-skytiara-effects.png,medium,"enemy effects; family match high, variant match medium"
+MONDAT/0273.png,enemies/d3/d-owl-ozed-owl.png,medium,"enemy parts; family match high, variant match medium"
+MONDAT/0274.png,enemies/d3/d-owl-ozed-owl.png,medium,"enemy body; family match high, variant match medium"
+MONDAT/0275.png,enemies/d3/d-owl-ozed-owl.png,medium,"enemy body; family match high, variant match medium"
+MONDAT/0276.png,enemies/d3/d-owl-owltalon.png,medium,"enemy parts; family match high, variant match medium"
+MONDAT/0277.png,enemies/d3/d-owl-owltalon.png,medium,"enemy body; family match high, variant match medium"
+MONDAT/0278.png,enemies/d3/d-owl-owltalon-effects.png,medium,"enemy effects; family match high, variant match medium"
+MONDAT/0280.png,enemies/w/w-informer.png,low,"enemy parts; family match medium, variant match low"
+MONDAT/0281.png,enemies/w/w-informer.png,low,"enemy body; family match medium, variant match low"
+MONDAT/0282.png,enemies/w/w-informer-effects.png,low,"enemy effects; family match medium, variant match low"
+MONDAT/0283.png,enemies/w/w-tracer.png,low,"enemy parts; family match medium, variant match low"
+MONDAT/0284.png,enemies/w/w-tracer.png,low,"enemy body; family match medium, variant match low"
+MONDAT/0285.png,enemies/w/w-tracer-effects.png,low,"enemy effects; family match medium, variant match low"
+MONDAT/0286.png,enemies/w/w-whistle.png,low,"enemy parts; family match medium, variant match low"
+MONDAT/0287.png,enemies/w/w-whistle.png,low,"enemy body; family match medium, variant match low"
+MONDAT/0288.png,enemies/w/w-whistle.png,low,"enemy body; family match medium, variant match low"
+MONDAT/0290.png,enemies/o/o-orangoo.png,low,"enemy parts; family match high, variant match low"
+MONDAT/0291.png,enemies/o/o-orangoo.png,low,"enemy body; family match high, variant match low"
+MONDAT/0292.png,enemies/o/o-orangoo-effects.png,low,"enemy effects; family match high, variant match low"
+MONDAT/0293.png,enemies/o/o-ohx.png,medium,"enemy parts; family match high, variant match medium"
+MONDAT/0294.png,enemies/o/o-ohx.png,medium,"enemy body; family match high, variant match medium"
+MONDAT/0295.png,enemies/o/o-ohx-effects.png,medium,"enemy effects; family match high, variant match medium"
+MONDAT/0296.png,enemies/o/o-orangah.png,low,"enemy parts; family match high, variant match low"
+MONDAT/0297.png,enemies/o/o-orangah.png,low,"enemy body; family match high, variant match low"
+MONDAT/0298.png,enemies/o/o-orangah.png,low,"enemy body; family match high, variant match low"
+MONDAT/0300.png,enemies/l3/l-lung.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0301.png,enemies/l3/l-lung.png,high,"enemy body; family match high, variant match high"
+MONDAT/0302.png,enemies/l3/l-lung.png,high,"enemy body; family match high, variant match high"
+MONDAT/0303.png,enemies/l3/l-glosword.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0304.png,enemies/l3/l-glosword.png,high,"enemy body; family match high, variant match high"
+MONDAT/0305.png,enemies/l3/l-glosword-effects.png,high,"enemy effects; family match high, variant match high"
+MONDAT/0306.png,enemies/l3/l-desrona.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0307.png,enemies/l3/l-desrona.png,high,"enemy body; family match high, variant match high"
+MONDAT/0308.png,enemies/l3/l-desrona-effects.png,high,"enemy effects; family match high, variant match high"
+MONDAT/0310.png,enemies/d2/d-darkside.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0311.png,enemies/d2/d-darkside.png,high,"enemy body; family match high, variant match high"
+MONDAT/0312.png,enemies/d2/d-mr-death.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0313.png,enemies/d2/d-mr-death.png,high,"enemy body; family match high, variant match high"
+MONDAT/0314.png,enemies/d2/d-shadow.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0315.png,enemies/d2/d-shadow.png,high,"enemy body; family match high, variant match high"
+MONDAT/0317.png,enemies/w3/w-fiend.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0318.png,enemies/w3/w-fiend.png,high,"enemy body; family match high, variant match high"
+MONDAT/0319.png,enemies/w3/w-fiend-effects.png,high,"enemy effects; family match high, variant match high"
+MONDAT/0320.png,enemies/w3/w-capeone.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0321.png,enemies/w3/w-capeone.png,high,"enemy body; family match high, variant match high"
+MONDAT/0322.png,enemies/w3/w-capeone-effects.png,high,"enemy effects; family match high, variant match high"
+MONDAT/0323.png,enemies/w3/w-wizard.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0324.png,enemies/w3/w-wizard.png,high,"enemy body; family match high, variant match high"
+MONDAT/0325.png,enemies/w3/w-wizard.png,high,"enemy body; family match high, variant match high"
+MONDAT/0327.png,enemies/a3/a-dragon-arch-drgn.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0328.png,enemies/a3/a-dragon-arch-drgn.png,high,"enemy body; family match high, variant match high"
+MONDAT/0329.png,enemies/a3/a-dragon-frdragon.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0330.png,enemies/a3/a-dragon-frdragon.png,high,"enemy body; family match high, variant match high"
+MONDAT/0331.png,enemies/a3/a-dragon-mxdragon.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0332.png,enemies/a3/a-dragon-mxdragon.png,high,"enemy body; family match high, variant match high"
+MONDAT/0334.png,enemies/f2/f-firefall.png,high,"enemy parts; family match high, variant match high"
+MONDAT/0335.png,enemies/f2/f-firefall.png,high,"enemy body; family match high, variant match high"
+MONDAT/0336.png,enemies/f2/f-firefall.png,high,"enemy body; family match high, variant match high"
+MONDAT/0337.png,enemies/f2/f-vorcano.png,medium,"enemy parts; family match high, variant match medium"
+MONDAT/0338.png,enemies/f2/f-vorcano.png,medium,"enemy body; family match high, variant match medium"
+MONDAT/0339.png,enemies/f2/f-vorcano-effects.png,medium,"enemy effects; family match high, variant match medium"
+MONDAT/0340.png,enemies/f2/f-kinglava.png,medium,"enemy parts; family match high, variant match medium"
+MONDAT/0341.png,enemies/f2/f-kinglava.png,medium,"enemy body; family match high, variant match medium"
+MONDAT/0342.png,enemies/f2/f-kinglava-effects.png,medium,"enemy effects; family match high, variant match medium"
+MONDAT/0344.png,enemies/m7/m-cape-imagiomg.png,low,"enemy parts; family match high, variant match low"
+MONDAT/0345.png,enemies/m7/m-cape-imagiomg.png,low,"enemy body; family match high, variant match low"
+MONDAT/0346.png,enemies/m7/m-cape-imagiomg.png,low,"enemy body; family match high, variant match low"
+MONDAT/0347.png,enemies/m7/m-cape-illusnst.png,low,"enemy parts; family match high, variant match low"
+MONDAT/0348.png,enemies/m7/m-cape-illusnst.png,low,"enemy body; family match high, variant match low"
+MONDAT/0349.png,enemies/m7/m-cape-illusnst.png,low,"enemy body; family match high, variant match low"
+MONDAT/0350.png,enemies/m7/m-cape-mystcape.png,low,"enemy parts; family match high, variant match low"
+MONDAT/0351.png,enemies/m7/m-cape-mystcape.png,low,"enemy body; family match high, variant match low"
+MONDAT/0352.png,enemies/m7/m-cape-mystcape.png,low,"enemy body; family match high, variant match low"
+MONDAT/0354.png,enemies/r/r-rabitta.png,medium,"enemy parts; family match high, variant match medium"
+MONDAT/0355.png,enemies/r/r-rabitta.png,medium,"enemy body; family match high, variant match medium"
+MONDAT/0356.png,enemies/r/r-rabitta-effects.png,medium,"enemy effects; family match high, variant match medium"
+MONDAT/0357.png,enemies/r/r-rabitgut.png,medium,"enemy parts; family match high, variant match medium"
+MONDAT/0358.png,enemies/r/r-rabitgut.png,medium,"enemy body; family match high, variant match medium"
+MONDAT/0359.png,enemies/r/r-rabitgut-effects.png,medium,"enemy effects; family match high, variant match medium"
+MONDAT/0360.png,enemies/r/r-rabbit.png,medium,"enemy parts; family match high, variant match medium"
+MONDAT/0361.png,enemies/r/r-rabbit.png,medium,"enemy body; family match high, variant match medium"
+MONDAT/0362.png,enemies/r/r-rabbit.png,medium,"enemy body; family match high, variant match medium"
+MONDAT/0364.png,enemies/n/n-n-first.png,high,"enemy boss sheet; family match high, variant match high"
+MONDAT/0365.png,enemies/n/n-n-first.png,high,"enemy boss sheet; family match high, variant match high"
+MONDAT/0366.png,enemies/n/n-n-first.png,high,"enemy boss sheet; family match high, variant match high"
+MONDAT/0367.png,enemies/n/n-n-first.png,high,"enemy boss sheet; family match high, variant match high"
+MONDAT/0369.png,enemies/d/d-force-dark-force.png,high,"enemy boss sheet; family match high, variant match high"
+MONDAT/0370.png,enemies/d/d-force-dark-force.png,high,"enemy boss sheet; family match high, variant match high"
+MONDAT/0371.png,enemies/d/d-force-dark-force.png,high,"enemy boss sheet; family match high, variant match high"
+MONDAT/0372.png,enemies/d/d-force-dark-force.png,high,"enemy boss sheet; family match high, variant match high"
+MONDAT/0373.png,enemies/d/d-force-dark-force.png,high,"enemy boss sheet; family match high, variant match high"
+MONDAT/0375.png,enemies/m6/m-brain-mother-brain.png,high,"enemy boss sheet; family match high, variant match high"
+MONDAT/0376.png,enemies/m6/m-brain-mother-brain.png,high,"enemy boss sheet; family match high, variant match high"
+MONDAT/0377.png,enemies/m6/m-brain-mother-brain.png,high,"enemy boss sheet; family match high, variant match high"
+MONDAT/0378.png,enemies/m6/m-brain-mother-brain.png,high,"enemy boss sheet; family match high, variant match high"
