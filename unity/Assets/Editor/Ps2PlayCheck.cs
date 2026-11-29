@@ -284,7 +284,7 @@ namespace PhantasyStar2.EditorTools
             else if (phase == 46 && t > nextPress) { Note("name: " + s.SceneMenu?.Title); Shot(dir, "16-name-window.png"); nextPress = t + 0.5; phase = 49; }
             // the title left alone: the demo, then Start back to the title
             else if (phase == 49 && t > nextPress && !demoDone) { s.BackToTitle(); demoAt = t; phase = 50; }
-            else if (phase == 50 && s.Demo && t > demoShot + 4) { Note("demo: " + Where(s) + ", page: " + (s.PendingMessages > 0 ? "yes" : "no")); Shot(dir, $"0-demo-{++demoShots}.png"); demoShot = t; if (demoShots == 2) phase = 51; }
+            else if (phase == 50 && s.Demo && t > demoShot + 6) { Note("demo: " + Where(s) + ", text: " + (s.MessageNow ?? "none").Replace("\n", " ")); Shot(dir, $"0-demo-{++demoShots}.png"); demoShot = t; if (demoShots == 4) phase = 51; }
             else if (phase == 50 && t > demoAt + 30) { Note("demo: did not start"); phase = 52; }
             else if (phase == 51) { Press(Buttons.Start, t); nextPress = t + 1.5; phase = 52; }
             else if (phase == 52 && t > nextPress) { Note($"after Start: demo {s.Demo}, title {s.Front?.Kind}"); demoDone = true; s.ShowEnding(); endPage = 0; phase = 53; nextPress = t + 1; }

@@ -35,6 +35,8 @@ namespace PhantasyStar2
         public Ps2Session Session => game;
         public string Overlay => overlay;
         public int PendingMessages => messages.Count;
+        /// <summary>For checks: the message on show, or null.</summary>
+        public string MessageNow => messages.Count > 0 ? messages.Peek() : null;
         /// <summary>The YES/NO window is showing (the question's last message stays above it).</summary>
         public bool Choosing => game != null && game.WaitingForAnswer && messages.Count <= 1;
 
@@ -185,11 +187,13 @@ namespace PhantasyStar2
             NewGame();
             front = null;
             var g = game.Game;
+            // asm: MoveToOpeningScreen
             g.map = Ids.MAP_MOTA_OVERWORLD; g.map_y = 0x520; g.map_x = 0x5B0;
             Ps2.ps2_set_map_event(g, 0x1007);
+            g.opening_text = 0x3C;            // $FFFFF780: the next narration line after the first
             g.game_mode = (byte)GameMode.Map;
+            demo = true; demoTimer = 0;       // before the map loads: the title music plays on ($F640)
             game.BeginMap(); Ps2Art.MapLoaded();
-            demo = true; demoTimer = 0;
             Log("demo");
         }
 
@@ -1537,7 +1541,7 @@ namespace PhantasyStar2
             if (sceneMenu != null) { DrawSceneDialogue(r, scale, sceneMenu); return; }
             if (mapMenu != null) { DrawMapMenu(r, scale, mapMenu); return; }
 
-            if (demo) { if (messages.Count > 0) Window(r, scale, 56, 136, 208, 80, messages.Peek()); return; }
+            if (demo) { if (messages.Count > 0) Window(r, scale, 56, 136, 208, 80, Typed(messages.Peek())); return; }   // typed out, as the original does
             string box = overlay ?? (messages.Count > 0 ? messages.Peek() + "\n<size=" + (int)(7 * scale) + "><color=#aaaaaa>" + (messages.Count > 1 ? $"(+{messages.Count - 1} more)  " : "") + (Choosing ? "Up / Down, then Z / Space" : "Z / Space: next") + "</color></size>" : null);
             if (box != null)
             {
