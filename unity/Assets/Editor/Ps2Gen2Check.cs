@@ -19,7 +19,7 @@ namespace PhantasyStar2.EditorTools
     {
         const string KeyDir = "ps2gen2check.dir";
         static double t0 = -1, until;
-        static int phase, town = 5;
+        static int phase, town = 5, dirIndex;
         static Buttons held;
         static readonly StringBuilder log = new StringBuilder();
 
@@ -81,7 +81,36 @@ namespace PhantasyStar2.EditorTools
             else if (phase == 8 && t > until) { Shot(dir, "g2-5-out.png"); phase = 9; until = t + 1; }
             else if (phase == 9 && t > until) { s.PlayMap(Ids.MAP_PASEO, 144, 32); phase = 10; until = t + 4; }       // by the west gate
             else if (phase == 10) { held = Buttons.Left; if (s.Session.Game.map != Ids.MAP_PASEO || t > until) { held = 0; Note("west gate: " + Where(s)); phase = 11; until = t + 2; } }
-            else if (phase == 11 && t > until) { Shot(dir, "g2-6-gate.png"); phase = 12; until = t + 1; }
+            else if (phase == 11 && t > until) { Shot(dir, "g2-6-gate.png"); phase = 30; until = t + 0.5; dirIndex = 0; }
+            // on the overworld outside Paseo: walk to the nearest entrance (across, then up or down)
+            else if (phase == 30 && t > until) { phase = 32; until = t + 8; }
+            else if (phase == 32)
+            {
+                var g = s.Session.Game;
+                if (g.map == Ids.MAP_PASEO || t > until || g.gen2 == null)
+                {
+                    held = 0;
+                    if (g.map == Ids.MAP_PASEO) { Note("back into Paseo: " + Where(s)); Shot(dir, "g2-7-back-in.png"); }
+                    else Note("did not get back into Paseo: " + Where(s));
+                    phase = 31; until = t + 1;
+                }
+                else
+                {
+                    s.Session.GetActor(0, out var lead);
+                    Ps2Gen2Field.Box best = default; int bestD = int.MaxValue;
+                    foreach (var b in g.gen2.triggers)
+                    {
+                        if (!g.gen2.steps.ContainsKey(b.id)) continue;
+                        int d = Math.Abs(b.y + b.h / 2 - lead.y) + Math.Abs(b.x + b.w / 2 - lead.x);
+                        if (d < bestD) { bestD = d; best = b; }
+                    }
+                    int cx = best.x + best.w / 2, cy = best.y + best.h / 2;
+                    held = Math.Abs(cx - lead.x) > 8 ? (cx > lead.x ? Buttons.Right : Buttons.Left)
+                                                     : (cy > lead.y ? Buttons.Down : Buttons.Up);
+                }
+            }
+            else if (phase == 31 && t > until) { s.PlayMap(Ids.MAP_DEZOLIS_SKURE, 0x4F0, 0x3C0); phase = 33; until = t + 3; }
+            else if (phase == 33 && t > until) { Note("Dezolis: " + Where(s)); Shot(dir, "g2-8-dezolis.png"); phase = 12; until = t + 0.5; }
             // the other towns, each where the overworld puts the party: a look and a walk
             else if (phase == 12 && t > until)
             {

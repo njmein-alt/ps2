@@ -11,6 +11,10 @@ field_NN.txt lines:
     trigger ID Y X H W          gen2's trigger boxes (assets/gen2/maps/collision/objects.json)
     door ID Y X                 trigger ID runs the original's door entry at tile (Y, X)
     exit ID                     trigger ID leads out of the map (the original's town edge)
+    step ID Y X                 trigger ID, stepped on, runs the original's exit at tile (Y, X)
+                                (the overworlds' entrances)
+    md H W                      the original map's size
+    prism Y X                   the original's exit at tile (Y, X) needs the Prism (Dezolis)
     anchor MY MX GY GX          the original's position (MY, MX) is gen2's (GY, GX)
     object SLOT Y X             the original's map object SLOT stands at (Y, X)
 
@@ -39,6 +43,13 @@ AUTO = {
     8: (102, 'towns/0102-kueri.png'), 9: (107, 'towns/0107-piata.png'), 10: (119, 'towns/0119-aukba.png'),
     11: (123, 'towns/0123-zosa.png'), 12: (128, 'towns/0128-ryuon.png'),
 }
+
+MAP_DEZOLIS = 3
+# Dezolis's four entrances that only the Prism shows (Ps2.Map.cs ps2_map_patch_layout): their tiles
+PRISM_ENTRANCES = [(80, 720), (112, 1424), (976, 1840), (1904, 528)]
+
+# the overworlds: the original's map -> (gen2 map, its picture)
+OVERWORLDS = {0: (75, 'overworld/0075-motavia.png'), 3: (114, 'overworld/0114-dezolis.png')}
 
 FIELDS = {
     # Paseo: the original's map 4, gen2's 81
@@ -194,6 +205,90 @@ def auto(n, m, picture, info):
     return f
 
 
+def overworld_exits(n):
+    """Where leaving a town or dungeon puts the party on overworld n (ps2_overworld_exits)."""
+    st = _data.index('ps2_overworld_exits = new')
+    rows = re.findall(r'\{0x([0-9A-F]{2}),0x([0-9A-F]{2}),0x([0-9A-F]{2}),\}', _data[st:_data.index('};', st)])
+    return sorted({(int(y, 16) * 16, int(x, 16) * 16) for m, y, x in rows if int(m, 16) == n})
+
+
+def auto_overworld(n, m, picture, info):
+    """The pairing of the original's overworld n with gen2's m: each of the original's exits with
+    gen2's nearest trigger (both maps scaled to one size), arrivals just outside it."""
+    mh, mw = md_size(n)
+    gh, gw = info['height'] * 32, info['width'] * 32
+    trans, p = [], MAPS[n][7]
+    while TRANS[p] != 0xFF:
+        trans.append((TRANS[p] * 16, TRANS[p + 1] * 16))
+        p += 6
+    cands = [t for t in info['triggers'] if t['w'] <= 256 and t['h'] <= 256]
+    # one entrance's sides are separate triggers (Paseo's emblem has four): group them
+    groups = []
+    for t in cands:
+        near = [g for g in groups if any(u['x'] < t['x'] + t['w'] + 64 and u['x'] + u['w'] > t['x'] - 64 and
+                                         u['y'] < t['y'] + t['h'] + 64 and u['y'] + u['h'] > t['y'] - 64 for u in g)]
+        merged = [t] + [u for g in near for u in g]
+        groups = [g for g in groups if g not in near] + [merged]
+
+    def centre(g):
+        return (sum(u['y'] + u['h'] / 2 for u in g) / len(g), sum(u['x'] + u['w'] / 2 for u in g) / len(g))
+
+    def dist(g, ty, tx):
+        cy, cx = centre(g)
+        return ((cy - ty / mh * gh) ** 2 + (cx - tx / mw * gw) ** 2) ** 0.5
+    f = {'gen2': m, 'picture': picture, 'steps': {}, 'arrive': [], 'objects': {}}
+    paired, owner = {}, {}
+    limit = 420 if n == 0 else 900          # gen2 moved some of Dezolis's entrances further than Motavia's
+    # the closest pairs first; a group already taken only by the same entrance (a neighbouring tile)
+    for ty, tx in sorted(trans, key=lambda q: min(dist(g, *q) for g in groups)):
+        free = [g for g in groups if id(g) not in owner or
+                abs(owner[id(g)][0] - ty) <= 64 and abs(owner[id(g)][1] - tx) <= 64]
+        g = min(free, key=lambda g: dist(g, ty, tx)) if free else None
+        if g is None or dist(g, ty, tx) > limit:
+            # gen2 has nothing there: a stand-in trigger where the original's exit falls on gen2's map
+            # (placed on free ground by the writer), so no place becomes unreachable
+            sid = 900 + len(f.setdefault('standins', []))
+            f['standins'].append({'id': sid, 'x': tx / mw * gw - 16, 'y': ty / mh * gh - 16, 'w': 32, 'h': 32})
+            f['steps'][sid] = (ty, tx)
+            paired[(ty, tx)] = f['standins'][-1]
+            print(f'  map {n}: no gen2 trigger near the exit at ({ty}, {tx}): stand-in {sid}')
+            continue
+        owner.setdefault(id(g), (ty, tx))
+        paired[(ty, tx)] = g[0]
+        for u in g:
+            f['steps'].setdefault(u['id'], owner[id(g)])
+    if n == MAP_DEZOLIS:
+        f['prism'] = PRISM_ENTRANCES
+    for ay, ax in sorted(set(md_arrivals(n)) | set(overworld_exits(n))):
+        near = [(ty, tx) for ty, tx in paired if abs(ty - ay) <= 96 and abs(tx - ax) <= 96]
+        if near:
+            ty, tx = min(near, key=lambda q: (q[0] - ay) ** 2 + (q[1] - ax) ** 2)
+            t = paired[(ty, tx)]
+            cy, cx = t['y'] + t['h'] / 2, t['x'] + t['w'] / 2
+            dy, dx = ay - ty, ax - tx
+            if dy == 0 and dx == 0:
+                dy = 16
+            # just outside the trigger, on the side the original puts the party
+            if abs(dy) >= abs(dx):
+                gy, gx = cy + (1 if dy > 0 else -1) * (t['h'] / 2 + 48), cx
+            else:
+                gy, gx = cy, cx + (1 if dx > 0 else -1) * (t['w'] / 2 + 48)
+        else:
+            gy, gx = ay / mh * gh, ax / mw * gw
+        f['arrive'].append((ay, ax, gy, gx))
+    npcs = [q for q in info['npcs']]
+    used = set()
+    for slot, oid, typesub, y, x in md_objects(n):
+        cand = [q for q in npcs if id(q) not in used]
+        q = min(cand, key=lambda q: (q['y'] / gh - y / mh) ** 2 + (q['x'] / gw - x / mw) ** 2) if cand else None
+        if q is not None and ((q['y'] / gh - y / mh) ** 2 + (q['x'] / gw - x / mw) ** 2) < 0.03 ** 2:
+            used.add(id(q))
+            f['objects'][slot] = (q['y'], q['x'])
+        else:
+            f['objects'][slot] = (y / mh * gh, x / mw * gw)
+    return f
+
+
 def snap_free(mask, y, x, avoid=()):
     """The nearest 16 x 16 cell to (y, x) that is mostly free (engine pixels, cell corners), not on
     the map's border and not touching the boxes in `avoid` (gen2 triggers, gen2 pixels)."""
@@ -221,6 +316,8 @@ def main():
     fields = dict(FIELDS)
     for n, (m, picture) in AUTO.items():
         fields[n] = auto(n, m, picture, objects[f'{m:04d}'])
+    for n, (m, picture) in OVERWORLDS.items():
+        fields[n] = auto_overworld(n, m, picture, objects[f'{m:04d}'])
     for n, f in fields.items():
         m = f['gen2']
         info = objects[f'{m:04d}']
@@ -232,18 +329,31 @@ def main():
         Image.open(os.path.join(G2, 'layers', f'{m:04d}-top.png')).save(os.path.join(OUT, f'field_{n:02d}_top.png.bytes'), 'PNG', optimize=True)
 
         trig = {t['id']: t for t in info['triggers']}
-        lines = [f'gen2 {m} {W} {H}']
-        for t in info['triggers']:
+        for t in f.get('standins', []):
+            # a stand-in trigger: moved onto the nearest free ground
+            y, x = snap_free(mask, int(t['y'] + 16) // 2, int(t['x'] + 16) // 2)
+            t.update(y=y * 2, x=x * 2)
+            trig[t['id']] = t
+        lines = [f'gen2 {m} {W} {H}', 'md %d %d' % md_size(n)]
+        for t in list(info['triggers']) + f.get('standins', []):
             lines.append(f"trigger {t['id']} {t['y'] // 2} {t['x'] // 2} {(t['h'] + 1) // 2} {(t['w'] + 1) // 2}")
-        for tid, (dy, dx) in f['doors'].items():
+        for tid, (ty, tx) in f.get('steps', {}).items():
+            lines.append(f'step {tid} {ty} {tx}')
+        for ty, tx in f.get('prism', []):
+            lines.append(f'prism {ty} {tx}')
+        steps = [trig[t] for t in f.get('steps', {})]
+        for ay, ax, gy, gx in f.get('arrive', []):
+            y, x = snap_free(mask, int(gy) // 2, int(gx) // 2, steps)
+            lines.append(f'anchor {ay} {ax} {y} {x}')
+        for tid, (dy, dx) in f.get('doors', {}).items():
             lines.append(f'door {tid} {dy} {dx}')
             t = trig[tid]
             # in front of the door: the original's party stands a step below its door tile
             gy, gx = snap_free(mask, (t['y'] + t['h']) // 2 + 2, (t['x'] + t['w'] // 2) // 2)
             lines.append(f'anchor {dy + 16} {dx} {gy} {gx}')
-        for tid in f['exits']:
+        for tid in f.get('exits', []):
             lines.append(f'exit {tid}')
-        for (my, mx), tid in f['gates'].items():
+        for (my, mx), tid in f.get('gates', {}).items():
             t = trig[tid]
             cy, cx = (t['y'] + t['h'] // 2) // 2, (t['x'] + t['w'] // 2) // 2
             # a step inside the town from the gate
@@ -271,7 +381,8 @@ def main():
             lines.append(f'object {slot} {y + 8} {x + 8}')
         with open(os.path.join(OUT, f'field_{n:02d}.txt'), 'w', encoding='utf-8', newline='\n') as fo:
             fo.write('\n'.join(lines) + '\n')
-        print(f'field {n}: gen2 {m}, {W}x{H}, doors {f["doors"]}, {len(people) + len(f.get("objects", {}))} objects')
+        print(f'field {n}: gen2 {m}, {W}x{H}, {len(f.get("doors", {}))} doors, {len(f.get("steps", {}))} entrances, '
+              f'{len(f.get("arrive", []))} arrivals, {len(people) + len(f.get("objects", {}))} objects')
 
 
 if __name__ == '__main__':

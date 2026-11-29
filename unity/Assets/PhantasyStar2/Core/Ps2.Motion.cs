@@ -1133,6 +1133,7 @@ namespace PhantasyStar2
             case 5:                                                /* back to the dungeon entrance */
                 if (ui_busy) return 0;
                 g.map = g.dungeon_map; g.map_y = g.dungeon_y; g.map_x = g.dungeon_x;
+                gen2_back_to_entrance(g);
                 g.flags[FLAGS_EVENT + 1] = 0;
                 g.screen_changed = -1;
                 return PS2_FRAME_MAP_CHANGED;

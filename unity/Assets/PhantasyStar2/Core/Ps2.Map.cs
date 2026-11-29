@@ -34,7 +34,11 @@ namespace PhantasyStar2
             }
             g.collision_table = l.collision;
             ps2_map_patch_layout(g);
-            if (g.gen2 != null) { g.camera_max_y = (ushort)g.gen2.h; g.camera_max_x = (ushort)g.gen2.w; }
+            if (g.gen2 != null)
+            {
+                g.camera_max_y = (ushort)g.gen2.h; g.camera_max_x = (ushort)g.gen2.w;
+                if (g.scroll_mode == 0) g.scroll_mode = 3;      /* gen2's maps do not wrap: the camera stops at the edges */
+            }
             ps2_hook_sound(g, m.music);
         }
 
@@ -133,6 +137,7 @@ namespace PhantasyStar2
                         g.dungeon_map = g.map;
                         g.dungeon_y = (ushort)(g.party_objs[0].y & 0xFFF0);
                         g.dungeon_x = (ushort)(g.party_objs[0].x & 0xFFF0);
+                        gen2_mark_dungeon(g);
                         g.encounter_rate_decreased = 0;
                     }
                     ps2_hook_sound(g, SFX_MAP_CHANGED);
@@ -186,6 +191,11 @@ namespace PhantasyStar2
             }
             g.encounter_step_flag = 0;
             ushort group;
+            if (g.gen2 != null && (g.map == MAP_MOTA_OVERWORLD || g.map == MAP_DEZOLIS_SKURE))
+            {   /* the regions are the original map's: gen2's position scaled to it */
+                var (sy, sx) = g.gen2.Scaled(y, x);
+                y = (ushort)sy; x = (ushort)sx;
+            }
             if (g.map == MAP_MOTA_OVERWORLD)
             {
                 uint @base = ENC_MOTA;

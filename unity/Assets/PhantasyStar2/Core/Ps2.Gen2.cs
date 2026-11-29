@@ -32,6 +32,9 @@ namespace PhantasyStar2
         public Box[] triggers = Array.Empty<Box>();       // engine pixels
         public Dictionary<int, (ushort y, ushort x)> doors = new Dictionary<int, (ushort, ushort)>();  // trigger -> the original's door tile
         public HashSet<int> exits = new HashSet<int>();   // triggers that lead out of the map
+        public Dictionary<int, (ushort y, ushort x)> steps = new Dictionary<int, (ushort, ushort)>();  // trigger stepped on -> the original's exit tile
+        public int mdh, mdw;                  // the original map's size (for what depends on where on it)
+        public HashSet<(ushort, ushort)> prism = new HashSet<(ushort, ushort)>();  // exits only the Prism shows (Dezolis)
         public List<(ushort my, ushort mx, ushort gy, ushort gx)> anchors = new List<(ushort, ushort, ushort, ushort)>();
         public Dictionary<int, (ushort y, ushort x)> objects = new Dictionary<int, (ushort, ushort)>();  // slot -> place
 
@@ -56,6 +59,9 @@ namespace PhantasyStar2
                 if (ids(t.id) && t.x < x0 + 16 && t.x + t.w > x0 && t.y < y0 + 16 && t.y + t.h > y0) return t.id;
             return -1;
         }
+
+        /// <summary>A position on this map, scaled to the original's map (encounter regions).</summary>
+        public (int y, int x) Scaled(int y, int x) => (mdh > 0 ? y * mdh / h : y, mdw > 0 ? x * mdw / w : x);
 
         /// <summary>The original's position (y, x) on this map, moved to gen2's.</summary>
         public (ushort y, ushort x) ToGen2(int y, int x)
@@ -99,6 +105,18 @@ namespace PhantasyStar2
             g.map_y = y; g.map_x = x;
         }
 
+        /// <summary>The dungeon entrance just remembered (Escapipe, the piano) is on gen2's map.</summary>
+        static void gen2_mark_dungeon(Ps2Game g)
+        {
+            g.dungeon_gen2 = g.gen2 != null && g.gen2.map == g.map;
+        }
+
+        /// <summary>Going back to the remembered dungeon entrance: its position is gen2's if it was taken there.</summary>
+        static void gen2_back_to_entrance(Ps2Game g)
+        {
+            if (g.dungeon_gen2) g.gen2_pos_map = g.map;
+        }
+
         /// <summary>The position just taken from the party is on gen2's map.</summary>
         static void gen2_mark(Ps2Game g)
         {
@@ -114,20 +132,52 @@ namespace PhantasyStar2
 
         static bool gen2_exit_trigger(int id) => id >= 100 && id < 200;
 
+        /// <summary>An exit is there to use: Dezolis's hidden ones only with the Prism (as
+        /// ps2_map_patch_layout opens them).</summary>
+        static bool gen2_open(Ps2Game g, (ushort y, ushort x) exit) =>
+            !g.gen2.prism.Contains(exit) || gen2_carried(g, ITEM_PRISM);
+
+        /// <summary>Someone in the party carries the item (ps2_find_party_item without its side
+        /// effects on the selected character and item).</summary>
+        static bool gen2_carried(Ps2Game g, byte item)
+        {
+            for (uint p = 0; p <= g.party_count_m1; p++)
+            {
+                Ps2Stats c = ps2_char(g, g.party[p]);
+                for (uint i = 0; i < PS2_MAX_ITEMS; i++)
+                    if ((c.items[i] & 0x7F) == item) return true;
+            }
+            return false;
+        }
+
         /// <summary>A step into a door trigger goes through the original's door.</summary>
         static int gen2_try_door(Ps2Game g, int py, int px, bool facing_up)
         {
             var f = g.gen2;
+            /* an overworld entrance on something solid (a town's emblem): walking into it, any way */
+            int e = f.TriggerAt(py, px, id => f.steps.ContainsKey(id) && gen2_open(g, f.steps[id]));
+            if (e >= 0)
+            {
+                var (ey, ex) = f.steps[e];
+                if (ps2_map_transition(g, ey, ex) != PS2_TRANS_NONE) return PS2_MOVE_EXIT;
+            }
             int t = f.TriggerAt(py, px, id => f.doors.ContainsKey(id));
             if (t < 0 || !facing_up) return -1;
             var (dy, dx) = f.doors[t];
             return ps2_map_transition(g, dy, dx) != PS2_TRANS_NONE ? PS2_MOVE_EXIT : -1;
         }
 
-        /// <summary>Standing on an edge trigger: out of the town, as at the original's edges.</summary>
+        /// <summary>Standing on an edge trigger: out of the town, as at the original's edges; on an
+        /// entrance trigger (the overworlds): the original's exit there.</summary>
         static bool gen2_step(Ps2Game g, ushort y, ushort x)
         {
             var f = g.gen2;
+            int s = f.TriggerAt(y, x, id => f.steps.ContainsKey(id) && gen2_open(g, f.steps[id]));
+            if (s >= 0)
+            {
+                var (ty, tx) = f.steps[s];
+                return ps2_map_transition(g, ty, tx) != PS2_TRANS_NONE;
+            }
             if (f.TriggerAt(y, x, id => f.exits.Contains(id)) < 0) return false;
             if (g.map >= 4 && g.map - 4 < ps2_overworld_exits.Length)
             {

@@ -131,7 +131,11 @@ namespace PhantasyStar2
                 put16(p, o + 0x40, g.map);     put16(p, o + 0x42, sy);           put16(p, o + 0x44, sx);
             }
             put16(p, o + 0x46, g.save_map);    put16(p, o + 0x48, g.save_y);     put16(p, o + 0x4A, g.save_x);
-            put16(p, o + 0x4C, g.dungeon_map); put16(p, o + 0x4E, g.dungeon_y);  put16(p, o + 0x50, g.dungeon_x);
+            {   /* a dungeon entrance on gen2's map: saved as the original's nearest place */
+                var df = g.dungeon_gen2 ? ps2_gen2_field?.Invoke(g, g.dungeon_map) : null;
+                var (dy, dx) = df != null ? df.ToOriginal(g.dungeon_y, g.dungeon_x) : (g.dungeon_y, g.dungeon_x);
+                put16(p, o + 0x4C, g.dungeon_map); put16(p, o + 0x4E, dy);        put16(p, o + 0x50, dx);
+            }
             put16(p, o + 0x52, g.jet_scooter); put16(p, o + 0x54, g.scooter_y);  put16(p, o + 0x56, g.scooter_x);
             put16(p, o + 0x58, g.planet);
             put16(p, o + 0x5A, g.save_planet);
@@ -158,6 +162,7 @@ namespace PhantasyStar2
             g.map = get16(p, o + 0x40); g.map_y = get16(p, o + 0x42); g.map_x = get16(p, o + 0x44);
             g.save_map = get16(p, o + 0x46); g.save_y = get16(p, o + 0x48); g.save_x = get16(p, o + 0x4A);
             g.dungeon_map = get16(p, o + 0x4C); g.dungeon_y = get16(p, o + 0x4E); g.dungeon_x = get16(p, o + 0x50);
+            g.dungeon_gen2 = false;                                   /* saves hold the original's places */
             g.jet_scooter = get16(p, o + 0x52); g.scooter_y = get16(p, o + 0x54); g.scooter_x = get16(p, o + 0x56);
             g.planet = get16(p, o + 0x58);
             g.save_planet = get16(p, o + 0x5A);

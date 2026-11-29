@@ -1,4 +1,5 @@
 gen2 87 528 608
+md 512 512
 trigger 1 600 0 8 528
 trigger 2 8 0 592 8
 trigger 3 8 520 592 8

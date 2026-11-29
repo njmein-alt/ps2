@@ -228,6 +228,7 @@ namespace PhantasyStar2
                 if (ps2_hook_yes_no(g))
                 {
                     g.map = g.dungeon_map; g.map_y = g.dungeon_y; g.map_x = g.dungeon_x;
+                    gen2_back_to_entrance(g);
                     g.screen_changed = 1;
                     ps2_hook_sound(g, SFX_TELEPORT);
                     return PS2_INTERACT_MAP_CHANGED;
