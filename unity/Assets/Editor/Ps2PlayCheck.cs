@@ -131,7 +131,21 @@ namespace PhantasyStar2.EditorTools
                     var g = s.Session.Game;
                     if (!openingShot && s.SceneMenu != null) { Note("opening: " + SceneText(s)); Shot(dir, "0-governor.png"); openingShot = true; nextPress = t + 0.5; }
                     else if (s.SceneMenu != null || g.cutscene_flag != 0 || s.PendingMessages > 0 || s.Session.Mode != GameMode.Map) { Press(Buttons.A, t); nextPress = t + 0.5; }
-                    else { Note($"after the opening: {Where(s)}, party {g.party_count_m1 + 1}"); introPhase = 4; t0 = -1; pressUntil = -1; }
+                    else
+                    {
+                        Note($"after the opening: {Where(s)}, party {g.party_count_m1 + 1}");
+                        if (Ps2Art.Gen2 && Array.IndexOf(Environment.GetCommandLineArgs(), "-ps2opening") >= 0)
+                        {
+                            // -ps2opening: only the opening (the walk after it follows the original's streets)
+                            Shot(dir, "0-after-opening.png");
+                            File.WriteAllText(Path.Combine(dir, "playcheck.txt"), log.ToString());
+                            SessionState.EraseString(KeyDir);
+                            EditorApplication.update -= Tick;
+                            EditorApplication.Exit(0);
+                            return;
+                        }
+                        introPhase = 4; t0 = -1; pressUntil = -1;
+                    }
                 }
                 Buttons front = t < pressUntil ? pressButton : Buttons.None;
                 s.scriptedInput = () => front;

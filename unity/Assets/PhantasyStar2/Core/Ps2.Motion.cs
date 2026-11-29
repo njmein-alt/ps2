@@ -288,6 +288,10 @@ namespace PhantasyStar2
             {
                 int s = ps2_cutscene_offsets[g.cutscene_index % PS2_CUTSCENE_COUNT];   /* offset into ps2_cutscene_data */
                 byte b = ps2_cutscene_data[s + g.cutscene_frame];
+                /* not in the original: on gen2's version of a map (Ps2.Gen2.cs) the scripted
+                   presses would walk the original's streets, so the walk goes straight to its end */
+                while (g.gen2 != null && (b & 0x80) == 0)
+                    b = ps2_cutscene_data[s + ++g.cutscene_frame];
                 if ((b & 0x80) != 0)
                 {
                     if (b == 0xFF)                                 /* into a scene */
