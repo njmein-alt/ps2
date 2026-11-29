@@ -56,7 +56,8 @@ namespace PhantasyStar2.EditorTools
         static double pressUntil = -1, nextPress, shotAt;
         static bool namedShot, openingShot, demoDone, creditsShot;
         static int endPage;
-        static double demoAt, demoShot;
+        static double demoAt, demoShot, demoStart = -1;
+        static string demoText;
         static int demoShots;
         static int lastShot = -1, pageShots;
         static Buttons pressButton;
@@ -284,8 +285,17 @@ namespace PhantasyStar2.EditorTools
             else if (phase == 46 && t > nextPress) { Note("name: " + s.SceneMenu?.Title); Shot(dir, "16-name-window.png"); nextPress = t + 0.5; phase = 49; }
             // the title left alone: the demo, then Start back to the title
             else if (phase == 49 && t > nextPress && !demoDone) { s.BackToTitle(); demoAt = t; phase = 50; }
-            else if (phase == 50 && s.Demo && t > demoShot + 6) { Note("demo: " + Where(s) + ", text: " + (s.MessageNow ?? "none").Replace("\n", " ")); Shot(dir, $"0-demo-{++demoShots}.png"); demoShot = t; if (demoShots == 4) phase = 51; }
-            else if (phase == 50 && t > demoAt + 30) { Note("demo: did not start"); phase = 52; }
+            // the demo from the title, whole: each narration line logged with its time, then the end
+            else if (phase == 50 && s.Demo)
+            {
+                if (demoStart < 0) demoStart = t;
+                string now = s.MessageNow;
+                if (now != null && now != demoText) { Note($"demo {t - demoStart:F0} s: {now.Replace('\n', ' ')}"); if (demoShots < 2) Shot(dir, $"0-demo-{++demoShots}.png"); }
+                demoText = now;
+            }
+            else if (phase == 50 && demoStart >= 0 && !s.Demo) { Note($"demo ended after {t - demoStart:F0} s: {s.Front?.Kind}"); phase = 52; nextPress = t + 1; }
+            else if (phase == 50 && demoStart < 0 && t > demoAt + 30) { Note("demo: did not start"); phase = 52; }
+            else if (phase == 50 && t > demoAt + 240) { Note("demo: still going after 4 minutes"); phase = 51; }
             else if (phase == 51) { Press(Buttons.Start, t); nextPress = t + 1.5; phase = 52; }
             else if (phase == 52 && t > nextPress) { Note($"after Start: demo {s.Demo}, title {s.Front?.Kind}"); demoDone = true; s.ShowEnding(); endPage = 0; phase = 53; nextPress = t + 1; }
             // the ending: Kain's last words (the third page) and the first screen of credits

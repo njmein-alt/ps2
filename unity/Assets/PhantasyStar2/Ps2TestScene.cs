@@ -197,11 +197,34 @@ namespace PhantasyStar2
             Log("demo");
         }
 
+        // one letter a frame, four for a new line (asm: RenderScript, once a frame from DrawWindows)
+        const int DemoFramesPerChar = 1;
+        float demoTextAt;
+        string demoLine;
+
+        static float TypingSeconds(string text)
+        {
+            float frames = 0;
+            foreach (char c in text) frames += c == '\n' ? 4 : 1;
+            return frames * DemoFramesPerChar / 60f;
+        }
+
         void DemoFrame(Buttons pressed)
         {
-            if ((pressed & Buttons.Start) != 0 || game.Mode != GameMode.Map) { EndDemo(); return; }
-            if (messages.Count > 0 && ++demoTimer >= DemoTextFrames) { messages.Dequeue(); demoTimer = 0; }
-            var f = game.MapFrame(Buttons.None, Buttons.None, messages.Count > 0);
+            if ((pressed & Buttons.Start) != 0) { EndDemo(); return; }
+            // each line stays $10E frames and the camera waits meanwhile (asm: Event_OpeningText1
+            // keeps its interaction running on General_timer; EventRun_Opening pans only without one)
+            if (messages.Count > 0)
+            {
+                // the line's time runs only once it is all typed out (asm: Map_CheckInteractions
+                // steps the interaction only while Window_active_flag is clear)
+                if (!ReferenceEquals(messages.Peek(), demoLine)) { demoLine = messages.Peek(); demoTextAt = Time.unscaledTime; }
+                if (Time.unscaledTime - demoTextAt < TypingSeconds(demoLine)) return;
+                if (++demoTimer >= DemoTextFrames) { messages.Dequeue(); demoTimer = 0; }
+                return;
+            }
+            if (game.Mode != GameMode.Map) { EndDemo(); return; }     // after the last line: the title
+            var f = game.MapFrame(Buttons.None, Buttons.None, false);
             Ps2Art.MapFrame(game.Game);
             if (game.Mode != GameMode.Map && messages.Count == 0) EndDemo();
             else if ((f & FrameFlags.MapChanged) != 0) { game.BeginMap(); Ps2Art.MapLoaded(); }
@@ -389,13 +412,13 @@ namespace PhantasyStar2
         bool typedAll;
 
         /// <summary>As much of `text` as has been typed by now.</summary>
-        string Typed(string text)
+        string Typed(string text, int framesPerChar = 1)
         {
             if (text == null) return null;
             typedFrame = Time.frameCount;
             if (text != typedText) { typedText = text; typedAt = Time.unscaledTime; typedAll = false; }
             if (typedAll) return text;
-            float budget = (Time.unscaledTime - typedAt) * 60 * (FastHeld ? 4 : 1);
+            float budget = (Time.unscaledTime - typedAt) * 60 * (FastHeld ? 4 : 1) / framesPerChar;
             int n = 0;
             for (float cost = 0; n < text.Length; n++)
             {
@@ -1541,7 +1564,7 @@ namespace PhantasyStar2
             if (sceneMenu != null) { DrawSceneDialogue(r, scale, sceneMenu); return; }
             if (mapMenu != null) { DrawMapMenu(r, scale, mapMenu); return; }
 
-            if (demo) { if (messages.Count > 0) Window(r, scale, 56, 136, 208, 80, Typed(messages.Peek())); return; }   // typed out, as the original does
+            if (demo) { if (messages.Count > 0) Window(r, scale, 56, 136, 208, 80, Typed(messages.Peek(), DemoFramesPerChar)); return; }   // typed out, as the original does
             string box = overlay ?? (messages.Count > 0 ? messages.Peek() + "\n<size=" + (int)(7 * scale) + "><color=#aaaaaa>" + (messages.Count > 1 ? $"(+{messages.Count - 1} more)  " : "") + (Choosing ? "Up / Down, then Z / Space" : "Z / Space: next") + "</color></size>" : null);
             if (box != null)
             {
