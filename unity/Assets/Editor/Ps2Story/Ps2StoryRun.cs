@@ -596,6 +596,7 @@ namespace PhantasyStar2.EditorTools
                     continue;
                 }
                 if (!asIs) MakeUnbeatable();
+                if (fair && !asIs) BattleOrders();          // heal the hurt with techniques
                 menu.Press(Buttons.A);                      // FIGHT is the first choice
             }
             if (fair && menu.Outcome == BattleOutcome.Fled) Fled();
@@ -1048,7 +1049,13 @@ namespace PhantasyStar2.EditorTools
                 var clock = System.Diagnostics.Stopwatch.StartNew();
                 runTime.Restart();
                 if (!Settle("start")) return;
-                if (fair) { Note("fair play: no cheats"); Save(); }
+                if (fair)
+                {
+                    Note("fair play: no cheats");
+                    fairOut = outDir;
+                    Resume();
+                    Save();
+                }
                 while (rounds++ < 100000 && clock.Elapsed.TotalMinutes < (fair ? 170 : 40) && problems < 20)
                 {
                     if (File.Exists(System.IO.Path.Combine(outDir, "stop"))) { Note($"[{rounds}] stopped (the stop file)"); break; }
@@ -1066,6 +1073,8 @@ namespace PhantasyStar2.EditorTools
                         for (int p = 0; p <= g.party_count_m1; p++)
                             if (g.chars[g.party[p]].hp == 0) g.chars[g.party[p]].hp = 999;
                     }
+                    // after a lost fight the party is stronger when it comes back: try everything again
+                    if (forgetTries) { forgetTries = false; count.Clear(); tried.Clear(); }
                     string state = StoryState();
                     if (state != countedFor) { count.Clear(); countedFor = state; }   // the limits start again when the story moves on
                     var reach = Explore(Here());
@@ -1259,6 +1268,7 @@ namespace PhantasyStar2.EditorTools
             for (int i = 0; i + 1 < args.Length; i++)
                 if (args[i] == "-ps2out") outDir = args[i + 1];
             fair = Array.IndexOf(args, "-ps2fair") >= 0;
+            resume = Array.IndexOf(args, "-ps2resume") >= 0;
             Directory.CreateDirectory(outDir);
             try { Play(outDir); }
             catch (Exception e)

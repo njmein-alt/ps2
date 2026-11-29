@@ -17,7 +17,8 @@ namespace PhantasyStar2.EditorTools
 {
     public static partial class Ps2StoryRun
     {
-        static bool fair;
+        static bool fair, resume;
+        static string fairOut;                      // the run's folder: fair-save.bin is the last save
         static Ps2Game saved;                       // the last save (the Data Memory beside each hospital)
         static int grindTo;                         // the party trains up to this level before going on
         static int fairLosses, heals, revives, purchases, grindWalks;
@@ -106,12 +107,23 @@ namespace PhantasyStar2.EditorTools
             fledSinceSave = 0;
             saved ??= new Ps2Game();
             saved.CopyFrom(g);
+            // on disk too, so a later run can go on from here (story.ps1 -Fair -Resume)
+            if (fairOut != null)
+            {
+                var image = new byte[PS2_SAVE_SIZE];
+                ps2_save_image(saved, image);
+                System.IO.File.WriteAllBytes(System.IO.Path.Combine(fairOut, "fair-save.bin"), image);
+                System.IO.File.WriteAllText(System.IO.Path.Combine(fairOut, "fair-save.txt"), $"{grindTo}");
+            }
         }
 
         /// <summary>After a lost fight: back to the last save, then train harder.</summary>
+        static bool forgetTries;                    // after a load: what was tried is worth trying again
+
         static void LoadSave(string why)
         {
             fairLosses++;
+            forgetTries = true;
             g.CopyFrom(saved);
             g.game_mode = GAMEMODE_MAP;
             grindTo = Math.Max(grindTo, MinLevel() + 2);
@@ -431,6 +443,38 @@ namespace PhantasyStar2.EditorTools
             return string.Join(", ", s);
         }
 
+        /// <summary>Orders for the round, as a player gives them with STGY/ORDR: whoever can
+        /// heal heals the worst hurt (or the whole party when two or more are low); everyone
+        /// else fights. A technique order turns back into an attack once used (the engine).</summary>
+        static void BattleOrders()
+        {
+            int hurt = 0; uint worst = 0xFF; int worstShare = 100;
+            for (int p = 0; p <= g.party_count_m1 && p < 4; p++)
+            {
+                var c = g.chars[g.party[p]];
+                if (c.hp == 0) continue;
+                int share = c.hp * 100 / Math.Max(1, (int)c.max_hp);
+                if (share < 50) hurt++;
+                if (share < worstShare) { worstShare = share; worst = g.party[p]; }
+            }
+            if (worst == 0xFF || worstShare >= 50) return;
+            for (int p = 0; p <= g.party_count_m1 && p < 4; p++)
+            {
+                uint who = g.party[p];
+                var c = g.chars[who];
+                if (c.hp == 0) continue;
+                var known = ps2_known_techs(g, who, true);
+                byte[] wanted = hurt >= 2 ? new[] { (byte)TECH_NASAR, (byte)TECH_GISAR, (byte)TECH_SAR, (byte)TECH_GIRES, (byte)TECH_RES }
+                                          : new[] { (byte)TECH_NARES, (byte)TECH_GIRES, (byte)TECH_RES };
+                foreach (byte tech in wanted)
+                {
+                    if (!known.Contains(tech) || ps2_battle_check_command(g, who, CMD_TECH, tech) != 0) continue;
+                    ps2_battle_set_command(g, who, CMD_TECH, tech, (ushort)worst);
+                    return;                                         // one healer a round
+                }
+            }
+        }
+
         static int PartyHp()
         {
             int hp = 0;
@@ -451,6 +495,20 @@ namespace PhantasyStar2.EditorTools
             int lost = hpBeforeFight - PartyHp();
             if (outcome == BattleOutcome.Won && !AnyDead() && lost * 10 < PartyMaxHp()) easyStreak++;
             else easyStreak = 0;
+        }
+
+        /// <summary>Goes on from the last run's save, if there is one.</summary>
+        static void Resume()
+        {
+            string file = System.IO.Path.Combine(fairOut, "fair-save.bin");
+            if (!resume || !System.IO.File.Exists(file)) return;
+            var image = System.IO.File.ReadAllBytes(file);
+            if (ps2_load_from(g, image) == 0) { Note("resume: the save does not load"); return; }
+            g.game_mode = GAMEMODE_MAP;
+            game.BeginMap();
+            string level = System.IO.Path.Combine(fairOut, "fair-save.txt");
+            if (System.IO.File.Exists(level) && int.TryParse(System.IO.File.ReadAllText(level), out int to)) grindTo = to;
+            Note($"resumed from the last save: map {g.map}, {Levels()}, training to {grindTo}");
         }
 
         static void FairReport()
