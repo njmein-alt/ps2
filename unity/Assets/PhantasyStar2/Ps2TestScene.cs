@@ -328,7 +328,15 @@ namespace PhantasyStar2
             if (K(KeyCode.X)) b |= Buttons.B;
             if (K(KeyCode.C)) b |= Buttons.C;
             if (K(KeyCode.Return)) b |= Buttons.Start;
-            return b;
+            // a gamepad: face buttons as on the Mega Drive pad (A, B, C), Start, stick or d-pad
+            if (K(KeyCode.JoystickButton0)) b |= Buttons.A;
+            if (K(KeyCode.JoystickButton1)) b |= Buttons.B;
+            if (K(KeyCode.JoystickButton2) || K(KeyCode.JoystickButton3)) b |= Buttons.C;
+            if (K(KeyCode.JoystickButton7) || K(KeyCode.JoystickButton9)) b |= Buttons.Start;
+            float h = Input.GetAxisRaw("Horizontal"), v = Input.GetAxisRaw("Vertical");
+            if (h < -0.5f) b |= Buttons.Left; else if (h > 0.5f) b |= Buttons.Right;
+            if (v > 0.5f) b |= Buttons.Up; else if (v < -0.5f) b |= Buttons.Down;
+            return b | Ps2TouchPad.Held();
         }
         static bool PausePressed => Input.GetKeyDown(KeyCode.P);
         static bool StepPressed => Input.GetKeyDown(KeyCode.N);
@@ -1479,9 +1487,14 @@ namespace PhantasyStar2
         void OnGUI()
         {
             if (game == null || screen == null) return;
-            float scale = Mathf.Max(1f, Mathf.Floor(Mathf.Min(Screen.width / (float)W, (Screen.height - 140) / (float)H)));
-            var r = new Rect((Screen.width - W * scale) / 2, 4, W * scale, H * scale);
+            // on a phone the touch controls take the bottom of the screen; the picture may then
+            // scale by any amount (whole steps leave too much unused on phone screens)
+            float room = Ps2TouchPad.Shown ? Ps2TouchPad.Height + 8 : 140;
+            float fit = Mathf.Min(Screen.width / (float)W, (Screen.height - room) / (float)H);
+            float scale = Ps2TouchPad.Shown ? Mathf.Max(1f, fit) : Mathf.Max(1f, Mathf.Floor(fit));
+            var r = new Rect((Screen.width - W * scale) / 2, Ps2TouchPad.Shown ? 24 : 4, W * scale, H * scale);
             GUI.DrawTexture(r, screen, ScaleMode.StretchToFill, false);
+            Ps2TouchPad.Draw();
 
             if (style == null) style = new GUIStyle(GUI.skin.label) { fontSize = 13, richText = true };
             Ps2.ps2_get_position(game.Game, out int map, out int my, out int mx);
@@ -1496,7 +1509,7 @@ namespace PhantasyStar2
             }
             sb.Append($"meseta {Ps2.ps2_get_money(game.Game)}\n");
             foreach (var l in log) sb.Append(l).Append("   ");
-            GUI.Label(new Rect(8, r.yMax + 6, Screen.width - 16, 130), sb.ToString(), style);
+            if (!Ps2TouchPad.Shown) GUI.Label(new Rect(8, r.yMax + 6, Screen.width - 16, 130), sb.ToString(), style);   // the controls are there on a phone
 
             if (naming != null) { DrawDialogue(r, scale, naming); return; }
             if (front != null) { DrawFront(r, scale); return; }

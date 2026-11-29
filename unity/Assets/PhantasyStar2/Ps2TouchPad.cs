@@ -1,0 +1,111 @@
+// Ps2TouchPad.cs - on-screen controls for phones: a d-pad at the bottom left, A / B / C at
+// the bottom right and Start between them, under the game screen (portrait).
+//
+//   Buttons held = keyboard | gamepad | Ps2TouchPad.Held();   // once per Update
+//   Ps2TouchPad.Draw();                                         // in OnGUI
+//
+// Shown on phones and tablets, or once the screen has been touched. Uses the legacy input
+// manager (Input.touches), as the rest of the test scene does.
+using UnityEngine;
+
+namespace PhantasyStar2
+{
+    public static class Ps2TouchPad
+    {
+        static bool touched;
+        static Buttons last;
+
+        public static bool Shown => Application.isMobilePlatform || touched;
+
+        /// <summary>The height the controls take at the bottom of the screen, in pixels.</summary>
+        public static float Height => Shown ? Unit * 4.2f : 0;
+
+        static float Unit => Mathf.Min(Screen.width, Screen.height) / 7.5f;
+
+        // centres in GUI coordinates (top left origin)
+        static Vector2 Pad => new Vector2(Unit * 1.9f, Screen.height - Unit * 2.1f);
+        static float PadRadius => Unit * 1.55f;
+        static Vector2 A => new Vector2(Screen.width - Unit * 1.1f, Screen.height - Unit * 2.6f);
+        static Vector2 B => new Vector2(Screen.width - Unit * 2.4f, Screen.height - Unit * 1.7f);
+        static Vector2 C => new Vector2(Screen.width - Unit * 1.1f, Screen.height - Unit * 1.0f);
+        static Vector2 Start => new Vector2(Screen.width * 0.5f, Screen.height - Unit * 0.8f);
+        static float ButtonRadius => Unit * 0.62f;
+
+        /// <summary>The buttons the fingers on the screen hold now.</summary>
+        public static Buttons Held()
+        {
+            Buttons b = Buttons.None;
+            for (int i = 0; i < Input.touchCount; i++)
+            {
+                var t = Input.GetTouch(i);
+                if (t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled) continue;
+                touched = true;
+                b |= At(new Vector2(t.position.x, Screen.height - t.position.y));
+            }
+            last = b;
+            return b;
+        }
+
+        static Buttons At(Vector2 p)
+        {
+            Vector2 d = p - Pad;
+            if (d.magnitude <= PadRadius * 1.3f && d.magnitude >= PadRadius * 0.18f)
+            {
+                // eight ways: a direction counts once it is a good part of the push
+                Buttons b = Buttons.None;
+                float x = d.x / d.magnitude, y = d.y / d.magnitude;
+                if (x < -0.38f) b |= Buttons.Left; else if (x > 0.38f) b |= Buttons.Right;
+                if (y < -0.38f) b |= Buttons.Up; else if (y > 0.38f) b |= Buttons.Down;
+                return b;
+            }
+            float r = ButtonRadius * 1.25f;
+            if ((p - A).magnitude <= r) return Buttons.A;
+            if ((p - B).magnitude <= r) return Buttons.B;
+            if ((p - C).magnitude <= r) return Buttons.C;
+            if ((p - Start).magnitude <= r) return Buttons.Start;
+            return Buttons.None;
+        }
+
+        static GUIStyle label;
+
+        public static void Draw()
+        {
+            if (!Shown) return;
+            if (label == null) label = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
+            label.fontSize = (int)(Unit * 0.32f);
+            var old = GUI.color;
+
+            // the d-pad: four arms
+            float arm = PadRadius * 0.62f;
+            Arm(Pad + new Vector2(0, -PadRadius * 0.66f), arm, (last & Buttons.Up) != 0, "▲");
+            Arm(Pad + new Vector2(0, PadRadius * 0.66f), arm, (last & Buttons.Down) != 0, "▼");
+            Arm(Pad + new Vector2(-PadRadius * 0.66f, 0), arm, (last & Buttons.Left) != 0, "◀");
+            Arm(Pad + new Vector2(PadRadius * 0.66f, 0), arm, (last & Buttons.Right) != 0, "▶");
+
+            Round(A, (last & Buttons.A) != 0, "A");
+            Round(B, (last & Buttons.B) != 0, "B");
+            Round(C, (last & Buttons.C) != 0, "C");
+            Round(Start, (last & Buttons.Start) != 0, "START", 0.8f);
+            GUI.color = old;
+        }
+
+        static void Arm(Vector2 c, float size, bool down, string text)
+        {
+            var r = new Rect(c.x - size / 2, c.y - size / 2, size, size);
+            GUI.color = new Color(1, 1, 1, down ? 0.85f : 0.4f);
+            GUI.Box(r, "");
+            GUI.color = new Color(1, 1, 1, 0.9f);
+            GUI.Label(r, text, label);
+        }
+
+        static void Round(Vector2 c, bool down, string text, float size = 1f)
+        {
+            float s = ButtonRadius * 2 * size;
+            var r = new Rect(c.x - s / 2, c.y - s / 2 * (size < 1 ? 0.55f : 1), s, s * (size < 1 ? 0.55f : 1));
+            GUI.color = new Color(1, 1, 1, down ? 0.85f : 0.4f);
+            GUI.Box(r, "");
+            GUI.color = new Color(1, 1, 1, 0.9f);
+            GUI.Label(r, text, label);
+        }
+    }
+}

@@ -12,3 +12,4 @@
 /Assets/Plugins/**/*.dll
 /Assets/Plugins/**/*.so
 /Assets/Plugins/**/*.bundle
+/.utmp/

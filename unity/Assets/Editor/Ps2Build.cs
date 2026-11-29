@@ -1,0 +1,52 @@
+// Ps2Build.cs - builds the Android APK (PS2 > Build Android APK, or ps2cs/build-apk.ps1).
+//
+// 64-bit (IL2CPP, ARM64), portrait, signed with Unity's debug key: for installing by hand
+// (adb install, or copying the file to the phone), not for a store. The APK goes to
+// unity/Builds/ (git-ignored, as big files stay out of git).
+using System;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.Build.Reporting;
+using UnityEngine;
+
+namespace PhantasyStar2.EditorTools
+{
+    public static class Ps2Build
+    {
+        [MenuItem("PS2/Build Android APK")]
+        public static void Android()
+        {
+            string path = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Builds", "ps2.apk"));
+            string[] args = Environment.GetCommandLineArgs();
+            for (int i = 0; i + 1 < args.Length; i++)
+                if (args[i] == "-ps2apk") path = args[i + 1];
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+
+            PlayerSettings.productName = "Phantasy Star II";
+            PlayerSettings.companyName = "PS2 Remake";
+            PlayerSettings.bundleVersion = "0.1";
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.ps2remake.game");
+            PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
+            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+            PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
+            EditorUserBuildSettings.buildAppBundle = false;
+
+            var options = new BuildPlayerOptions
+            {
+                scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray(),
+                locationPathName = path,
+                target = BuildTarget.Android,
+                targetGroup = BuildTargetGroup.Android,
+                options = BuildOptions.None,
+            };
+            BuildReport report = BuildPipeline.BuildPlayer(options);
+            var s = report.summary;
+            string line = $"[ps2] apk: {s.result}, {s.totalSize / (1024 * 1024)} MB, {s.totalErrors} errors, {s.totalTime.TotalSeconds:F0} s -> {path}";
+            Debug.Log(line);
+            File.WriteAllText(Path.Combine(Path.GetDirectoryName(path), "build.txt"), line + "\n");
+            if (Application.isBatchMode && s.result != BuildResult.Succeeded) EditorApplication.Exit(1);
+        }
+    }
+}
