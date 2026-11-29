@@ -1,7 +1,7 @@
 gen2,original,confidence,note
-BTLDAT/0000.png,,none,no Genesis equivalent identified
-BTLDAT/0001.png,,none,no Genesis equivalent identified
-BTLDAT/0002.png,,none,no Genesis equivalent identified
+BTLDAT/0000.png,fonts/f-game-font-japanese.png,loose,"menu/battle HUD sheet: window frames, gauges, icons and menu text; the Genesis font sheet holds the equivalent frames and icons"
+BTLDAT/0001.png,fonts/f-game-font-japanese.png,loose,"menu/battle HUD sheet: window frames, gauges, icons and menu text; the Genesis font sheet holds the equivalent frames and icons"
+BTLDAT/0002.png,fonts/f-game-font-japanese.png,loose,"menu/battle HUD sheet: window frames, gauges, icons and menu text; the Genesis font sheet holds the equivalent frames and icons"
 BTLDAT/0003.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
 BTLDAT/0004.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
 BTLDAT/0005.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
@@ -52,7 +52,7 @@ BTLDAT/0049.png,screens/backgrounds/b-battle-background.png,medium,battle backgr
 BTLDAT/0050.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
 BTLDAT/0051.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
 BTLDAT/0052.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
-BTLDAT/0053.png,,none,no Genesis equivalent identified
+BTLDAT/0053.png,party/walking_sprites/w-sprites-party-walking-all-directions.png,loose,tiny party icons for the battle order display; nearest are the small walking sprites
 BTLDAT/0054.png,party/battle_sprites/b-sprites-r-battle-2.png,high,Rolf battle sprites and attack frames
 BTLDAT/0055.png,party/battle_sprites/b-sprites-r-battle-2.png,high,Rolf battle sprites and attack frames
 BTLDAT/0056.png,party/battle_sprites/b-sprites-r-battle-2.png,high,Rolf battle sprites and attack frames
@@ -117,91 +117,91 @@ BTLDAT/0114.png,party/battle_sprites/b-sprites-r-battle.png,low,Rudo battle spri
 BTLDAT/0115.png,party/battle_sprites/b-sprites-n-battle.png,low,"small pink figure with green claw slashes, probably Nei"
 BTLDAT/0116.png,party/battle_sprites/b-sprites-n-battle.png,low,"small pink figure with green claw slashes, probably Nei"
 BTLDAT/0117.png,party/battle_sprites/b-sprites-n-battle.png,low,"small pink figure with green claw slashes, probably Nei"
-BTLDAT/0126.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0128.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0129.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0130.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0131.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0132.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0133.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0134.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0135.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0136.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0137.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0138.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0139.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0140.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0141.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0142.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0143.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0144.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0145.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0146.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0147.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0148.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0149.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0150.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0151.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0152.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0153.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0154.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0155.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0156.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0157.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0158.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0159.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0160.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0161.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0162.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0163.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0164.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0165.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0166.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0167.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0168.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0169.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0170.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0171.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0172.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0173.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0174.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0175.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0176.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0177.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0178.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0179.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0180.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0181.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0182.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0183.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0184.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0185.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0186.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0187.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0188.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0189.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0190.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0191.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0192.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0193.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0194.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0195.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0196.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0197.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0198.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0199.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0200.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0201.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0202.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0203.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0204.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0205.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0206.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0207.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0208.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0209.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0210.png,,none,technique or weapon effect; not matched to a single original
-BTLDAT/0211.png,,none,technique or weapon effect; not matched to a single original
+BTLDAT/0126.png,battle_effects/weapons/w-n-shot-fired.png,loose,"weapon shots, muzzle sparks and impact puffs; nearest is the N-shot"
+BTLDAT/0128.png,battle_effects/techniques/t-foi.png,loose,"fire technique effects (flames, fireballs, fire pillars); nearest is Foi"
+BTLDAT/0129.png,battle_effects/techniques/t-foi.png,loose,"fire technique effects (flames, fireballs, fire pillars); nearest is Foi"
+BTLDAT/0130.png,battle_effects/techniques/t-foi.png,loose,"fire technique effects (flames, fireballs, fire pillars); nearest is Foi"
+BTLDAT/0131.png,battle_effects/techniques/t-gaj-hit.png,loose,"ice/crystal shard effects; Genesis has no ice element, nearest in role is Gaj (piercing shards)"
+BTLDAT/0132.png,battle_effects/techniques/t-gaj-hit.png,loose,"ice/crystal shard effects; Genesis has no ice element, nearest in role is Gaj (piercing shards)"
+BTLDAT/0133.png,battle_effects/techniques/t-gaj-hit.png,loose,"ice/crystal shard effects; Genesis has no ice element, nearest in role is Gaj (piercing shards)"
+BTLDAT/0134.png,battle_effects/techniques/t-tsu-cast.png,loose,"lightning technique effects (bolts, sparks); nearest is Tsu"
+BTLDAT/0135.png,battle_effects/techniques/t-tsu-cast.png,loose,"lightning technique effects (bolts, sparks); nearest is Tsu"
+BTLDAT/0136.png,battle_effects/techniques/t-tsu-cast.png,loose,"lightning technique effects (bolts, sparks); nearest is Tsu"
+BTLDAT/0137.png,battle_effects/techniques/t-zan-cast.png,loose,"wind technique effects (tornados, wind blades); nearest is Zan"
+BTLDAT/0138.png,battle_effects/techniques/t-zan-cast.png,loose,"wind technique effects (tornados, wind blades); nearest is Zan"
+BTLDAT/0139.png,battle_effects/techniques/t-zan-cast.png,loose,"wind technique effects (tornados, wind blades); nearest is Zan"
+BTLDAT/0140.png,battle_effects/techniques/t-gra-cast.png,loose,glowing energy orbs and spheres; nearest is the Gra cast
+BTLDAT/0141.png,battle_effects/techniques/t-gra-cast.png,loose,glowing energy orbs and spheres; nearest is the Gra cast
+BTLDAT/0142.png,battle_effects/techniques/t-gra-cast.png,loose,glowing energy orbs and spheres; nearest is the Gra cast
+BTLDAT/0143.png,battle_effects/techniques/t-gen.png,loose,bright star bursts and radial flashes; nearest is Gen
+BTLDAT/0144.png,battle_effects/techniques/t-gen.png,loose,bright star bursts and radial flashes; nearest is Gen
+BTLDAT/0145.png,battle_effects/techniques/t-gen.png,loose,bright star bursts and radial flashes; nearest is Gen
+BTLDAT/0146.png,battle_effects/weapons/w-slasher-thrown.png,loose,crescent blades/boomerang arcs; nearest is the slasher
+BTLDAT/0147.png,battle_effects/techniques/t-eijia-hit.png,loose,"teal/green sparkle clusters, healing and support casts; Genesis healing has no dedicated effect file, nearest is the Eijia sparkle"
+BTLDAT/0148.png,map_npcs_and_objects/effects/e-explosion.png,loose,smoke and cloud puffs; nearest is the explosion sprite
+BTLDAT/0149.png,battle_effects/weapons/w-pulse-cannon.png,loose,long beam and targeting reticles; nearest is the pulse cannon
+BTLDAT/0150.png,battle_effects/techniques/t-deban-hit.png,loose,"expanding coloured rings (barrier/status casts); nearest is Deban, also similar to Shift"
+BTLDAT/0151.png,battle_effects/techniques/t-deban-hit.png,loose,"expanding coloured rings (barrier/status casts); nearest is Deban, also similar to Shift"
+BTLDAT/0152.png,battle_effects/techniques/t-gra-hit.png,loose,explosion clusters; nearest is the Gra blast
+BTLDAT/0153.png,battle_effects/techniques/t-gra-hit.png,loose,explosion clusters; nearest is the Gra blast
+BTLDAT/0154.png,battle_effects/techniques/t-gra-hit.png,loose,explosion clusters; nearest is the Gra blast
+BTLDAT/0155.png,battle_effects/techniques/t-gra-hit.png,loose,explosion clusters; nearest is the Gra blast
+BTLDAT/0156.png,battle_effects/techniques/t-gra-hit.png,loose,explosion clusters; nearest is the Gra blast
+BTLDAT/0157.png,battle_effects/techniques/t-gra-hit.png,loose,explosion clusters; nearest is the Gra blast
+BTLDAT/0158.png,battle_effects/techniques/t-foi.png,loose,"fire technique effects (flames, fireballs, fire pillars); nearest is Foi"
+BTLDAT/0159.png,battle_effects/techniques/t-foi.png,loose,"fire technique effects (flames, fireballs, fire pillars); nearest is Foi"
+BTLDAT/0160.png,battle_effects/techniques/t-gra-cast.png,loose,glowing energy orbs and spheres; nearest is the Gra cast
+BTLDAT/0161.png,battle_effects/techniques/t-gra-cast.png,loose,glowing energy orbs and spheres; nearest is the Gra cast
+BTLDAT/0162.png,battle_effects/weapons/w-slasher-thrown.png,loose,crescent blades/boomerang arcs; nearest is the slasher
+BTLDAT/0163.png,battle_effects/weapons/w-slasher-thrown.png,loose,crescent blades/boomerang arcs; nearest is the slasher
+BTLDAT/0164.png,battle_effects/techniques/t-megid-cast.png,loose,purple dark clouds and void textures; nearest is Megid
+BTLDAT/0165.png,battle_effects/techniques/t-tsu-cast.png,loose,"lightning technique effects (bolts, sparks); nearest is Tsu"
+BTLDAT/0166.png,battle_effects/techniques/t-gen.png,loose,bright star bursts and radial flashes; nearest is Gen
+BTLDAT/0167.png,battle_effects/weapons/w-pulse-cannon.png,loose,long beam and targeting reticles; nearest is the pulse cannon
+BTLDAT/0168.png,battle_effects/techniques/t-tsu-cast.png,loose,"lightning technique effects (bolts, sparks); nearest is Tsu"
+BTLDAT/0169.png,battle_effects/techniques/t-gra-cast.png,loose,glowing energy orbs and spheres; nearest is the Gra cast
+BTLDAT/0170.png,battle_effects/weapons/w-slasher-thrown.png,loose,crescent blades/boomerang arcs; nearest is the slasher
+BTLDAT/0171.png,battle_effects/weapons/w-slasher-thrown.png,loose,crescent blades/boomerang arcs; nearest is the slasher
+BTLDAT/0172.png,battle_effects/techniques/t-deban-hit.png,loose,"expanding coloured rings (barrier/status casts); nearest is Deban, also similar to Shift"
+BTLDAT/0173.png,battle_effects/techniques/t-eijia-hit.png,loose,"teal/green sparkle clusters, healing and support casts; Genesis healing has no dedicated effect file, nearest is the Eijia sparkle"
+BTLDAT/0174.png,battle_effects/techniques/t-eijia-hit.png,loose,"teal/green sparkle clusters, healing and support casts; Genesis healing has no dedicated effect file, nearest is the Eijia sparkle"
+BTLDAT/0175.png,battle_effects/techniques/t-deban-hit.png,loose,"expanding coloured rings (barrier/status casts); nearest is Deban, also similar to Shift"
+BTLDAT/0176.png,battle_effects/techniques/t-eijia-hit.png,loose,"teal/green sparkle clusters, healing and support casts; Genesis healing has no dedicated effect file, nearest is the Eijia sparkle"
+BTLDAT/0177.png,battle_effects/techniques/t-eijia-hit.png,loose,"teal/green sparkle clusters, healing and support casts; Genesis healing has no dedicated effect file, nearest is the Eijia sparkle"
+BTLDAT/0178.png,battle_effects/techniques/t-eijia-hit.png,loose,"teal/green sparkle clusters, healing and support casts; Genesis healing has no dedicated effect file, nearest is the Eijia sparkle"
+BTLDAT/0179.png,battle_effects/techniques/t-eijia-hit.png,loose,"teal/green sparkle clusters, healing and support casts; Genesis healing has no dedicated effect file, nearest is the Eijia sparkle"
+BTLDAT/0180.png,battle_effects/techniques/t-deban-hit.png,loose,"expanding coloured rings (barrier/status casts); nearest is Deban, also similar to Shift"
+BTLDAT/0181.png,battle_effects/techniques/t-eijia-hit.png,loose,"teal/green sparkle clusters, healing and support casts; Genesis healing has no dedicated effect file, nearest is the Eijia sparkle"
+BTLDAT/0182.png,battle_effects/techniques/t-eijia-hit.png,loose,"teal/green sparkle clusters, healing and support casts; Genesis healing has no dedicated effect file, nearest is the Eijia sparkle"
+BTLDAT/0183.png,battle_effects/techniques/t-eijia-hit.png,loose,"teal/green sparkle clusters, healing and support casts; Genesis healing has no dedicated effect file, nearest is the Eijia sparkle"
+BTLDAT/0184.png,battle_effects/techniques/t-eijia-hit.png,loose,"teal/green sparkle clusters, healing and support casts; Genesis healing has no dedicated effect file, nearest is the Eijia sparkle"
+BTLDAT/0185.png,battle_effects/enemy_attacks/e-attacks-fanbite-acid-shot.png,loose,poison/acid clouds; nearest is the Fanbite acid shot
+BTLDAT/0186.png,battle_effects/techniques/t-megid-cast.png,loose,purple dark clouds and void textures; nearest is Megid
+BTLDAT/0187.png,battle_effects/techniques/t-deban-hit.png,loose,"expanding coloured rings (barrier/status casts); nearest is Deban, also similar to Shift"
+BTLDAT/0188.png,battle_effects/techniques/t-eijia-hit.png,loose,"teal/green sparkle clusters, healing and support casts; Genesis healing has no dedicated effect file, nearest is the Eijia sparkle"
+BTLDAT/0189.png,battle_effects/techniques/t-eijia-hit.png,loose,"teal/green sparkle clusters, healing and support casts; Genesis healing has no dedicated effect file, nearest is the Eijia sparkle"
+BTLDAT/0190.png,battle_effects/techniques/t-deban-hit.png,loose,"expanding coloured rings (barrier/status casts); nearest is Deban, also similar to Shift"
+BTLDAT/0191.png,battle_effects/techniques/t-eijia-hit.png,loose,"teal/green sparkle clusters, healing and support casts; Genesis healing has no dedicated effect file, nearest is the Eijia sparkle"
+BTLDAT/0192.png,battle_effects/techniques/t-eijia-hit.png,loose,"teal/green sparkle clusters, healing and support casts; Genesis healing has no dedicated effect file, nearest is the Eijia sparkle"
+BTLDAT/0193.png,battle_effects/techniques/t-eijia-hit.png,loose,"teal/green sparkle clusters, healing and support casts; Genesis healing has no dedicated effect file, nearest is the Eijia sparkle"
+BTLDAT/0194.png,battle_effects/techniques/t-eijia-hit.png,loose,"teal/green sparkle clusters, healing and support casts; Genesis healing has no dedicated effect file, nearest is the Eijia sparkle"
+BTLDAT/0195.png,battle_effects/techniques/t-eijia-hit.png,loose,"teal/green sparkle clusters, healing and support casts; Genesis healing has no dedicated effect file, nearest is the Eijia sparkle"
+BTLDAT/0196.png,battle_effects/techniques/t-eijia-hit.png,loose,"teal/green sparkle clusters, healing and support casts; Genesis healing has no dedicated effect file, nearest is the Eijia sparkle"
+BTLDAT/0197.png,,loose,mixed small effect pieces with no clear Genesis counterpart
+BTLDAT/0198.png,battle_effects/techniques/t-gra-cast.png,loose,glowing energy orbs and spheres; nearest is the Gra cast
+BTLDAT/0199.png,battle_effects/techniques/t-eijia-hit.png,loose,"teal/green sparkle clusters, healing and support casts; Genesis healing has no dedicated effect file, nearest is the Eijia sparkle"
+BTLDAT/0200.png,battle_effects/techniques/t-gaj-hit.png,loose,"ice/crystal shard effects; Genesis has no ice element, nearest in role is Gaj (piercing shards)"
+BTLDAT/0201.png,battle_effects/enemy_attacks/e-attacks-fanbite-acid-shot.png,loose,poison/acid clouds; nearest is the Fanbite acid shot
+BTLDAT/0202.png,battle_effects/techniques/t-gra-cast.png,loose,glowing energy orbs and spheres; nearest is the Gra cast
+BTLDAT/0203.png,battle_effects/techniques/t-gra-hit.png,loose,explosion clusters; nearest is the Gra blast
+BTLDAT/0204.png,battle_effects/techniques/t-zan-cast.png,loose,"wind technique effects (tornados, wind blades); nearest is Zan"
+BTLDAT/0205.png,battle_effects/techniques/t-megid-cast.png,loose,purple dark clouds and void textures; nearest is Megid
+BTLDAT/0206.png,battle_effects/techniques/t-megid-cast.png,loose,purple dark clouds and void textures; nearest is Megid
+BTLDAT/0207.png,battle_effects/techniques/t-megid-cast.png,loose,purple dark clouds and void textures; nearest is Megid
+BTLDAT/0208.png,battle_effects/techniques/t-megid-cast.png,loose,purple dark clouds and void textures; nearest is Megid
+BTLDAT/0209.png,battle_effects/techniques/t-megid-cast.png,loose,purple dark clouds and void textures; nearest is Megid
+BTLDAT/0210.png,map_npcs_and_objects/effects/e-explosion.png,loose,smoke and cloud puffs; nearest is the explosion sprite
+BTLDAT/0211.png,map_npcs_and_objects/effects/e-explosion.png,loose,smoke and cloud puffs; nearest is the explosion sprite
 BTLDAT/0212.png,portraits/party/p-r-portrait-2.png,medium,Rolf battle figure (back view); closest original is the portrait
 BTLDAT/0213.png,portraits/party/p-n-portrait.png,medium,Nei battle figure (back view); closest original is the portrait
 BTLDAT/0214.png,portraits/party/p-r-portrait.png,medium,Rudo battle figure (back view); closest original is the portrait
@@ -218,7 +218,7 @@ BTLDAT/0224.png,portraits/party/p-h-portrait.png,high,Hugh face portrait
 BTLDAT/0225.png,portraits/party/p-a-portrait.png,high,Anna face portrait
 BTLDAT/0226.png,portraits/party/p-k-portrait.png,high,Kain face portrait
 BTLDAT/0227.png,portraits/party/p-s-portrait.png,high,Shir face portrait
-BTLSYS/0000.png,,none,no Genesis equivalent identified
+BTLSYS/0000.png,fonts/f-game-font-japanese.png,loose,"menu/battle HUD sheet: window frames, gauges, icons and menu text; the Genesis font sheet holds the equivalent frames and icons"
 BTLSYS/0001.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
 BTLSYS/0002.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
 BTLSYS/0003.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
@@ -246,52 +246,52 @@ BTLSYS/0024.png,screens/backgrounds/b-battle-background.png,medium,battle backgr
 BTLSYS/0025.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
 BTLSYS/0026.png,screens/backgrounds/b-battle-background.png,medium,battle background (Genesis used one generic background)
 BTLSYS/0027.png,screens/title/t-game-over-background.png,high,game over screen
-BTLSYS/0029.png,,none,technique or weapon effect; not matched to a single original
-BTLSYS/0030.png,,none,technique or weapon effect; not matched to a single original
-BTLSYS/0032.png,,none,technique or weapon effect; not matched to a single original
-BTLSYS/0033.png,,none,technique or weapon effect; not matched to a single original
-BTLSYS/0034.png,,none,technique or weapon effect; not matched to a single original
-BTLSYS/0035.png,,none,technique or weapon effect; not matched to a single original
-BTLSYS/0036.png,,none,technique or weapon effect; not matched to a single original
-BTLSYS/0037.png,,none,technique or weapon effect; not matched to a single original
-BTLSYS/0038.png,,none,technique or weapon effect; not matched to a single original
-BTLSYS/0039.png,,none,technique or weapon effect; not matched to a single original
-BTLSYS/0040.png,,none,technique or weapon effect; not matched to a single original
-BTLSYS/0041.png,,none,technique or weapon effect; not matched to a single original
-BTLSYS/0042.png,,none,technique or weapon effect; not matched to a single original
-BTLSYS/0043.png,,none,technique or weapon effect; not matched to a single original
-BTLSYS/0044.png,,none,technique or weapon effect; not matched to a single original
-BTLSYS/0045.png,,none,technique or weapon effect; not matched to a single original
-BTLSYS/0046.png,,none,technique or weapon effect; not matched to a single original
-BTLSYS/0047.png,,none,technique or weapon effect; not matched to a single original
-BTLSYS/0048.png,,none,technique or weapon effect; not matched to a single original
-BTLSYS/0049.png,,none,technique or weapon effect; not matched to a single original
-BTLSYS/0050.png,,none,technique or weapon effect; not matched to a single original
-BTLSYS/0051.png,,none,technique or weapon effect; not matched to a single original
-BTLSYS/0052.png,,none,technique or weapon effect; not matched to a single original
-BTLSYS/0053.png,,none,technique or weapon effect; not matched to a single original
-BTLSYS/0054.png,,none,technique or weapon effect; not matched to a single original
-BTLSYS/0055.png,,none,technique or weapon effect; not matched to a single original
-BTLSYS/0056.png,,none,technique or weapon effect; not matched to a single original
-BTLSYS/0057.png,,none,technique or weapon effect; not matched to a single original
-BTLSYS/0058.png,,none,technique or weapon effect; not matched to a single original
-BTLSYS/0059.png,,none,technique or weapon effect; not matched to a single original
-BTLSYS/0060.png,,none,technique or weapon effect; not matched to a single original
-BTLSYS/0061.png,,none,technique or weapon effect; not matched to a single original
-BTLSYS/0062.png,,none,technique or weapon effect; not matched to a single original
-BTLSYS/0063.png,,none,technique or weapon effect; not matched to a single original
-BTLSYS/0064.png,,none,technique or weapon effect; not matched to a single original
-BTLSYS/0065.png,,none,technique or weapon effect; not matched to a single original
-BTLSYS/0066.png,,none,technique or weapon effect; not matched to a single original
-BTLSYS/0067.png,,none,technique or weapon effect; not matched to a single original
-BTLSYS/0068.png,,none,technique or weapon effect; not matched to a single original
-EVENT/0027.png,,none,no Genesis equivalent identified
+BTLSYS/0029.png,map_npcs_and_objects/effects/e-explosion.png,loose,smoke and cloud puffs; nearest is the explosion sprite
+BTLSYS/0030.png,map_npcs_and_objects/effects/e-explosion.png,loose,smoke and cloud puffs; nearest is the explosion sprite
+BTLSYS/0032.png,,loose,mixed small effect pieces with no clear Genesis counterpart
+BTLSYS/0033.png,battle_effects/techniques/t-foi.png,loose,"fire technique effects (flames, fireballs, fire pillars); nearest is Foi"
+BTLSYS/0034.png,battle_effects/techniques/t-zan-cast.png,loose,"wind technique effects (tornados, wind blades); nearest is Zan"
+BTLSYS/0035.png,battle_effects/techniques/t-zan-cast.png,loose,"wind technique effects (tornados, wind blades); nearest is Zan"
+BTLSYS/0036.png,battle_effects/techniques/t-tsu-cast.png,loose,"lightning technique effects (bolts, sparks); nearest is Tsu"
+BTLSYS/0037.png,battle_effects/techniques/t-tsu-cast.png,loose,"lightning technique effects (bolts, sparks); nearest is Tsu"
+BTLSYS/0038.png,battle_effects/techniques/t-gaj-hit.png,loose,"ice/crystal shard effects; Genesis has no ice element, nearest in role is Gaj (piercing shards)"
+BTLSYS/0039.png,battle_effects/techniques/t-gaj-hit.png,loose,"ice/crystal shard effects; Genesis has no ice element, nearest in role is Gaj (piercing shards)"
+BTLSYS/0040.png,battle_effects/techniques/t-deban-hit.png,loose,"expanding coloured rings (barrier/status casts); nearest is Deban, also similar to Shift"
+BTLSYS/0041.png,battle_effects/techniques/t-eijia-hit.png,loose,"teal/green sparkle clusters, healing and support casts; Genesis healing has no dedicated effect file, nearest is the Eijia sparkle"
+BTLSYS/0042.png,battle_effects/techniques/t-eijia-hit.png,loose,"teal/green sparkle clusters, healing and support casts; Genesis healing has no dedicated effect file, nearest is the Eijia sparkle"
+BTLSYS/0043.png,battle_effects/techniques/t-gaj-hit.png,loose,"ice/crystal shard effects; Genesis has no ice element, nearest in role is Gaj (piercing shards)"
+BTLSYS/0044.png,battle_effects/techniques/t-eijia-hit.png,loose,"teal/green sparkle clusters, healing and support casts; Genesis healing has no dedicated effect file, nearest is the Eijia sparkle"
+BTLSYS/0045.png,battle_effects/techniques/t-megid-cast.png,loose,purple dark clouds and void textures; nearest is Megid
+BTLSYS/0046.png,battle_effects/techniques/t-deban-hit.png,loose,"expanding coloured rings (barrier/status casts); nearest is Deban, also similar to Shift"
+BTLSYS/0047.png,battle_effects/techniques/t-foi.png,loose,"fire technique effects (flames, fireballs, fire pillars); nearest is Foi"
+BTLSYS/0048.png,battle_effects/weapons/w-pulse-cannon.png,loose,long beam and targeting reticles; nearest is the pulse cannon
+BTLSYS/0049.png,battle_effects/techniques/t-tsu-cast.png,loose,"lightning technique effects (bolts, sparks); nearest is Tsu"
+BTLSYS/0050.png,battle_effects/techniques/t-gen.png,loose,bright star bursts and radial flashes; nearest is Gen
+BTLSYS/0051.png,battle_effects/techniques/t-foi.png,loose,"fire technique effects (flames, fireballs, fire pillars); nearest is Foi"
+BTLSYS/0052.png,map_npcs_and_objects/effects/e-explosion.png,loose,smoke and cloud puffs; nearest is the explosion sprite
+BTLSYS/0053.png,battle_effects/techniques/t-zan-cast.png,loose,"wind technique effects (tornados, wind blades); nearest is Zan"
+BTLSYS/0054.png,battle_effects/techniques/t-foi.png,loose,"fire technique effects (flames, fireballs, fire pillars); nearest is Foi"
+BTLSYS/0055.png,battle_effects/techniques/t-tsu-cast.png,loose,"lightning technique effects (bolts, sparks); nearest is Tsu"
+BTLSYS/0056.png,battle_effects/techniques/t-foi.png,loose,"fire technique effects (flames, fireballs, fire pillars); nearest is Foi"
+BTLSYS/0057.png,battle_effects/techniques/t-eijia-hit.png,loose,"teal/green sparkle clusters, healing and support casts; Genesis healing has no dedicated effect file, nearest is the Eijia sparkle"
+BTLSYS/0058.png,battle_effects/techniques/t-eijia-hit.png,loose,"teal/green sparkle clusters, healing and support casts; Genesis healing has no dedicated effect file, nearest is the Eijia sparkle"
+BTLSYS/0059.png,battle_effects/techniques/t-gaj-hit.png,loose,"ice/crystal shard effects; Genesis has no ice element, nearest in role is Gaj (piercing shards)"
+BTLSYS/0060.png,battle_effects/techniques/t-gra-cast.png,loose,glowing energy orbs and spheres; nearest is the Gra cast
+BTLSYS/0061.png,battle_effects/techniques/t-eijia-hit.png,loose,"teal/green sparkle clusters, healing and support casts; Genesis healing has no dedicated effect file, nearest is the Eijia sparkle"
+BTLSYS/0062.png,map_npcs_and_objects/effects/e-explosion.png,loose,smoke and cloud puffs; nearest is the explosion sprite
+BTLSYS/0063.png,screens/backgrounds/b-battle-background.png,loose,"battle background (road, ruins, rooftop); Genesis used one generic background"
+BTLSYS/0064.png,screens/backgrounds/b-battle-background.png,loose,"battle background (road, ruins, rooftop); Genesis used one generic background"
+BTLSYS/0065.png,battle_effects/techniques/t-tsu-cast.png,loose,"lightning technique effects (bolts, sparks); nearest is Tsu"
+BTLSYS/0066.png,screens/backgrounds/b-battle-background.png,loose,"battle background (road, ruins, rooftop); Genesis used one generic background"
+BTLSYS/0067.png,battle_effects/enemy_attacks/e-attacks-fanbite-acid-shot.png,loose,"monster attack pieces (horns, whips, claws); nearest is the only original enemy-attack sheet"
+BTLSYS/0068.png,,loose,solid black fill (screen fade)
+EVENT/0027.png,portraits/party/p-n-portrait.png,loose,Nei-like face in a purple swirl (opening dream)
 EVENT/0028.png,screens/cutscenes/c-t-spaceship-1.png,medium,Rudo at the spaceship console (originals 1-5 are the monitor frames)
 EVENT/0029.png,screens/cutscenes/c-t-spaceship-1.png,medium,Rudo at the spaceship console
-EVENT/0030.png,,none,no Genesis equivalent identified
-EVENT/0031.png,,none,no Genesis equivalent identified
-EVENT/0032.png,,none,no Genesis equivalent identified
-EVENT/0033.png,,none,no Genesis equivalent identified
+EVENT/0030.png,portraits/party/p-r-portrait-2.png,loose,Rolf holding Nei (story scene); see also p-n-portrait
+EVENT/0031.png,portraits/party/p-r-portrait-2.png,loose,Rolf holding Nei (story scene); see also p-n-portrait
+EVENT/0032.png,portraits/party/p-n-portrait.png,loose,"Nei close-up, eyes open"
+EVENT/0033.png,portraits/party/p-n-portrait.png,loose,"Nei close-up, eyes closed"
 EVENT/0034.png,portraits/party/p-r-portrait-2.png,high,Rolf full figure
 EVENT/0035.png,portraits/party/p-r-portrait-2.png,high,"Rolf full figure, legs"
 EVENT/0036.png,portraits/party/p-n-portrait.png,high,Nei full figure
@@ -308,21 +308,21 @@ EVENT/0046.png,portraits/party/p-k-portrait.png,high,Kain intro
 EVENT/0047.png,portraits/party/p-k-portrait.png,high,"Kain intro, legs"
 EVENT/0048.png,portraits/party/p-s-portrait.png,high,Shir intro
 EVENT/0049.png,portraits/party/p-s-portrait.png,high,"Shir intro, legs"
-EVENT/0050.png,,none,no Genesis equivalent identified
-EVENT/0051.png,,none,no Genesis equivalent identified
-EVENT/0052.png,,none,no Genesis equivalent identified
-EVENT/0053.png,,none,no Genesis equivalent identified
-EVENT/0054.png,,none,no Genesis equivalent identified
-EVENT/0055.png,,none,no Genesis equivalent identified
-EVENT/0056.png,,none,no Genesis equivalent identified
-EVENT/0057.png,,none,no Genesis equivalent identified
-EVENT/0058.png,,none,no Genesis equivalent identified
-EVENT/0064.png,,none,no Genesis equivalent identified
-EVENT/0065.png,,none,no Genesis equivalent identified
-EVENT/0066.png,,none,no Genesis equivalent identified
-EVENT/0067.png,,none,no Genesis equivalent identified
-EVENT/0068.png,,none,no Genesis equivalent identified
-EVENT/0069.png,,none,no Genesis equivalent identified
+EVENT/0050.png,,loose,line drawing of a biomonster (story illustration)
+EVENT/0051.png,,loose,Rolf drifting in the opening dream
+EVENT/0052.png,portraits/party/p-n-portrait.png,loose,Nei talking to Rolf
+EVENT/0053.png,portraits/party/p-n-portrait.png,loose,Nei talking to Rolf
+EVENT/0054.png,enemies/d/d-force-dark-force.png,loose,opening dream: the heroine facing Dark Force
+EVENT/0055.png,enemies/d/d-force-dark-force.png,loose,"opening dream, second frame"
+EVENT/0056.png,portraits/party/p-r-portrait-2.png,loose,Rolf waking up in bed
+EVENT/0057.png,,loose,small window icon
+EVENT/0058.png,map_npcs_and_objects/creatures/c-darum.png,loose,crouching man in green (Darum)
+EVENT/0064.png,screens/title/t-background-only.png,loose,small planet and ship sprites
+EVENT/0065.png,screens/title/t-background-only.png,loose,small planet sprites
+EVENT/0066.png,map_tilesets/m_dungeons/m-dungeons-red-dam-palette.png,loose,"dam exterior, red"
+EVENT/0067.png,map_tilesets/m_dungeons/m-dungeons-yellow-dam-palette.png,loose,"dam exterior, yellow"
+EVENT/0068.png,map_tilesets/m_dungeons/m-dungeons-blue-dam-palette.png,loose,"dam exterior, blue"
+EVENT/0069.png,map_tilesets/m_dungeons/m-dungeons-green-dam-palette.png,loose,"dam exterior, green"
 EVENT/0071.png,screens/ending/e-r.png,high,Rolf action picture
 EVENT/0072.png,screens/ending/e-r-2.png,high,Rudo action picture
 EVENT/0073.png,screens/ending/e-a-2.png,high,Amy action picture
@@ -334,68 +334,68 @@ EVENT/0078.png,screens/ending/e-background.png,medium,space background
 EVENT/0079.png,portraits/places/p-library-graph-portrait.png,high,library graph
 EVENT/0081.png,screens/cutscenes/c-l.png,high,Lutz
 EVENT/0082.png,portraits/n/n-governor-portrait.png,medium,meeting the governor
-EVENT/0083.png,,none,no Genesis equivalent identified
-EVENT/0084.png,,none,no Genesis equivalent identified
-EVENT/0085.png,,none,no Genesis equivalent identified
-EVENT/0086.png,,none,no Genesis equivalent identified
-EVENT/0087.png,,none,no Genesis equivalent identified
-EVENT/0088.png,,none,no Genesis equivalent identified
-EVENT/0089.png,,none,no Genesis equivalent identified
-EVENT/0090.png,,none,no Genesis equivalent identified
-EVENT/0091.png,,none,no Genesis equivalent identified
-EVENT/0092.png,,none,no Genesis equivalent identified
-EVENT/0093.png,,none,no Genesis equivalent identified
-EVENT/0094.png,,none,no Genesis equivalent identified
-EVENT/0095.png,,none,no Genesis equivalent identified
-EVENT/0096.png,,none,no Genesis equivalent identified
-EVENT/0097.png,,none,no Genesis equivalent identified
-EVENT/0098.png,,none,no Genesis equivalent identified
-EVENT/0099.png,,none,text image
-EVENT/0100.png,,none,text image
-EVENT/0101.png,,none,text image
-EVENT/0102.png,,none,text image
-EVENT/0103.png,,none,text image
-EVENT/0104.png,,none,text image
-EVENT/0105.png,,none,text image
-EVENT/0106.png,,none,text image
-EVENT/0107.png,,none,text image
-EVENT/0108.png,,none,text image
-EVENT/0109.png,,none,no Genesis equivalent identified
-EVENT/0110.png,,none,no Genesis equivalent identified
-EVENT/0111.png,,none,text image
-EVENT/0112.png,,none,no Genesis equivalent identified
+EVENT/0083.png,portraits/places/p-library-graph-portrait.png,loose,small star map / radar screen
+EVENT/0084.png,portraits/party/p-n-portrait.png,loose,Nei with another character
+EVENT/0085.png,map_npcs_and_objects/story/s-l-seated.png,loose,armoured dark figure (Lashiec)
+EVENT/0086.png,map_npcs_and_objects/story/s-l-seated.png,loose,"armoured dark figure, legs"
+EVENT/0087.png,screens/cutscenes/c-t-spaceship-1.png,loose,spaceship console
+EVENT/0088.png,portraits/places/p-central-tower-outside-portrait.png,loose,tower doorway
+EVENT/0089.png,portraits/party/p-r-portrait.png,loose,Rudo and Rolf
+EVENT/0090.png,screens/title/t-background-only.png,loose,three planets of the Algol system
+EVENT/0091.png,,loose,UI shapes for a cutscene
+EVENT/0092.png,screens/cutscenes/c-t-spaceship-1.png,loose,spaceship cockpit
+EVENT/0093.png,map_npcs_and_objects/story/s-earthman.png,loose,corridor lined with people (Earthmen)
+EVENT/0094.png,,loose,moustached soldier (story character)
+EVENT/0095.png,,loose,cloaked blonde woman (story character)
+EVENT/0096.png,portraits/party/p-r-portrait-2.png,loose,Rolf and Nei
+EVENT/0097.png,map_npcs_and_objects/story/s-mother-brain-scene.png,loose,Mother Brain silhouette
+EVENT/0098.png,enemies/m6/m-brain-mother-brain.png,loose,Mother Brain revealed
+EVENT/0099.png,portraits/party/p-r-portrait-2.png,loose,eye close-ups of the party
+EVENT/0100.png,map_npcs_and_objects/story/s-earthman.png,loose,rows of Earthmen
+EVENT/0101.png,map_npcs_and_objects/story/s-earthman.png,loose,Earthman leader
+EVENT/0102.png,,loose,story text rendered as an image
+EVENT/0103.png,,loose,story text rendered as an image
+EVENT/0104.png,,loose,story text rendered as an image
+EVENT/0105.png,,loose,story text rendered as an image
+EVENT/0106.png,,loose,story text rendered as an image
+EVENT/0107.png,,loose,story text rendered as an image
+EVENT/0108.png,,loose,story text rendered as an image
+EVENT/0109.png,party/walking_sprites/w-sprites-party-walking-all-directions.png,loose,small character sprites for a cutscene
+EVENT/0110.png,enemies/n/n-n-first.png,loose,Nei fighting (Nei / Nei First scene)
+EVENT/0111.png,,loose,story text rendered as an image
+EVENT/0112.png,screens/ending/e-r.png,loose,Rolf powering up
 EVENT/0113.png,portraits/party/p-r-portrait-2.png,high,Rolf portrait
 EVENT/0114.png,portraits/party/p-n-portrait.png,high,Nei portrait
-EVENT/0115.png,,none,no Genesis equivalent identified
-EVENT/0116.png,,none,no Genesis equivalent identified
-EVENT/0117.png,,none,no Genesis equivalent identified
-EVENT/0118.png,,none,no Genesis equivalent identified
-EVENT/0119.png,,none,no Genesis equivalent identified
-EVENT/0120.png,,none,no Genesis equivalent identified
+EVENT/0115.png,screens/ending/e-background.png,loose,lone tree in the desert (ending)
+EVENT/0116.png,,loose,small cutscene effect pieces
+EVENT/0117.png,fonts/f-ending-credits-font.png,loose,ending credits strip
+EVENT/0118.png,screens/ending/e-background.png,loose,space background
+EVENT/0119.png,screens/title/t-background-only.png,loose,planets
+EVENT/0120.png,screens/ending/e-background.png,loose,"""THE END"" and planet"
 MAPDATA/0002_font_layer0.png,fonts/f-game-font-japanese.png,medium,game font (layer 0)
 MAPDATA/0002_font_layer1.png,fonts/f-game-font-japanese.png,medium,game font (layer 1)
 MAPDATA/0002_font_layer2.png,fonts/f-game-font-japanese.png,medium,game font (layer 2)
 MAPDATA/0002_font_layer3.png,fonts/f-game-font-japanese.png,medium,game font (layer 3)
-MAPDATA/0005.png,,none,no Genesis equivalent identified
-MAPDATA/0006.png,,none,no Genesis equivalent identified
+MAPDATA/0005.png,fonts/f-game-font-japanese.png,loose,"menu/battle HUD sheet: window frames, gauges, icons and menu text; the Genesis font sheet holds the equivalent frames and icons"
+MAPDATA/0006.png,,loose,uniformed woman with headband (menu character)
 MAPDATA/0007.png,portraits/party/p-n-portrait.png,medium,"small Rolf, Nei and Rudo faces"
 MAPDATA/0007.png,portraits/party/p-r-portrait-2.png,medium,"small Rolf, Nei and Rudo faces"
 MAPDATA/0007.png,portraits/party/p-r-portrait.png,medium,"small Rolf, Nei and Rudo faces"
-MAPDATA/0008.png,,none,no Genesis equivalent identified
-MAPDATA/0009.png,,none,no Genesis equivalent identified
-MAPDATA/0010.png,,none,no Genesis equivalent identified
-MAPDATA/0011.png,,none,no Genesis equivalent identified
-MAPDATA/0012.png,,none,no Genesis equivalent identified
-MAPDATA/0013.png,,none,no Genesis equivalent identified
-MAPDATA/0014.png,,none,no Genesis equivalent identified
-MAPDATA/0015.png,,none,no Genesis equivalent identified
-MAPDATA/0016.png,,none,no Genesis equivalent identified
-MAPDATA/0017.png,,none,no Genesis equivalent identified
-MAPDATA/0018.png,,none,no Genesis equivalent identified
-MAPDATA/0019.png,,none,no Genesis equivalent identified
-MAPDATA/0020.png,,none,no Genesis equivalent identified
-MAPDATA/0021.png,,none,no Genesis equivalent identified
-MAPDATA/0022.png,,none,no Genesis equivalent identified
+MAPDATA/0008.png,portraits/places/p-central-tower-outside-portrait.png,loose,talk-scene backdrop: control room; Genesis drew backdrops into each portrait
+MAPDATA/0009.png,portraits/places/p-central-tower-outside-portrait.png,loose,talk-scene backdrop: window onto the city
+MAPDATA/0010.png,portraits/places/p-central-tower-outside-portrait.png,loose,talk-scene backdrop: corridor
+MAPDATA/0011.png,portraits/places/p-central-tower-outside-portrait.png,loose,talk-scene backdrop: shop shelves
+MAPDATA/0012.png,portraits/places/p-central-tower-roof-spaceship-portrait.png,loose,talk-scene backdrop: spaceship on a landing pad
+MAPDATA/0013.png,portraits/n/n-clone-lab-grandma-portrait.png,loose,talk-scene backdrop: clone lab tanks
+MAPDATA/0014.png,portraits/places/p-central-tower-outside-portrait.png,loose,talk-scene backdrop: pink machinery
+MAPDATA/0015.png,portraits/places/p-central-tower-outside-portrait.png,loose,talk-scene backdrop: yellow machinery
+MAPDATA/0016.png,portraits/places/p-central-tower-outside-portrait.png,loose,talk-scene backdrop: light pillars
+MAPDATA/0017.png,portraits/n/n-clone-lab-grandma-portrait.png,loose,talk-scene backdrop: green tanks
+MAPDATA/0018.png,portraits/places/p-central-tower-outside-portrait.png,loose,talk-scene backdrop: control screens
+MAPDATA/0019.png,portraits/n/n-librarian-portrait.png,loose,talk-scene backdrop: library/office
+MAPDATA/0020.png,portraits/places/p-central-tower-outside-portrait.png,loose,talk-scene backdrop: dome machinery
+MAPDATA/0021.png,screens/cutscenes/c-t-spaceship-1.png,loose,talk-scene backdrop: cockpit
+MAPDATA/0022.png,portraits/places/p-central-tower-outside-portrait.png,loose,talk-scene backdrop: hallway
 MAPDATA/0023.png,portraits/n/n-m-weapon-seller-portrait.png,high,weapon seller
 MAPDATA/0024.png,portraits/n/n-m-armor-seller-portrait.png,high,armor seller
 MAPDATA/0025.png,portraits/n/n-m-item-seller-portrait.png,high,item seller
@@ -405,203 +405,203 @@ MAPDATA/0028.png,portraits/n/n-clone-lab-grandma-portrait.png,high,clone lab
 MAPDATA/0029.png,portraits/n/n-m-doctor-portrait.png,high,doctor
 MAPDATA/0030.png,portraits/n/n-governor-portrait.png,high,governor (left) and librarian (right) in one image
 MAPDATA/0030.png,portraits/n/n-librarian-portrait.png,high,governor (left) and librarian (right) in one image
-MAPDATA/0031.png,,none,no Genesis equivalent identified
+MAPDATA/0031.png,portraits/party/p-r-portrait-2.png,loose,Rolf and Nei talk portrait; see also p-n-portrait
 MAPDATA/0032.png,portraits/n/n-u-portrait.png,high,Ustvestia
 MAPDATA/0033.png,portraits/n/,medium,Dezorian (n-d-1 to n-d-4: which one depends on the shop)
 MAPDATA/0034.png,portraits/n/n-item-keeper-portrait.png,medium,storage keeper
 MAPDATA/0035.png,party/walking_sprites/w-sprites-party-walking-all-directions.png,medium,party walking sprites
-MAPDATA/0036.png,,none,no Genesis equivalent identified
-MAPDATA/0037.png,,none,no Genesis equivalent identified
-MAPDATA/0038.png,,none,no Genesis equivalent identified
-MAPDATA/0039.png,,none,no Genesis equivalent identified
-MAPDATA/0040.png,,none,no Genesis equivalent identified
-MAPDATA/0041.png,,none,no Genesis equivalent identified
-MAPDATA/0042.png,,none,no Genesis equivalent identified
-MAPDATA/0043.png,,none,no Genesis equivalent identified
-MAPDATA/0044.png,,none,no Genesis equivalent identified
-MAPDATA/0045.png,,none,no Genesis equivalent identified
-MAPDATA/0046.png,,none,no Genesis equivalent identified
-MAPDATA/0047.png,,none,no Genesis equivalent identified
-MAPDATA/0048.png,,none,no Genesis equivalent identified
-MAPDATA/0049.png,,none,no Genesis equivalent identified
-MAPDATA/0050.png,,none,no Genesis equivalent identified
-MAPDATA/0051.png,,none,no Genesis equivalent identified
-MAPDATA/0052.png,,none,no Genesis equivalent identified
+MAPDATA/0036.png,,loose,SEGA logo
+MAPDATA/0037.png,screens/title/t-background-only.png,loose,title artwork
+MAPDATA/0038.png,screens/title/t-background-only.png,loose,Phantasy Star logo
+MAPDATA/0039.png,map_npcs_and_objects/m_people/,loose,"town people walking sprites, many colours"
+MAPDATA/0040.png,map_npcs_and_objects/m_people/,loose,town people walking sprites
+MAPDATA/0041.png,map_npcs_and_objects/m_people/,loose,town people walking sprites
+MAPDATA/0042.png,map_npcs_and_objects/m_people/,loose,town people walking sprites
+MAPDATA/0043.png,map_npcs_and_objects/m_people/,loose,town people walking sprites
+MAPDATA/0044.png,map_npcs_and_objects/m_people/,loose,town people walking sprites
+MAPDATA/0045.png,map_npcs_and_objects/m_people/,loose,town people walking sprites
+MAPDATA/0046.png,map_npcs_and_objects/m_people/,loose,town people walking sprites
+MAPDATA/0047.png,map_npcs_and_objects/d_people/d-people-d.png,loose,hooded Dezorian walking sprites
+MAPDATA/0048.png,map_npcs_and_objects/m_people/,loose,people walking sprites
+MAPDATA/0049.png,map_npcs_and_objects/m_people/,loose,people walking sprites
+MAPDATA/0050.png,map_npcs_and_objects/m_people/,loose,people walking sprites
+MAPDATA/0051.png,map_npcs_and_objects/creatures/c-musk-cat.png,loose,small golden animal sprites
+MAPDATA/0052.png,map_npcs_and_objects/creatures/c-musk-cat.png,loose,small golden animal sprites
 MAPDATA/0053.png,portraits/n/,medium,Dezorian (n-d-1 to n-d-4: which one depends on the shop)
 MAPDATA/0054.png,portraits/n/,medium,Dezorian (n-d-1 to n-d-4: which one depends on the shop)
 MAPDATA/0055.png,portraits/n/,medium,Dezorian (n-d-1 to n-d-4: which one depends on the shop)
 MAPDATA/0056.png,portraits/n/,medium,Dezorian (n-d-1 to n-d-4: which one depends on the shop)
 MAPDATA/0057.png,portraits/n/,medium,Dezorian (n-d-1 to n-d-4: which one depends on the shop)
 MAPDATA/0058.png,portraits/n/,medium,Dezorian (n-d-1 to n-d-4: which one depends on the shop)
-MAPDATA/0059.png,,none,no Genesis equivalent identified
-MAPDATA/0060.png,,none,no Genesis equivalent identified
-MAPDATA/0061.png,,none,no Genesis equivalent identified
-MAPDATA/0062.png,,none,no Genesis equivalent identified
-MAPDATA/0063.png,,none,no Genesis equivalent identified
-MAPDATA/0064.png,,none,no Genesis equivalent identified
-MAPDATA/0065.png,,none,no Genesis equivalent identified
-MAPDATA/0066.png,,none,no Genesis equivalent identified
-MAPDATA/0067.png,,none,no Genesis equivalent identified
-MAPDATA/0068.png,,none,no Genesis equivalent identified
-MAPDATA/0069.png,,none,no Genesis equivalent identified
-MAPDATA/0070.png,,none,no Genesis equivalent identified
-MAPDATA/0071.png,,none,no Genesis equivalent identified
-MAPDATA/0072.png,,none,no Genesis equivalent identified
+MAPDATA/0059.png,map_npcs_and_objects/creatures/,loose,tiny creature sprite
+MAPDATA/0060.png,map_npcs_and_objects/m_people/,loose,people walking sprites
+MAPDATA/0061.png,map_npcs_and_objects/objects/o-door.png,loose,people sprites plus grey door frames
+MAPDATA/0062.png,map_npcs_and_objects/objects/o-door.png,loose,brown door frames
+MAPDATA/0063.png,map_npcs_and_objects/objects/o-door.png,loose,door frames
+MAPDATA/0064.png,map_npcs_and_objects/objects/o-door.png,loose,grey door frames
+MAPDATA/0065.png,map_npcs_and_objects/objects/o-door.png,loose,door frames
+MAPDATA/0066.png,map_npcs_and_objects/objects/o-door.png,loose,door frames
+MAPDATA/0067.png,map_npcs_and_objects/objects/o-door.png,loose,green door/panel
+MAPDATA/0068.png,map_npcs_and_objects/objects/o-door.png,loose,door frames
+MAPDATA/0069.png,map_npcs_and_objects/m_people/,loose,people walking sprites
+MAPDATA/0070.png,map_npcs_and_objects/m_people/,loose,people walking sprites
+MAPDATA/0071.png,map_npcs_and_objects/objects/o-door.png,loose,door frames
+MAPDATA/0072.png,map_npcs_and_objects/m_people/,loose,people walking sprites
 MAPDATA/0073.png,screens/title/t-background-only.png,high,"space with planets, title background"
 MAPDATA/0074.png,map_npcs_and_objects/effects/e-explosion.png,medium,explosion
-MAPDATA/0076.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0077.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0078.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0079.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0080.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0082.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0083.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0084.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0085.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0086.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0088.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0089.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0090.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0091.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0093.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0094.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0095.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0096.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0098.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0099.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0100.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0101.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0103.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0104.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0105.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0106.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0108.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0109.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0110.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0111.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0112.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0113.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0115.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0116.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0117.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0118.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0120.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0121.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0122.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0124.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0125.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0126.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0127.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0129.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0130.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0131.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0133.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0134.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0135.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0136.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0137.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0142.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0143.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0144.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0151.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0152.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0153.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0154.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0159.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0160.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0161.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0162.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0167.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0168.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0169.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0172.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0174.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0175.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0177.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0178.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0179.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0180.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0181.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0182.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0192.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0193.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0194.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0195.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0202.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0203.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0204.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0205.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0209.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0210.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0211.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0212.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0217.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0218.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0219.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0220.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0226.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0227.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0228.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0229.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0232.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0233.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0234.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0236.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0237.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0238.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0242.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0243.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0247.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0248.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0249.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0252.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0253.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0254.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0255.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0260.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0261.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0262.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0263.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0269.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0270.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0271.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0272.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0290.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0291.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0292.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0293.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0301.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0302.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0303.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
-MAPDATA/0304.png,,none,"map tileset; Genesis tilesets are split by area palette, not matched"
+MAPDATA/0076.png,map_tilesets/m_overworld/m-overworld-atom-overworld-palette.png,loose,map tileset: Motavia overworld terrain
+MAPDATA/0077.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0078.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0079.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0080.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0082.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0083.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0084.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0085.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0086.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0088.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town, dry/brown ground variant"
+MAPDATA/0089.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0090.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town, dry/brown ground variant"
+MAPDATA/0091.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0093.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0094.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0095.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0096.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0098.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0099.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0100.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0101.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0103.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0104.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0105.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0106.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0108.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0109.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0110.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0111.png,map_tilesets/towns/t-atom-town-palette.png,loose,"map tileset: Motavia town (green grass, buildings, trees)"
+MAPDATA/0112.png,,loose,"collision tileset (white masks, not art)"
+MAPDATA/0113.png,map_tilesets/towns/t-atom-town-palette.png,loose,map tileset: trees and dark smoke (town extras)
+MAPDATA/0115.png,map_tilesets/d/d-overworld-and-skure-d-skure-palette.png,loose,"map tileset: Dezolis overworld (ice, snow, mountains)"
+MAPDATA/0116.png,map_tilesets/d/d-overworld-and-skure-d-skure-palette.png,loose,"map tileset: Dezolis overworld (ice, snow, mountains)"
+MAPDATA/0117.png,map_tilesets/towns/t-atom-town-palette.png,loose,map tileset: red-cross floor pattern (hospital)
+MAPDATA/0118.png,map_tilesets/d/d-overworld-and-skure-d-skure-palette.png,loose,"map tileset: Dezolis overworld (ice, snow, mountains)"
+MAPDATA/0120.png,map_tilesets/towns/t-ozed-town-palette.png,loose,"map tileset: Dezolis town (snow, pines, buildings)"
+MAPDATA/0121.png,map_tilesets/towns/t-ozed-town-palette.png,loose,"map tileset: Dezolis town (snow, pines, buildings)"
+MAPDATA/0122.png,map_tilesets/towns/t-ozed-town-palette.png,loose,"map tileset: Dezolis town (snow, pines, buildings)"
+MAPDATA/0124.png,map_tilesets/towns/t-ozed-town-palette.png,loose,"map tileset: Dezolis town (snow, pines, buildings)"
+MAPDATA/0125.png,map_tilesets/towns/t-ozed-town-palette.png,loose,"map tileset: Dezolis town (snow, pines, buildings)"
+MAPDATA/0126.png,map_tilesets/towns/t-ozed-town-palette.png,loose,"map tileset: Dezolis town (snow, pines, buildings)"
+MAPDATA/0127.png,map_tilesets/towns/t-ozed-town-palette.png,loose,"map tileset: Dezolis town (snow, pines, buildings)"
+MAPDATA/0129.png,map_tilesets/towns/t-ozed-town-palette.png,loose,"map tileset: Dezolis town (snow, pines, buildings)"
+MAPDATA/0130.png,map_tilesets/towns/t-ozed-town-palette.png,loose,"map tileset: Dezolis town (snow, pines, buildings)"
+MAPDATA/0131.png,map_tilesets/towns/t-ozed-town-palette.png,loose,"map tileset: Dezolis town (snow, pines, buildings)"
+MAPDATA/0133.png,map_tilesets/m_dungeons/,loose,"map tileset: Motavia tech dungeon (grey-green panels, rails); which dungeon is unclear"
+MAPDATA/0134.png,map_tilesets/m_dungeons/,loose,"map tileset: Motavia tech dungeon (grey-green panels, rails); which dungeon is unclear"
+MAPDATA/0135.png,map_tilesets/m_dungeons/,loose,"map tileset: Motavia tech dungeon (grey-green panels, rails); which dungeon is unclear"
+MAPDATA/0136.png,map_tilesets/m_dungeons/,loose,"map tileset: Motavia tech dungeon (grey-green panels, rails); which dungeon is unclear"
+MAPDATA/0137.png,map_tilesets/m_dungeons/,loose,"map tileset: Motavia tech dungeon (grey-green panels, rails); which dungeon is unclear"
+MAPDATA/0142.png,map_tilesets/m_dungeons/,loose,"map tileset: Motavia tech dungeon (grey-green panels, rails); which dungeon is unclear"
+MAPDATA/0143.png,map_tilesets/m_dungeons/,loose,"map tileset: Motavia tech dungeon (grey-green panels, rails); which dungeon is unclear"
+MAPDATA/0144.png,map_tilesets/m_dungeons/,loose,"map tileset: Motavia tech dungeon (grey-green panels, rails); which dungeon is unclear"
+MAPDATA/0151.png,map_tilesets/m_dungeons/,loose,"map tileset: Motavia tech dungeon (grey-green panels, rails); which dungeon is unclear"
+MAPDATA/0152.png,map_tilesets/m_dungeons/,loose,"map tileset: Motavia tech dungeon (grey-green panels, rails); which dungeon is unclear"
+MAPDATA/0153.png,map_tilesets/m_dungeons/,loose,"map tileset: Motavia tech dungeon (grey-green panels, rails); which dungeon is unclear"
+MAPDATA/0154.png,map_tilesets/m_dungeons/,loose,"map tileset: Motavia tech dungeon (grey-green panels, rails); which dungeon is unclear"
+MAPDATA/0159.png,map_tilesets/m_dungeons/m-dungeons-roron-palette.png,loose,map tileset: scorched/burnt tech dungeon
+MAPDATA/0160.png,map_tilesets/m_dungeons/m-dungeons-roron-palette.png,loose,map tileset: scorched/burnt tech dungeon
+MAPDATA/0161.png,map_tilesets/m_dungeons/m-dungeons-roron-palette.png,loose,map tileset: scorched/burnt tech dungeon
+MAPDATA/0162.png,map_tilesets/m_dungeons/m-dungeons-roron-palette.png,loose,map tileset: scorched/burnt tech dungeon
+MAPDATA/0167.png,map_tilesets/islands_and_passageways/i-and-passageways-uzo-palette.png,loose,map tileset: desert/rock island
+MAPDATA/0168.png,map_tilesets/islands_and_passageways/i-and-passageways-uzo-palette.png,loose,map tileset: desert/rock island
+MAPDATA/0169.png,map_tilesets/islands_and_passageways/i-and-passageways-underwater-passage-palette.png,loose,map tileset: sea and clouds
+MAPDATA/0172.png,map_tilesets/m_dungeons/,loose,map tileset: Motavia tech dungeon (blue-grey)
+MAPDATA/0174.png,map_tilesets/m_dungeons/,loose,map tileset: Motavia tech dungeon (blue-grey)
+MAPDATA/0175.png,map_tilesets/m_dungeons/,loose,map tileset: Motavia tech dungeon (blue-grey)
+MAPDATA/0177.png,map_tilesets/m_dungeons/,loose,map tileset: Motavia tech dungeon (blue-grey)
+MAPDATA/0178.png,map_tilesets/m_dungeons/m-dungeons-biosystems-lab-palette.png,loose,"map tileset: overgrown lab (green plants, red)"
+MAPDATA/0179.png,map_tilesets/m_dungeons/,loose,map tileset: Motavia tech dungeon with large machines
+MAPDATA/0180.png,map_tilesets/m_dungeons/,loose,map tileset: Motavia tech dungeon with large machines
+MAPDATA/0181.png,map_tilesets/m_dungeons/,loose,map tileset: Motavia tech dungeon with large machines
+MAPDATA/0182.png,map_tilesets/m_dungeons/,loose,map tileset: Motavia tech dungeon with large machines
+MAPDATA/0192.png,map_tilesets/m_dungeons/,loose,map tileset: Motavia tech dungeon with large machines
+MAPDATA/0193.png,map_tilesets/m_dungeons/,loose,map tileset: Motavia tech dungeon with large machines
+MAPDATA/0194.png,map_tilesets/m_dungeons/,loose,map tileset: Motavia tech dungeon with large machines
+MAPDATA/0195.png,map_tilesets/m_dungeons/,loose,map tileset: Motavia tech dungeon with large machines
+MAPDATA/0202.png,map_tilesets/m_dungeons/m-dungeons-red-dam-palette.png,loose,map tileset: pink/red dam interior
+MAPDATA/0203.png,map_tilesets/m_dungeons/m-dungeons-red-dam-palette.png,loose,map tileset: pink/red dam interior
+MAPDATA/0204.png,map_tilesets/m_dungeons/m-dungeons-red-dam-palette.png,loose,map tileset: pink/red dam interior
+MAPDATA/0205.png,map_tilesets/m_dungeons/m-dungeons-red-dam-palette.png,loose,map tileset: pink/red dam interior
+MAPDATA/0209.png,map_tilesets/m_dungeons/m-dungeons-yellow-dam-palette.png,loose,map tileset: gold/yellow dam interior
+MAPDATA/0210.png,map_tilesets/m_dungeons/m-dungeons-yellow-dam-palette.png,loose,map tileset: gold/yellow dam interior
+MAPDATA/0211.png,map_tilesets/m_dungeons/m-dungeons-yellow-dam-palette.png,loose,map tileset: gold/yellow dam interior
+MAPDATA/0212.png,map_tilesets/m_dungeons/m-dungeons-yellow-dam-palette.png,loose,map tileset: gold/yellow dam interior
+MAPDATA/0217.png,map_tilesets/m_dungeons/m-dungeons-blue-dam-palette.png,loose,map tileset: blue dam interior
+MAPDATA/0218.png,map_tilesets/m_dungeons/m-dungeons-blue-dam-palette.png,loose,map tileset: blue dam interior
+MAPDATA/0219.png,map_tilesets/m_dungeons/m-dungeons-blue-dam-palette.png,loose,map tileset: blue dam interior
+MAPDATA/0220.png,map_tilesets/m_dungeons/m-dungeons-blue-dam-palette.png,loose,map tileset: blue dam interior
+MAPDATA/0226.png,map_tilesets/m_dungeons/m-dungeons-green-dam-palette.png,loose,map tileset: green dam interior
+MAPDATA/0227.png,map_tilesets/m_dungeons/m-dungeons-green-dam-palette.png,loose,map tileset: green dam interior
+MAPDATA/0228.png,map_tilesets/m_dungeons/m-dungeons-green-dam-palette.png,loose,map tileset: green dam interior
+MAPDATA/0229.png,map_tilesets/m_dungeons/m-dungeons-green-dam-palette.png,loose,map tileset: green dam interior
+MAPDATA/0232.png,map_tilesets/m_dungeons/m-dungeons-tube-palette.png,loose,map tileset: pipes and tubes
+MAPDATA/0233.png,map_tilesets/m_dungeons/m-dungeons-tube-palette.png,loose,map tileset: pipes and tubes
+MAPDATA/0234.png,map_tilesets/m_dungeons/m-dungeons-gaira-palette.png,loose,map tileset: space backdrop
+MAPDATA/0236.png,map_tilesets/d_dungeons/,loose,map tileset: Dezolis dungeon (red/grey stone)
+MAPDATA/0237.png,map_tilesets/d_dungeons/,loose,map tileset: Dezolis dungeon (red/grey stone)
+MAPDATA/0238.png,map_tilesets/d_dungeons/,loose,map tileset: dark cave
+MAPDATA/0242.png,map_tilesets/d_dungeons/,loose,map tileset: Dezolis ice dungeon (blue structures)
+MAPDATA/0243.png,map_tilesets/d_dungeons/,loose,map tileset: Dezolis ice dungeon (blue structures)
+MAPDATA/0247.png,map_tilesets/d_dungeons/,loose,map tileset: Dezolis ice dungeon (blue structures)
+MAPDATA/0248.png,map_tilesets/d_dungeons/,loose,map tileset: Dezolis ice dungeon (blue structures)
+MAPDATA/0249.png,map_tilesets/d_dungeons/,loose,map tileset: Dezolis ice dungeon (blue structures)
+MAPDATA/0252.png,map_tilesets/d_dungeons/d-dungeons-noah-palette.png,loose,map tileset: beige stone castle above the clouds
+MAPDATA/0253.png,map_tilesets/d_dungeons/d-dungeons-noah-palette.png,loose,map tileset: beige stone castle above the clouds
+MAPDATA/0254.png,map_tilesets/d_dungeons/d-dungeons-noah-palette.png,loose,map tileset: beige stone castle above the clouds
+MAPDATA/0255.png,map_tilesets/d_dungeons/d-dungeons-noah-palette.png,loose,map tileset: beige stone castle above the clouds
+MAPDATA/0260.png,map_tilesets/d_dungeons/d-dungeons-noah-palette.png,loose,map tileset: beige stone castle above the clouds
+MAPDATA/0261.png,map_tilesets/d_dungeons/d-dungeons-noah-palette.png,loose,map tileset: beige stone castle above the clouds
+MAPDATA/0262.png,map_tilesets/d_dungeons/d-dungeons-noah-palette.png,loose,map tileset: beige stone castle above the clouds
+MAPDATA/0263.png,map_tilesets/d_dungeons/d-dungeons-noah-palette.png,loose,map tileset: beige stone castle above the clouds
+MAPDATA/0269.png,map_tilesets/d_dungeons/d-dungeons-noah-palette.png,loose,map tileset: beige stone castle above the clouds
+MAPDATA/0270.png,map_tilesets/d_dungeons/d-dungeons-noah-palette.png,loose,map tileset: beige stone castle above the clouds
+MAPDATA/0271.png,map_tilesets/d_dungeons/d-dungeons-noah-palette.png,loose,map tileset: beige stone castle above the clouds
+MAPDATA/0272.png,map_tilesets/d_dungeons/d-dungeons-noah-palette.png,loose,map tileset: beige stone castle above the clouds
+MAPDATA/0290.png,map_tilesets/d_dungeons/d-dungeons-noah-palette.png,loose,map tileset: beige stone castle above the clouds
+MAPDATA/0291.png,map_tilesets/d_dungeons/d-dungeons-noah-palette.png,loose,map tileset: beige stone castle above the clouds
+MAPDATA/0292.png,map_tilesets/d_dungeons/d-dungeons-noah-palette.png,loose,map tileset: beige stone castle above the clouds
+MAPDATA/0293.png,map_tilesets/d_dungeons/d-dungeons-noah-palette.png,loose,map tileset: beige stone castle above the clouds
+MAPDATA/0301.png,map_tilesets/m_dungeons/m-dungeons-gaira-palette.png,loose,map tileset: grey space-station panels with space backdrop
+MAPDATA/0302.png,map_tilesets/m_dungeons/m-dungeons-gaira-palette.png,loose,map tileset: grey space-station panels with space backdrop
+MAPDATA/0303.png,map_tilesets/m_dungeons/m-dungeons-gaira-palette.png,loose,map tileset: grey space-station panels with space backdrop
+MAPDATA/0304.png,map_tilesets/m_dungeons/m-dungeons-gaira-palette.png,loose,map tileset: grey space-station panels with space backdrop
 MAPDATA/0307.png,map_npcs_and_objects/m_people/,low,town people walking sprites; _palN files are recolours
-MAPDATA/0307_pal1.png,,none,no Genesis equivalent identified
-MAPDATA/0307_pal2.png,,none,no Genesis equivalent identified
-MAPDATA/0307_pal3.png,,none,no Genesis equivalent identified
-MAPDATA/0307_pal4.png,,none,no Genesis equivalent identified
-MAPDATA/0307_pal5.png,,none,no Genesis equivalent identified
-MAPDATA/0307_pal6.png,,none,no Genesis equivalent identified
-MAPDATA/0307_pal7.png,,none,no Genesis equivalent identified
+MAPDATA/0307_pal1.png,map_npcs_and_objects/m_people/,loose,recolour of 0307 using palette 1
+MAPDATA/0307_pal2.png,map_npcs_and_objects/m_people/,loose,recolour of 0307 using palette 2
+MAPDATA/0307_pal3.png,map_npcs_and_objects/m_people/,loose,recolour of 0307 using palette 3
+MAPDATA/0307_pal4.png,map_npcs_and_objects/m_people/,loose,recolour of 0307 using palette 4
+MAPDATA/0307_pal5.png,map_npcs_and_objects/m_people/,loose,recolour of 0307 using palette 5
+MAPDATA/0307_pal6.png,map_npcs_and_objects/m_people/,loose,recolour of 0307 using palette 6
+MAPDATA/0307_pal7.png,map_npcs_and_objects/m_people/,loose,recolour of 0307 using palette 7
 MAPDATA/0308.png,map_npcs_and_objects/d_people/d-people-d.png,low,town people walking sprites; _palN files are recolours
-MAPDATA/0308_pal1.png,,none,no Genesis equivalent identified
-MAPDATA/0308_pal2.png,,none,no Genesis equivalent identified
-MAPDATA/0308_pal3.png,,none,no Genesis equivalent identified
-MAPDATA/0308_pal4.png,,none,no Genesis equivalent identified
-MAPDATA/0308_pal5.png,,none,no Genesis equivalent identified
-MAPDATA/0308_pal6.png,,none,no Genesis equivalent identified
-MAPDATA/0308_pal7.png,,none,no Genesis equivalent identified
-MAPDATA/0316.png,,none,no Genesis equivalent identified
-MAPDATA/0317.png,,none,no Genesis equivalent identified
-MAPDATA/0318.png,,none,no Genesis equivalent identified
-MAPDATA/0319.png,,none,no Genesis equivalent identified
-MAPDATA/0320.png,,none,no Genesis equivalent identified
-MAPDATA/0321.png,,none,no Genesis equivalent identified
-MAPDATA/0322.png,,none,no Genesis equivalent identified
-MAPDATA/0323.png,,none,no Genesis equivalent identified
-MAPDATA/0324.png,,none,no Genesis equivalent identified
-MAPDATA/0327.png,,none,no Genesis equivalent identified
-MAPDATA/0328.png,,none,no Genesis equivalent identified
-MAPDATA/0329.png,,none,no Genesis equivalent identified
+MAPDATA/0308_pal1.png,map_npcs_and_objects/d_people/d-people-d.png,loose,recolour of 0308 using palette 1
+MAPDATA/0308_pal2.png,map_npcs_and_objects/d_people/d-people-d.png,loose,recolour of 0308 using palette 2
+MAPDATA/0308_pal3.png,map_npcs_and_objects/d_people/d-people-d.png,loose,recolour of 0308 using palette 3
+MAPDATA/0308_pal4.png,map_npcs_and_objects/d_people/d-people-d.png,loose,recolour of 0308 using palette 4
+MAPDATA/0308_pal5.png,map_npcs_and_objects/d_people/d-people-d.png,loose,recolour of 0308 using palette 5
+MAPDATA/0308_pal6.png,map_npcs_and_objects/d_people/d-people-d.png,loose,recolour of 0308 using palette 6
+MAPDATA/0308_pal7.png,map_npcs_and_objects/d_people/d-people-d.png,loose,recolour of 0308 using palette 7
+MAPDATA/0316.png,map_npcs_and_objects/story/s-corpse.png,loose,"people, lying figures and beds (story sprites); see also s-cryogenic-chamber-bed"
+MAPDATA/0317.png,map_npcs_and_objects/story/s-cryogenic-chamber.png,loose,row of green tanks and a vortex
+MAPDATA/0318.png,portraits/places/p-central-tower-roof-spaceship-portrait.png,loose,"spaceship, large"
+MAPDATA/0319.png,portraits/places/p-central-tower-roof-spaceship-portrait.png,loose,"spaceship, medium"
+MAPDATA/0320.png,portraits/places/p-central-tower-roof-spaceship-portrait.png,loose,"spaceship, small sizes"
+MAPDATA/0321.png,screens/title/t-background-only.png,loose,planets Dezolis and Motavia with labels
+MAPDATA/0322.png,screens/title/t-background-only.png,loose,planets Dezolis and Motavia with labels
+MAPDATA/0323.png,screens/ending/e-background.png,loose,star field
+MAPDATA/0324.png,screens/ending/e-background.png,loose,star field
+MAPDATA/0327.png,map_npcs_and_objects/story/s-earthman.png,loose,people sprites (Earthmen)
+MAPDATA/0328.png,,loose,story text rendered as an image
+MAPDATA/0329.png,map_npcs_and_objects/story/s-earthman.png,loose,people in capsules
 MONDAT/0001.png,enemies/a2/a-fire-ant.png,high,"enemy parts; family match high, variant match high"
 MONDAT/0002.png,enemies/a2/a-fire-ant.png,high,"enemy body; family match high, variant match high"
 MONDAT/0003.png,enemies/a2/a-fire-ant-effects.png,high,"enemy effects; family match high, variant match high"
@@ -665,12 +665,12 @@ MONDAT/0068.png,enemies/c/c-mushroom.png,low,"enemy parts; family match medium, 
 MONDAT/0069.png,enemies/c/c-mushroom.png,low,"enemy body; family match medium, variant match low"
 MONDAT/0071.png,enemies/c/c-head-rot.png,low,"enemy parts; family match medium, variant match low"
 MONDAT/0072.png,enemies/c/c-head-rot.png,low,"enemy body; family match medium, variant match low"
-MONDAT/0074.png,,none,enemy family with no Genesis equivalent found
-MONDAT/0075.png,,none,enemy family with no Genesis equivalent found
-MONDAT/0076.png,,none,enemy family with no Genesis equivalent found
-MONDAT/0077.png,,none,enemy family with no Genesis equivalent found
-MONDAT/0078.png,,none,enemy family with no Genesis equivalent found
-MONDAT/0079.png,,none,enemy family with no Genesis equivalent found
+MONDAT/0074.png,enemies/l2/l-locust.png,medium,"enemy parts; family match medium, variant match medium"
+MONDAT/0075.png,enemies/l2/l-locust.png,medium,"enemy body; family match medium, variant match medium"
+MONDAT/0076.png,enemies/l2/l-locusta.png,medium,"enemy parts; family match medium, variant match medium"
+MONDAT/0077.png,enemies/l2/l-locusta.png,medium,"enemy body; family match medium, variant match medium"
+MONDAT/0078.png,enemies/l2/l-fanbite.png,medium,"enemy parts; family match medium, variant match medium"
+MONDAT/0079.png,enemies/l2/l-fanbite.png,medium,"enemy body; family match medium, variant match medium"
 MONDAT/0081.png,enemies/a/a-amoeba.png,medium,"enemy parts; family match high, variant match medium"
 MONDAT/0082.png,enemies/a/a-amoeba.png,medium,"enemy body; family match high, variant match medium"
 MONDAT/0083.png,enemies/a/a-amoeba.png,medium,"enemy body; family match high, variant match medium"
@@ -722,15 +722,15 @@ MONDAT/0133.png,enemies/p3/p-hit-pug-brat.png,high,"enemy body; family match hig
 MONDAT/0134.png,enemies/p3/p-hit-pug-kill.png,high,"enemy parts; family match high, variant match high"
 MONDAT/0135.png,enemies/p3/p-hit-pug-kill.png,high,"enemy body; family match high, variant match high"
 MONDAT/0136.png,enemies/p3/p-hit-pug-kill.png,high,"enemy body; family match high, variant match high"
-MONDAT/0138.png,enemies/l2/l-fanbite.png,low,"enemy parts; family match medium, variant match low"
-MONDAT/0139.png,enemies/l2/l-fanbite.png,low,"enemy body; family match medium, variant match low"
-MONDAT/0140.png,enemies/l2/l-fanbite-effects.png,low,"enemy effects; family match medium, variant match low"
-MONDAT/0141.png,enemies/l2/l-locusta.png,low,"enemy parts; family match medium, variant match low"
-MONDAT/0142.png,enemies/l2/l-locusta.png,low,"enemy body; family match medium, variant match low"
-MONDAT/0143.png,enemies/l2/l-locusta-effects.png,low,"enemy effects; family match medium, variant match low"
-MONDAT/0144.png,enemies/l2/l-locust.png,low,"enemy parts; family match medium, variant match low"
-MONDAT/0145.png,enemies/l2/l-locust.png,low,"enemy body; family match medium, variant match low"
-MONDAT/0146.png,enemies/l2/l-locust.png,low,"enemy body; family match medium, variant match low"
+MONDAT/0138.png,enemies/h/,loose,"gen2-only monster family (finned eel/seahorse creature, teal/green/purple); no direct counterpart, nearest in shape are the worm-like tail monsters in enemies/h"
+MONDAT/0139.png,enemies/h/,loose,"gen2-only monster family (finned eel/seahorse creature, teal/green/purple); no direct counterpart, nearest in shape are the worm-like tail monsters in enemies/h"
+MONDAT/0140.png,enemies/h/,loose,"gen2-only monster family (finned eel/seahorse creature, teal/green/purple); no direct counterpart, nearest in shape are the worm-like tail monsters in enemies/h"
+MONDAT/0141.png,enemies/h/,loose,"gen2-only monster family (finned eel/seahorse creature, teal/green/purple); no direct counterpart, nearest in shape are the worm-like tail monsters in enemies/h"
+MONDAT/0142.png,enemies/h/,loose,"gen2-only monster family (finned eel/seahorse creature, teal/green/purple); no direct counterpart, nearest in shape are the worm-like tail monsters in enemies/h"
+MONDAT/0143.png,enemies/h/,loose,"gen2-only monster family (finned eel/seahorse creature, teal/green/purple); no direct counterpart, nearest in shape are the worm-like tail monsters in enemies/h"
+MONDAT/0144.png,enemies/h/,loose,"gen2-only monster family (finned eel/seahorse creature, teal/green/purple); no direct counterpart, nearest in shape are the worm-like tail monsters in enemies/h"
+MONDAT/0145.png,enemies/h/,loose,"gen2-only monster family (finned eel/seahorse creature, teal/green/purple); no direct counterpart, nearest in shape are the worm-like tail monsters in enemies/h"
+MONDAT/0146.png,enemies/h/,loose,"gen2-only monster family (finned eel/seahorse creature, teal/green/purple); no direct counterpart, nearest in shape are the worm-like tail monsters in enemies/h"
 MONDAT/0148.png,enemies/f/f-eye-fire-eye.png,medium,"enemy parts; family match high, variant match medium"
 MONDAT/0149.png,enemies/f/f-eye-fire-eye.png,medium,"enemy body; family match high, variant match medium"
 MONDAT/0150.png,enemies/f/f-eye-fire-eye.png,medium,"enemy body; family match high, variant match medium"
