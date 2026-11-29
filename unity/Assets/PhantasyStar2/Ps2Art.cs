@@ -91,11 +91,21 @@ namespace PhantasyStar2
             int set = -1;
             if (map == 0) set = (animTick >> 5) & 1;                              // Motavia's water
             else if (map == 0x13) set = new[] { 0, 1, 2, 1 }[(animTick >> 5) & 3];
-            int key = ((info.tileset & 0x0F) * 256 + info.palette) * 8 + set + 1;
+            bool gen2On = Gen2;
+            int key = (((info.tileset & 0x0F) * 256 + info.palette) * 8 + set + 1) * 2 + (gen2On ? 1 : 0);
             if (!blockSheets.TryGetValue(key, out var sheet))
             {
-                string extra = set >= 0 ? $"_a{set}" : "";
-                sheet = LoadImage($"Ps2Art/blocks_{info.tileset & 0x0F}_{info.palette}{extra}.png");
+                string name = $"blocks_{info.tileset & 0x0F}_{info.palette}{(set >= 0 ? $"_a{set}" : "")}";
+                // the Gen 2 mode: the blocks repainted with generation:2 art (ps2cs/tools/
+                // gen_gen2_blocks.py, at twice the size), where that tileset has been done
+                if (gen2On && Resources.Load<TextAsset>("Ps2Gen2/" + name + ".png") is TextAsset g2)
+                {
+                    var t = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+                    t.LoadImage(g2.bytes);
+                    sheet = Half(t);
+                    UnityEngine.Object.Destroy(t);
+                }
+                else sheet = LoadImage($"Ps2Art/{name}.png");
                 blockSheets[key] = sheet;
             }
             return sheet;
