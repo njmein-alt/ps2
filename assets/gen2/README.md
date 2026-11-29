@@ -39,12 +39,26 @@ Every field map assembled into one image, 32 px per tile (full game resolution),
 - `towns/`: Paseo, Arima, Oputa, Zema, Kueri, Piata (Motavia) and Aukba, Zosa, Ryuon (Dezolis), checked against the originals in `assets/maps/towns/`.
 - `overworld/`: Motavia and Dezolis.
 - `other/`: dungeons and interiors, named by their `MAPDATA.DAT` entry number.
-- People, objects and the collision layer are not drawn.
+- `collision/`: one black-and-white image per map (white = solid on foot), `0309-motavia-water.png` (where the jet scooter can go) and `objects.json` (NPC positions and trigger rectangles per map). Made with `tools/gen2_collision.py`.
+- People and objects are not drawn on the maps.
 
 ### How a map is assembled
 
 1. A map entry in `MAPDATA.DAT` starts with 4 × u32: layer count, width and height in tiles, and 7.
-2. Next come one 16-byte record per layer (tileset slot, blend mode 0 = normal / 1 = additive, opacity in %), plus one for the collision layer.
+2. Next comes one 16-byte record per layer (tileset slot, blend mode 0 = normal / 1 = additive, opacity in %).
 3. Then each layer is a grid of u16 tile words, row by row. The low byte picks one of 256 tiles in a 512×512 tileset (16×16 tiles of 32×32 px). Bit 15 flips horizontally, bit 14 vertically, and tile 0 is empty.
 4. Layers are drawn from last to first, so layer 0 is on top. Shadow layers use about 40 % opacity.
-5. Which tileset image each layer uses is not in the map file. The game executable (`SLPM_625.53`, table at 0x14be60) has one record per map, in map order, listing a `MAPDATA.DAT` entry for each layer, followed by the map's exits. Tilesets are often shared between neighbouring maps, so the table is needed.
+5. After the layers: a u32 NPC count and 28-byte NPC records, the collision plane (one u16 per tile), then a u32 trigger count and 12-byte trigger records (id, x, y, width, height in pixels: doors, exits, shops).
+6. Which tileset image each layer uses is not in the map file. The game executable (`SLPM_625.53`, table at 0x14be60) has one record per map, in map order, listing a `MAPDATA.DAT` entry for each layer, followed by the map's exits. Tilesets are often shared between neighbouring maps, so the table is needed.
+
+### How collision works
+
+Read from the game executable; `tools/gen2_collision.py` has the addresses.
+
+- **Shapes, not just tiles.** Each collision cell picks one of the 32×32 shapes in `MAPDATA/0112.png` (full block, half blocks, slopes, circles). Cell 0 is free. A pixel is solid when its cell's shape is white at that spot, so collision is per pixel.
+- **The walker is a 28×28 box.** X and Y are moved separately. Each move tests three points on the leading edge (14 px ahead, at −14, 0 and +14 px across).
+- **Blocked steps shrink.** If a point is solid, the step is cut by 1 px and retried, so the character stops flush against walls.
+- **Corner sliding.** If a step is fully blocked, the game probes 16–23 px to either side; if one side is clear it nudges the character 4 px that way.
+- **Map edges** are solid, except on the two overworlds, which wrap around.
+- **NPCs and objects** block as a 31×31 box each (some object types use a 51×39 box shifted up).
+- **Jet scooter** uses its own grid (`MAPDATA.DAT` entry 309, Motavia only) with the opposite rule: it can only move where that grid is solid, which is the sea.

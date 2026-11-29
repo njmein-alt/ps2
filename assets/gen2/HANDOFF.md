@@ -34,7 +34,9 @@ Everything was merged through pull requests #2–#5.
 | https://github.com/njmein-alt/ps2/tree/main/assets/gen2/maps/other | 96 dungeons and interiors | 279 MB (all maps) |
 | https://github.com/njmein-alt/ps2/blob/main/assets/gen2/README.md | Folder guide, mapping legend, audio notes, map format | — |
 | https://github.com/njmein-alt/ps2/blob/main/assets/gen2/HANDOFF.md | This handoff | — |
+| https://github.com/njmein-alt/ps2/tree/main/assets/gen2/maps/collision | Collision masks per map, `objects.json` | 1.7 MB |
 | https://github.com/njmein-alt/ps2/blob/main/tools/gen2_maps.py | Standalone map renderer | — |
+| https://github.com/njmein-alt/ps2/blob/main/tools/gen2_collision.py | Collision extractor and write-up | — |
 
 Art file names are the entry number inside the source archive (e.g. `MONDAT/0300.png` = entry 300 of `MONDAT.DAT`). `MAPDATA/0002_font_layer0`–`3` is the font split into its four 2-bit layers; `MAPDATA/0307`/`0308` have `_palN` recolours.
 
@@ -87,8 +89,8 @@ All audio is in `SOUND.DAT`: 27 uncompressed entries in Sony's PS2 sound-bank fo
 Every field map is a stack of tile layers in `MAPDATA.DAT`; the tile sheet for each layer comes from a table in the executable. The renderer is https://github.com/njmein-alt/ps2/blob/main/tools/gen2_maps.py — run `python3 gen2_maps.py MAPDATA.DAT SLPM_625.53 OUT_DIR [map numbers]`.
 
 1. **Header:** 4 × u32 — layer count P, width and height in 32 × 32 tiles, 7.
-2. **Layer records** at 0x20: P+1 × 16 bytes — tileset slot, blend (0 alpha, 1 additive), opacity %. The extra record is the collision layer.
-3. **Tile planes:** P+1 grids of W × H u16, row-major. Low byte = tile in a 512 × 512 sheet (16 × 16 tiles); bit 15 = horizontal flip, bit 14 = vertical flip; 0 = empty.
+2. **Layer records** at 0x20: P × 16 bytes — tileset slot, blend (0 alpha, 1 additive), opacity %.
+3. **Tile planes:** P grids of W × H u16, row-major, starting at 0x20 + 16 × P. After them: u32 NPC count + 28-byte NPC records, the collision plane (W × H u16), then u32 trigger count + 12-byte trigger records (u32 id, u16 x, y, w, h). Low byte = tile in a 512 × 512 sheet (16 × 16 tiles); bit 15 = horizontal flip, bit 14 = vertical flip; 0 = empty.
 4. **Draw order:** last layer first, layer 0 on top. Shadow layers sit at about 40% opacity.
 5. **Tileset table:** `SLPM_625.53` offset 0x14be60, one record per map in map order. Each record lists one `MAPDATA.DAT` entry per layer, then exits as triples (0x270F… id, flags, target map), ending in 65535. Neighbouring maps share sheets, so file order alone gives scrambled maps.
 
@@ -98,7 +100,20 @@ Every field map is a stack of tile layers in `MAPDATA.DAT`; the tile sheet for e
 | https://github.com/njmein-alt/ps2/tree/main/assets/gen2/maps/overworld | Motavia 0075, Dezolis 0114 |
 | https://github.com/njmein-alt/ps2/tree/main/assets/gen2/maps/other | 96 dungeons and interiors, by entry number |
 
+**Correction (Nov 29):** the first renders assumed P+1 layer records, which shifted every map 8 tiles sideways with a wrap. All maps were re-rendered with the right offset and `tools/gen2_maps.py` is fixed.
+
 Town names were confirmed by matching layouts against the originals. Paseo and Zema were inspected at full size; the rest only on an overview sheet. Entries 0315, 0325 and 0326 look like maps but are not real field maps and were skipped.
+
+## Collision
+
+Collision masks for every map are in https://github.com/njmein-alt/ps2/tree/main/assets/gen2/maps/collision (white = solid on foot), with `objects.json` holding NPC positions and trigger rectangles. The tool is https://github.com/njmein-alt/ps2/blob/main/tools/gen2_collision.py; its header documents the routines.
+
+- **Data:** each collision cell's low byte picks a 32 × 32 shape in `MAPDATA` entry 112 (512 × 512 sheet). At start-up (0x1006c0) the sheet becomes a 1-bit bitmap at 0x16E8000: bit set where the palette index is not 0. Cell 0 is free.
+- **Point test** (0x112a78, 0x112c30): `cell = plane[(y/32)*W + x/32] & 0xff`; solid if `cell != 0` and the bit at (`(cell & 15)*32 + x%32`, `(cell >> 4)*32 + y%32`) is set.
+- **Walking** (0x115100, called from 0x10cb..): axes moved separately; 28 × 28 box; three points on the leading edge (±14 px, 14 px ahead); a blocked step shrinks 1 px at a time; corner slide probes 16–23 px sideways and nudges 4 px.
+- **Other blockers** (0x115520): out of bounds is solid except on the two wrapping overworlds; NPCs block as 31 × 31 boxes (some types 51 × 39); returns 1 for map, 2 for NPC. A trigger with id 50 makes solid pixels passable while a flag is set (not traced further).
+- **Jet scooter** (0x115348, 0x116818, movement at 0x10d5e0): uses `MAPDATA` entry 309 (180 × 120 u16) decompressed to 0x1010000, 32 × 32 box, and moves only where the bit is set (sea).
+- **Debug flag:** a non-zero word at 0x24952C makes 0x115100 skip collision entirely.
 
 ## Known gaps, open items and housekeeping
 
@@ -108,7 +123,7 @@ Town names were confirmed by matching layouts against the originals. Paseo and Z
 - [ ] Listen to the music renders and flag tracks with wrong balance or envelopes.
 - [ ] Name the 67 sound effects by ear.
 - [ ] Add reverb/vibrato to the music player if closer-to-game renders are wanted.
-- [ ] Draw people, chests and doors on the maps (NPC and lift records follow the collision layer, sprites in `MAPDATA` 0307).
+- [ ] Draw people, chests and doors on the maps (NPC records are in `maps/collision/objects.json`, sprites in `MAPDATA` 0307).
 - [ ] Pair technique effect sheets individually with Genesis techniques (now only by element).
 - [ ] Confirm the low-confidence enemy variant pairings in `mapping.csv`.
 
