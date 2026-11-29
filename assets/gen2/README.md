@@ -31,3 +31,20 @@ Audio from `SOUND.DAT` (27 entries in Sony's PS2 sound-bank format: an instrumen
 - `sfx/000.wav`–`066.wav`: the 67 samples in the sound-effect bank (entry 26), mono, 11 kHz, in bank order. The game stores no names.
 - `music/NN.wav`: each music entry rendered to 44.1 kHz stereo by a custom player (`NN` = entry number). Songs that loop play once through, repeat the loop section once and fade out. Entry 01 is identical to 00 and is left out.
 - The renders use the game's own instruments, notes, volumes, panning and envelopes, but not the console's reverb or vibrato, so they sound drier than in-game.
+
+## maps/
+
+Every field map assembled into one image, 32 px per tile (full game resolution), made with `tools/gen2_maps.py`.
+
+- `towns/`: Paseo, Arima, Oputa, Zema, Kueri, Piata (Motavia) and Aukba, Zosa, Ryuon (Dezolis), checked against the originals in `assets/maps/towns/`.
+- `overworld/`: Motavia and Dezolis.
+- `other/`: dungeons and interiors, named by their `MAPDATA.DAT` entry number.
+- People, objects and the collision layer are not drawn.
+
+### How a map is assembled
+
+1. A map entry in `MAPDATA.DAT` starts with 4 × u32: layer count, width and height in tiles, and 7.
+2. Next come one 16-byte record per layer (tileset slot, blend mode 0 = normal / 1 = additive, opacity in %), plus one for the collision layer.
+3. Then each layer is a grid of u16 tile words, row by row. The low byte picks one of 256 tiles in a 512×512 tileset (16×16 tiles of 32×32 px). Bit 15 flips horizontally, bit 14 vertically, and tile 0 is empty.
+4. Layers are drawn from last to first, so layer 0 is on top. Shadow layers use about 40 % opacity.
+5. Which tileset image each layer uses is not in the map file. The game executable (`SLPM_625.53`, table at 0x14be60) has one record per map, in map order, listing a `MAPDATA.DAT` entry for each layer, followed by the map's exits. Tilesets are often shared between neighbouring maps, so the table is needed.
