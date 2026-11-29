@@ -41,12 +41,12 @@ exit 103
 exit 104
 exit 105
 exit 106
-anchor 144 32 192 48
-anchor 368 32 416 48
-anchor 144 1008 160 800
-anchor 368 1008 432 800
-anchor 16 512 64 416
-anchor 496 512 560 416
+anchor 144 32 192 64
+anchor 368 32 416 64
+anchor 144 1008 160 784
+anchor 368 1008 432 784
+anchor 16 512 80 416
+anchor 496 512 544 416
 object 0 168 632
 object 1 88 792
 object 2 232 616

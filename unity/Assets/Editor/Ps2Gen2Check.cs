@@ -19,7 +19,7 @@ namespace PhantasyStar2.EditorTools
     {
         const string KeyDir = "ps2gen2check.dir";
         static double t0 = -1, until;
-        static int phase;
+        static int phase, town = 5;
         static Buttons held;
         static readonly StringBuilder log = new StringBuilder();
 
@@ -82,7 +82,23 @@ namespace PhantasyStar2.EditorTools
             else if (phase == 9 && t > until) { s.PlayMap(Ids.MAP_PASEO, 144, 32); phase = 10; until = t + 4; }       // by the west gate
             else if (phase == 10) { held = Buttons.Left; if (s.Session.Game.map != Ids.MAP_PASEO || t > until) { held = 0; Note("west gate: " + Where(s)); phase = 11; until = t + 2; } }
             else if (phase == 11 && t > until) { Shot(dir, "g2-6-gate.png"); phase = 12; until = t + 1; }
+            // the other towns, each where the overworld puts the party: a look and a walk
             else if (phase == 12 && t > until)
+            {
+                if (town > 12) { phase = 20; until = t + 0.5; }
+                else
+                {
+                    int y = 0x100, x = 0x100;
+                    byte[] tr = Ps2.ps2_map_transitions;
+                    for (int from = 3; from >= 0; from--)                // from an overworld (maps 0-3)
+                        for (int k = Ps2.ps2_maps[from].transitions; k + 5 < tr.Length && tr[k] != 0xFF; k += 6)
+                            if (tr[k + 2] == 0 && tr[k + 3] == town) { y = tr[k + 4] << 4; x = tr[k + 5] << 4; }
+                    s.PlayMap(town, y, x); phase = 13; until = t + 1.5;
+                }
+            }
+            else if (phase == 13 && t > until) { Note($"town {town}: " + Where(s)); Shot(dir, $"g2-town-{town}.png"); phase = 14; until = t + 2; }
+            else if (phase == 14) { held = Buttons.Up; if (t > until) { held = 0; Note($"town {town} walked: " + Where(s)); town++; phase = 12; until = t + 0.5; } }
+            else if (phase == 20 && t > until)
             {
                 File.WriteAllText(Path.Combine(dir, "gen2check.txt"), log.ToString());
                 SessionState.EraseString(KeyDir);

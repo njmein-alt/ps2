@@ -1,0 +1,50 @@
+gen2 97 1056 384
+trigger 112 0 4 384 8
+trigger 111 0 1044 400 8
+trigger 502 136 144 24 16
+trigger 506 144 320 24 16
+trigger 505 252 336 16 16
+trigger 503 252 400 16 16
+trigger 504 140 688 16 16
+trigger 501 264 720 24 16
+trigger 500 224 800 24 16
+trigger 102 176 0 32 8
+trigger 103 160 1048 32 8
+trigger 101 376 504 8 80
+door 502 80 112
+anchor 96 112 160 144
+door 506 112 304
+anchor 128 304 160 320
+door 505 176 304
+anchor 192 304 256 336
+door 503 112 656
+anchor 128 656 256 400
+door 504 176 368
+anchor 192 368 144 688
+door 501 176 720
+anchor 192 720 288 720
+door 500 80 784
+anchor 96 784 240 800
+exit 112
+exit 111
+exit 102
+exit 103
+exit 101
+anchor 144 32 192 48
+object 0 104 1016
+object 1 344 920
+object 2 280 968
+object 3 152 600
+object 4 168 760
+object 5 232 888
+object 6 328 680
+object 7 328 808
+object 8 216 680
+object 9 296 504
+object 10 104 504
+object 11 216 280
+object 12 312 280
+object 13 120 216
+object 14 184 104
+object 15 344 120
+object 16 232 568

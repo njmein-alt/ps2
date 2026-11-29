@@ -14,14 +14,17 @@ field_NN.txt lines:
     anchor MY MX GY GX          the original's position (MY, MX) is gen2's (GY, GX)
     object SLOT Y X             the original's map object SLOT stands at (Y, X)
 
-The pairings are by hand, from the drawn maps: the same buildings in the same part of town,
-people in order (gen2 numbers its townspeople's events 500, 520, ... as the original lists
-them), objects by place.
+Paseo's pairings are by hand, from the drawn maps. The other towns are paired the same way
+automatically (AUTO): doors by where they stand in town (both maps scaled to one size, the
+pairing with the least total distance), townspeople in order (gen2 numbers their events 500,
+520, ... as the original lists them), other objects and the arrival points by place.
 
     python ps2cs/tools/gen_gen2_fields.py
 """
+import itertools
 import json
 import os
+import re
 
 import numpy as np
 from PIL import Image
@@ -29,6 +32,13 @@ from PIL import Image
 repo = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 G2 = os.path.join(repo, 'assets', 'gen2', 'maps')
 OUT = os.path.join(repo, 'unity', 'Assets', 'PhantasyStar2', 'Resources', 'Ps2Gen2')
+
+# the other towns: the original's map -> (gen2 map, its picture)
+AUTO = {
+    5: (87, 'towns/0087-arima.png'), 6: (92, 'towns/0092-oputa.png'), 7: (97, 'towns/0097-zema.png'),
+    8: (102, 'towns/0102-kueri.png'), 9: (107, 'towns/0107-piata.png'), 10: (119, 'towns/0119-aukba.png'),
+    11: (123, 'towns/0123-zosa.png'), 12: (128, 'towns/0128-ryuon.png'),
+}
 
 FIELDS = {
     # Paseo: the original's map 4, gen2's 81
@@ -60,16 +70,144 @@ FIELDS = {
 }
 
 
-def snap_free(mask, y, x):
-    """The nearest 16 x 16 cell to (y, x) that is mostly free (engine pixels, cell corners)."""
+# ---- the original's maps (Core/Data.cs) ---------------------------------------------------------
+
+_data = open(os.path.join(repo, 'unity', 'Assets', 'PhantasyStar2', 'Core', 'Data.cs'), encoding='utf-8').read()
+
+
+def _arr(name):
+    st = _data.index(name + ' = new')
+    return [int(v, 16) for v in re.findall(r'0x([0-9A-Fa-f]+)', _data[st:_data.index('};', st)])]
+
+
+_st = _data.index('ps2_maps = new')
+MAPS = [[int(v.strip(), 0) for v in m.group(1).split(',')]
+        for m in re.finditer(r'new Ps2MapInfo\(([^)]*)\)', _data[_st:_data.index('};', _st)])]
+TRANS = _arr('ps2_map_transitions')
+OBJDATA = _arr('ps2_map_object_data')
+OBJLISTS = _arr('ps2_map_object_lists')
+
+
+def md_size(n):
+    cm = MAPS[n][2]
+    return (cm << 4) & 0xF00, (cm << 8) & 0xF00        # height, width
+
+
+def md_doors(n):
+    """(y, x, type) of the map's door entries (not those to other maps)."""
+    out, p = [], MAPS[n][7]
+    while TRANS[p] != 0xFF:
+        if TRANS[p + 2] != 0:
+            out.append((TRANS[p] * 16, TRANS[p + 1] * 16, TRANS[p + 2]))
+        p += 6
+    return out
+
+
+def md_arrivals(n):
+    """Where the other maps' exits put the party on map n (y, x)."""
+    out = set()
+    for m in range(len(MAPS)):
+        p = MAPS[m][7]
+        while p < len(TRANS) and TRANS[p] != 0xFF:
+            if TRANS[p + 2] == 0 and TRANS[p + 3] == n:
+                out.add((TRANS[p + 4] * 16, TRANS[p + 5] * 16))
+            p += 6
+    return sorted(out)
+
+
+def md_objects(n):
+    """(slot, id, typesub, y, x) of the map's objects."""
+    out, p, slot = [], 6 * OBJLISTS[n], 0
+    while OBJDATA[p] | OBJDATA[p + 1]:
+        w = OBJDATA[p] << 8 | OBJDATA[p + 1]
+        out.append((slot, ((OBJDATA[p] >> 2) & 0x3F) + 0x14, w & 0x3FF,
+                    OBJDATA[p + 4] << 8 | OBJDATA[p + 5], OBJDATA[p + 2] << 8 | OBJDATA[p + 3]))
+        p += 6
+        slot += 1
+    return out
+
+
+# gen2 numbers its door triggers by what they are, the same in every town (checked on the
+# drawn maps: 500-502 are the red shops with their signs, 506 the hospital): door -> the
+# original's scene type (Ids.SCENE_*)
+DOOR_KINDS = {500: 5, 501: 6, 502: 7, 503: 0xF, 504: 2, 505: 3, 506: 4}
+
+
+def best_pairs(a, b):
+    """Pairs (i, j) of points a[i] ~ b[j] (normalised) with the least total distance."""
+    def d(i, j):
+        return (a[i][0] - b[j][0]) ** 2 + (a[i][1] - b[j][1]) ** 2
+    if len(a) <= len(b):
+        best = min(itertools.permutations(range(len(b)), len(a)), key=lambda js: sum(d(i, j) for i, j in enumerate(js)))
+        return list(enumerate(best))
+    best = min(itertools.permutations(range(len(a)), len(b)), key=lambda iss: sum(d(i, j) for j, i in enumerate(iss)))
+    return [(i, j) for j, i in enumerate(best)]
+
+
+def auto(n, m, picture, info):
+    """The pairing of the original's town n with gen2's m, worked out from where things are."""
+    mh, mw = md_size(n)
+    gh, gw = info['height'] * 32, info['width'] * 32
+    doors = md_doors(n)
+    # gen2's doors: 500-599, and door-sized triggers below 100 (Piata's control tower is 5)
+    gdoors = [t for t in info['triggers'] if 500 <= t['id'] < 600 or t['id'] < 100 and t['w'] <= 64 and t['h'] <= 64]
+    f = {'gen2': m, 'picture': picture, 'doors': {}, 'exits': [], 'gates': {}, 'objects': {}}
+    # by what they are, then the rest by where they are
+    for t in list(gdoors):
+        kind = DOOR_KINDS.get(t['id'])
+        same = [d for d in doors if d[2] == kind]
+        if len(same) == 1:
+            f['doors'][t['id']] = (same[0][0], same[0][1])
+            doors.remove(same[0])
+            gdoors.remove(t)
+    a = [(y / mh, x / mw) for y, x, _ in doors]
+    b = [((t['y'] + t['h'] / 2) / gh, (t['x'] + t['w'] / 2) / gw) for t in gdoors]
+    for i, j in best_pairs(a, b):
+        f['doors'][gdoors[j]['id']] = (doors[i][0], doors[i][1])
+    exits = [t for t in info['triggers'] if 100 <= t['id'] < 200]
+    f['exits'] = [t['id'] for t in exits]
+    door_spots = [(dy + 16, dx) for dy, dx in f['doors'].values()]
+    for y, x in md_arrivals(n):
+        if any(abs(y - dy) <= 32 and abs(x - dx) <= 32 for dy, dx in door_spots):
+            continue                     # coming out of a building or tower: its door's place
+        k = min(exits, key=lambda t: ((t['y'] + t['h'] / 2) / gh - y / mh) ** 2 + ((t['x'] + t['w'] / 2) / gw - x / mw) ** 2)
+        f['gates'][(y, x)] = k['id']
+    npcs = info['npcs']
+    by_event = {p['event']: p for p in npcs}
+    others = [p for p in npcs if p['type'] == 7 and p['event'] not in by_event or p['type'] == 7]
+    used = set()
+    k = 0
+    for slot, oid, typesub, y, x in md_objects(n):
+        if typesub & 0x300 == 0x100 and 500 + 20 * k in by_event:       # a townsperson
+            p = by_event[500 + 20 * k]
+            k += 1
+        else:
+            cand = [q for q in others if id(q) not in used]
+            if typesub & 0x300 == 0x100:
+                k += 1
+            if not cand:
+                f['objects'][slot] = (y / mh * gh, x / mw * gw)
+                continue
+            p = min(cand, key=lambda q: (q['y'] / gh - y / mh) ** 2 + (q['x'] / gw - x / mw) ** 2)
+            used.add(id(p))
+        f['objects'][slot] = (p['y'], p['x'])
+    return f
+
+
+def snap_free(mask, y, x, avoid=()):
+    """The nearest 16 x 16 cell to (y, x) that is mostly free (engine pixels, cell corners), not on
+    the map's border and not touching the boxes in `avoid` (gen2 triggers, gen2 pixels)."""
     h, w = mask.shape
     best = None
     for dy in range(-64, 65, 16):
         for dx in range(-64, 65, 16):
             cy, cx = ((y + dy) // 16) * 16, ((x + dx) // 16) * 16
-            if cy < 0 or cx < 0 or cy + 16 > h or cx + 16 > w:
+            if cy < 16 or cx < 16 or cy + 32 > h or cx + 32 > w:
                 continue
             if mask[cy:cy + 16, cx:cx + 16].mean() > 0.4:
+                continue
+            if any(t['x'] < 2 * cx + 48 and t['x'] + t['w'] > 2 * cx - 16 and t['y'] < 2 * cy + 48 and t['y'] + t['h'] > 2 * cy - 16
+                   for t in avoid):
                 continue
             d = dy * dy + dx * dx
             if best is None or d < best[0]:
@@ -80,7 +218,10 @@ def snap_free(mask, y, x):
 def main():
     objects = json.load(open(os.path.join(G2, 'collision', 'objects.json'), encoding='utf-8'))
     os.makedirs(OUT, exist_ok=True)
-    for n, f in FIELDS.items():
+    fields = dict(FIELDS)
+    for n, (m, picture) in AUTO.items():
+        fields[n] = auto(n, m, picture, objects[f'{m:04d}'])
+    for n, f in fields.items():
         m = f['gen2']
         info = objects[f'{m:04d}']
         full = np.array(Image.open(os.path.join(G2, 'collision', f'{m:04d}.png')).convert('L')) > 127
@@ -108,23 +249,29 @@ def main():
             # a step inside the town from the gate
             iy, ix = cy, cx
             if t['w'] > t['h']:
-                iy += 24 if t['y'] < H else -24
+                iy += 40 if t['y'] < H else -40
             else:
-                ix += 24 if t['x'] < W else -24
-            gy, gx = snap_free(mask, iy, ix)
+                ix += 40 if t['x'] < W else -40
+            exits = [trig[e] for e in f['exits'] if e in trig]
+            gy, gx = snap_free(mask, iy, ix, exits)
             lines.append(f'anchor {my} {mx} {gy} {gx}')
-        people = [p for p in info['npcs'] if 500 <= p['event'] < 500 + 20 * f['people'] and p['event'] % 20 == 0]
-        for p in sorted(people, key=lambda p: p['event']):
-            slot = (p['event'] - 500) // 20
-            y, x = snap_free(mask, p['y'] // 2, p['x'] // 2)
+        people, towers = [], []
+        if 'people' in f:
+            people = [p for p in info['npcs'] if 500 <= p['event'] < 500 + 20 * f['people'] and p['event'] % 20 == 0]
+            for p in sorted(people, key=lambda p: p['event']):
+                slot = (p['event'] - 500) // 20
+                y, x = snap_free(mask, p['y'] // 2, p['x'] // 2)
+                lines.append(f'object {slot} {y + 8} {x + 8}')
+            first, event = f['tower_objects']
+            towers = sorted([p for p in info['npcs'] if p['event'] == event], key=lambda p: (p['y'], p['x']))
+            for k, p in enumerate(towers):
+                lines.append(f"object {first + k} {(p['y'] // 2 // 16) * 16 + 8} {(p['x'] // 2 // 16) * 16 + 8}")
+        for slot, (y, x) in f.get('objects', {}).items():
+            y, x = snap_free(mask, int(y) // 2, int(x) // 2)
             lines.append(f'object {slot} {y + 8} {x + 8}')
-        first, event = f['tower_objects']
-        towers = sorted([p for p in info['npcs'] if p['event'] == event], key=lambda p: (p['y'], p['x']))
-        for k, p in enumerate(towers):
-            lines.append(f"object {first + k} {(p['y'] // 2 // 16) * 16 + 8} {(p['x'] // 2 // 16) * 16 + 8}")
         with open(os.path.join(OUT, f'field_{n:02d}.txt'), 'w', encoding='utf-8', newline='\n') as fo:
             fo.write('\n'.join(lines) + '\n')
-        print(f'field {n}: gen2 {m}, {W}x{H}, {len(f["doors"])} doors, {len(people)} people, {len(towers)} objects')
+        print(f'field {n}: gen2 {m}, {W}x{H}, doors {f["doors"]}, {len(people) + len(f.get("objects", {}))} objects')
 
 
 if __name__ == '__main__':
