@@ -433,11 +433,15 @@ namespace PhantasyStar2
                 if (dead != 0) msg(g, 0x181E);
                 msg(g, 0x183B); msg(g, 0x181F);
                 msg(g, 0x1831);
+                g.interaction_pending = true;                    /* loc_E288: Event_Earthmen once the walk ends */
+                g.interaction_type = 0x39;
                 return cutscene(g, 9);
             }
             case 0x39:                                           /* the Earthmen */
                 ps2_hook_sound(g, MUSIC_EXCLAIM);
                 msg(g, 0x1832);
+                g.interaction_pending = true;                    /* loc_E2C4: then their speech */
+                g.interaction_type = 0x3A;
                 return cutscene(g, 10);
             case 0x3A: {                                         /* the Earthmen's speech */
                 g.character_index = 0;

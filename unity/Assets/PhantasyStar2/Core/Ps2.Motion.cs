@@ -814,6 +814,115 @@ namespace PhantasyStar2
             if ((g.flags[f + o.subtype] & 0x7F) != 0) o.frame = 1;   /* open */
         }
 
+        /* The two Espers at the mansion door (asm: Obj_MovingEsper, loc_5308). Once the
+         * Esper_Mansion flag is set ($C742) they each step 8 pixels aside; on a later visit
+         * they are already standing there. */
+        static void moving_esper(Ps2Game g, Ps2MapObj o)
+        {
+            bool open = g.flags[FLAGS_EVENT + 0x32] != 0;
+            switch (o.routine)
+            {
+            case 0:                                            /* loc_532C */
+                o.frame = 3;
+                o.timer = 0;                                   /* $34: steps taken */
+                o.hitbox = 4;
+                o.routine = 1;
+                if (open)
+                {
+                    o.routine = 4;
+                    ushort was = o.x;
+                    o.x = 0x118; o.frame = 6;
+                    if (was != 0x110) { o.x = 0xE8; o.frame = 9; }
+                }
+                break;
+            case 1:                                            /* loc_5388 */
+                if (open) o.routine = 2;
+                break;
+            case 2:                                            /* loc_5396 */
+                if (o.x == 0xF0) { o.facing = 6; o.x_step = -1; }
+                else { o.facing = 9; o.x_step = 1; }
+                o.routine = 3;
+                break;
+            case 3:                                            /* loc_53C0 */
+            {
+                uint d0 = o.anim;
+                o.anim = (ushort)((o.anim + 1) & 3);
+                o.frame = (ushort)(walk_frames[d0 & 3] + o.facing);
+                o.anim_timer = 4;
+                if (++o.timer == 8)
+                {
+                    o.x_step = 0;
+                    o.frame = 3;
+                    o.routine = 4;
+                }
+                break;
+            }
+            default: break;
+            }
+        }
+
+        /* Lutz's cryogenic chamber in the Esper Mansion (asm: Obj_CryogenicChamberPart1-5,
+         * loc_4B2A-loc_4DD6). The first four parts wait in their first routine until the
+         * Espers' second word sets Event_flag_Lutz ($C743) to 2; then parts 1-3 and 5 slide
+         * aside one pixel at a time, part 5 opens, and a while later Lutz's scene begins
+         * (which also ends map event $D). $28 is timer, $26 anim_timer, $32 anim. */
+        static readonly short[] chamber_wait  = { 0xD0, 0x160, 0x1F8, 0, 0x240 };
+        static readonly short[] chamber_pace  = { 2, 2, 3, 0, 1 };
+        static readonly short[] chamber_step  = { 1, 1, -1, 0, -1 };
+        static readonly ushort[] chamber_stop = { 0x158, 0x138, 0xF8, 0, 0xD0 };
+        static readonly ushort[] chamber_frame = { 3, 2, 1, 0, 0 };
+
+        static void cryogenic_chamber(Ps2Game g, Ps2MapObj o, ref int res)
+        {
+            int part = o.id - OBJ_CRYOGENIC_CHAMBER_PART1;
+            byte lutz = g.flags[FLAGS_EVENT + 0x33];
+            if (part == 3)                                          /* loc_4CD0: only its box */
+            {
+                o.hitbox = (ushort)(lutz == 3 ? 0xB : 0xA);
+                return;
+            }
+            switch (o.routine)
+            {
+            case 0:
+                if (part != 4) o.frame = chamber_frame[part];
+                o.timer = chamber_wait[part];
+                o.anim_timer = chamber_pace[part];
+                if (lutz == 2) o.routine = 1;
+                return;
+            case 1:
+                if (--o.timer >= 0) return;
+                if (--o.anim_timer >= 0) { o.x_step = 0; return; }
+                o.x_step = chamber_step[part];
+                o.anim_timer = chamber_pace[part];
+                if (o.x != chamber_stop[part]) return;
+                o.x_step = 0;
+                if (part != 4) { o.routine = 2; return; }
+                o.timer = 0x78;                                     /* part 5: now open its doors */
+                o.anim_timer = 7;
+                o.anim = 0x50;
+                o.routine = 2;
+                return;
+            case 2:
+                if (part != 4) return;
+                if (--o.timer >= 0) return;                         /* loc_4D92 */
+                if (--o.anim_timer >= 0) return;
+                o.frame++;
+                o.anim_timer = 7;
+                if (o.frame != 2) return;
+                o.x_step = 0;
+                o.routine = 3;
+                return;
+            case 3:                                                 /* loc_4DBE */
+                o.anim--;
+                if ((short)o.anim >= 0) return;
+                g.scene = SCENE_ESPER_MANSION;
+                g.portrait = 0x39;
+                g.game_mode = GAMEMODE_SCENE;
+                res |= PS2_FRAME_MODE;
+                return;
+            }
+        }
+
         static void map_object(Ps2Game g, Ps2MapObj o, bool ui_busy, ref int res)
         {
             int ai = ai_of(o.id);
@@ -839,6 +948,30 @@ namespace PhantasyStar2
             case OBJ_DOOR: door(g, o, false); return;
             case OBJ_BREAKABLE_DOOR: door(g, o, true); return;
             case OBJ_DEZO_TREASURE_CHEST: case OBJ_MOTA_TREASURE_CHEST: chest(g, o); return;
+            case OBJ_MOVING_ESPER: moving_esper(g, o); return;
+            case OBJ_ESPER:                                    /* asm: Obj_Esper, loc_5280 */
+                if (o.routine == 0)
+                {
+                    o.frame = 3;
+                    o.hitbox = 4;
+                    o.routine = 1;
+                    /* once Lutz has woken (Event_flag_Lutz $C743 = 3) the basement Espers are gone */
+                    if (g.flags[FLAGS_EVENT + 0x33] == 3 && g.map == MAP_ESPER_MANSION_B1) o.render = 1;
+                }
+                return;
+            case OBJ_LUTZ:                                     /* asm: Obj_Lutz, loc_54B4 */
+                if (o.routine == 0)
+                {
+                    o.render = 2;                              /* hidden until he has woken */
+                    o.frame = 1;
+                    o.hitbox = 0xC;
+                    o.routine = 1;
+                    if (g.flags[FLAGS_EVENT + 0x33] == 3) o.render = 0;
+                }
+                return;
+            case OBJ_CRYOGENIC_CHAMBER_PART1: case OBJ_CRYOGENIC_CHAMBER_PART2: case OBJ_CRYOGENIC_CHAMBER_PART3:
+            case OBJ_CRYOGENIC_CHAMBER_PART4: case OBJ_CRYOGENIC_CHAMBER_PART5:
+                cryogenic_chamber(g, o, ref res); return;
             case OBJ_DARUM:                                    /* asm: Obj_Darum, loc_4E2A */
                 if (o.routine == 0)
                 {

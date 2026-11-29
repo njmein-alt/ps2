@@ -121,6 +121,7 @@ namespace PhantasyStar2.EditorTools
                 for (int i = 0; i < 8; i++) s.chars[i].CopyFrom(g.chars[i]);
                 Array.Copy(g.party, s.party, g.party.Length);
                 s.party_count_m1 = g.party_count_m1;
+                s.map = (ushort)map; ps2_map_patch_layout(s);   // the story's changes to the layout (dams, Prism)
                 synced[map] = exploring;
             }
             s.jet_scooter = 0;
@@ -154,6 +155,8 @@ namespace PhantasyStar2.EditorTools
                 bool door = o.id == OBJ_DOOR || o.id == OBJ_BREAKABLE_DOOR;
                 if (door && g.flags[(FLAGS_EVENT + o.subtype) & 0xFF] != 0) continue;
                 var t = new Thing { map = map, id = o.id, type = o.type, subtype = o.subtype, x = o.x, y = o.y };
+                // the mansion's door Espers step aside once spoken to (Obj_MovingEsper)
+                if (o.id == OBJ_MOVING_ESPER && g.flags[FLAGS_EVENT + 0x32] != 0) t.x = o.x == 0x110 ? 0x118 : 0xE8;
                 if (BoxOf(t) != 0) list.Add(t);
             }
             standing[map] = list;
@@ -276,6 +279,14 @@ namespace PhantasyStar2.EditorTools
                 Reset(s, n.map, n);
                 ushort flag = 0;
                 ps2_map_step_tile_flag(s, y, x, ref flag);
+                // a tile that starts a story event (the way to Mother Brain): somewhere to go, by
+                // stepping onto it from the tile before
+                if (ps2_map_event_load(s) != 0 && reach.steps.TryGetValue(n.Key, out var onto) && onto.from >= 0 && onto.dir >= 0)
+                {
+                    string where = $"event {ps2_map_event_load(s):X2} on map {n.map} at {n.tx},{n.ty}";
+                    if (!reach.buildings.ContainsKey(where))
+                        reach.buildings[where] = new Building { fromKey = onto.from, dir = onto.dir, scene = -1, map = n.map };
+                }
                 if (s.screen_changed != 0)
                 {
                     var to = Arrived(s);
@@ -515,6 +526,13 @@ namespace PhantasyStar2.EditorTools
                 c.strength = 200; c.mental = 200; c.luck = 200;
                 c.status = 0;
             }
+            // orders, as a player gives them with STGY/ORDR: everyone fights (Amy and Anna start
+            // out defending, and a party that only defends never ends a boss fight)
+            for (int p = 0; p <= g.party_count_m1 && p < 4; p++)
+            {
+                var cmd = g.battle.cmd[g.party[p] & 7];
+                if (cmd.command == CMD_DEFEND) { cmd.command = CMD_ATTACK; cmd.arg = 0; }
+            }
         }
 
         static void Fight()
@@ -565,14 +583,14 @@ namespace PhantasyStar2.EditorTools
                     for (int p = 0; p <= g.party_count_m1; p++)
                     {
                         var c = g.chars[g.party[p]];
-                        Note($"    party {p}: char {g.party[p]} hp {c.hp}/{c.max_hp} status {c.status} attack {c.attack} items {c.item_count}");
+                        Note($"    party {p}: char {g.party[p]} hp {c.hp}/{c.max_hp} status {c.status} paralyze {c.paralyze:X2} attack {c.attack} command {g.battle.cmd[g.party[p] & 7].command}/{g.battle.cmd[g.party[p] & 7].arg} weapons {ps2_item_name(c.equip[EQ_RIGHT] & 0x7F)}/{ps2_item_name(c.equip[EQ_LEFT] & 0x7F)} items {c.item_count}");
                     }
                     for (int e = 0; e < 8; e++)
                         if (menu.EnemyUsed(e)) Note($"    enemy {e}: {menu.EnemyName(e)} hp {g.battle.enemies[e].hp} alive {menu.EnemyAlive(e)}");
-                    for (int i = 0; i < 6; i++)
+                    for (int i = 0; i < 40; i++)
                     {
                         var sh = menu.Shot;
-                        Note($"    press A: message '{menu.Message}' rounds {menu.Rounds} shot action {sh.hasAction} damage {(sh.damage == null ? "-" : string.Join("/", sh.damage))}");
+                        Note($"    press A: message '{menu.Message}' rounds {menu.Rounds} shot action {sh.hasAction} damage {(sh.damage == null ? "-" : string.Join("/", sh.damage))} enemy hp {g.battle.enemies[0].hp}");
                         menu.Press(Buttons.A);
                     }
                 }
@@ -633,6 +651,31 @@ namespace PhantasyStar2.EditorTools
 
         static readonly string[] buy = { "DYNAMITE" };
 
+        static readonly int[] companions = { CHAR_RUDO, CHAR_AMY, CHAR_ANNA, CHAR_HUGH, CHAR_KAIN, CHAR_SHIR };
+
+        /// <summary>True when the party could be better: a seat is free that someone could take,
+        /// or a preferred companion has joined but is not along.</summary>
+        static bool WantRegroup()
+        {
+            if (g.party_joined <= 1) return false;
+            bool neiStays = g.flags[FLAGS_EVENT + 0x27] == 0;      // Nei is along until Climatrol
+            int room = neiStays ? 2 : 3, along = 0, wanted = 0;
+            for (int p = 1; p <= g.party_count_m1; p++) if (g.party[p] != CHAR_NEI) along++;
+            int available = 0;
+            for (int id = 2; id <= g.party_joined && id < PS2_CHAR_COUNT; id++) available++;
+            if (along < Math.Min(room, available)) return true;
+            foreach (int id in companions)
+            {
+                if (wanted >= room) break;
+                if (id > g.party_joined) continue;
+                wanted++;
+                bool inParty = false;
+                for (int p = 1; p <= g.party_count_m1; p++) if (g.party[p] == id) inParty = true;
+                if (!inParty) return true;
+            }
+            return false;
+        }
+
         static bool Carried(string item)
         {
             for (int p = 0; p <= g.party_count_m1; p++)
@@ -678,8 +721,25 @@ namespace PhantasyStar2.EditorTools
                     return;
                 }
                 case SCENE_ROLF_HOUSE:
+                {
+                    // take a full party, as a player would: the reference play-through goes on
+                    // with Rudo, Amy and Anna; anyone else fills a gap
+                    if (System.Linq.Enumerable.Contains(menu.Options, "REGROUP"))
+                    {
+                        if (!WantRegroup() || !Select(menu, o => o == "REGROUP")) menu.Press(Buttons.B);
+                        return;
+                    }
+                    if (menu.Title.StartsWith("chosen"))
+                    {
+                        foreach (int id in companions)
+                            if (Select(menu, o => o == game.GetChar(id).Name)) return;
+                        if (Select(menu, o => o != "DONE")) return;
+                        menu.Press(Buttons.B);
+                        return;
+                    }
                     menu.Press(Buttons.B);
                     return;
+                }
                 case SCENE_USTVESTIA_HOUSE:
                     if (Select(menu, o => o.StartsWith("ROLF") || o == "SONG 1")) return;
                     menu.Press(Buttons.B);
@@ -967,7 +1027,7 @@ namespace PhantasyStar2.EditorTools
                         if (visited.Add(m))
                         {
                             Note($"[{rounds}] new area within reach: map {m}");
-                            if (m >= MAP_CONTROL_TOWER_GROUND_F)             // what is there, and can it be reached
+                            if (m >= MAP_ESPER_MANSION_B1)                    // what is there, and can it be reached
                                 foreach (var t in ThingsOn(m))
                                     Note($"    {t.Id} at {t.x >> 4},{t.y >> 4}: beside {(Beside(reach, t, Scratch(m), out _, out _) ? "yes" : "no")}");
                         }
