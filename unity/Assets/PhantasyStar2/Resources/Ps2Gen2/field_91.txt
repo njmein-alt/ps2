@@ -1,0 +1,17 @@
+gen2 281 1728 928
+md 512 1024
+floors 1
+trigger 50 384 608 96 96
+trigger 50 112 1664 312 32
+trigger 50 424 1664 152 32
+trigger 14 480 640 32 16
+trigger 13 352 640 32 32
+fall 50
+void 1
+link 13 90 0 352 672
+link 14 92 0 480 624
+below 90 0
+anchor 32 944 336 640
+anchor 48 896 480 624
+things 1
+thing 0 91 0 328 1032

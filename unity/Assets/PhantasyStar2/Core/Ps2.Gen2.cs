@@ -14,6 +14,11 @@
  *   - a position the original's code sets on the map (arriving, teleporting, the story) goes
  *     to the gen2 place of the nearest known point (anchors), and back again for saving.
  * Everything else - who is where in the story, what they say, the scenes - is the original's.
+ *
+ * The dungeons gen2 rebuilt (other floors, other stairs) are played on gen2's floors as gen2
+ * joins them: one of the original's maps stands for several gen2 floors (g.gen2_sub says which;
+ * the field's key is map + 256 * sub), its stairs are gen2's own (links), and each floor lists
+ * the original's chests and characters it holds (things), wherever the original had them.
  */
 using System;
 using System.Collections.Generic;
@@ -25,6 +30,18 @@ namespace PhantasyStar2
     public sealed class Ps2Gen2Field
     {
         public int map;                       // the original's map it stands for
+        public int key;                       // map + 256 * (which of the map's gen2 floors)
+        public int floors = 1;                // how many gen2 floors the map stands for (on the first's field)
+        // gen2's own stairs: trigger -> (map, floor of it, where one arrives)
+        public Dictionary<int, (int map, int sub, ushort y, ushort x)> links = new Dictionary<int, (int, int, ushort, ushort)>();
+        public int belowMap = -1, belowSub;   // where this floor's pits drop to (else the map before)
+        // stepping on the trigger starts a map event until the flag is set (Noah: Mother Brain)
+        public Dictionary<int, (int flag, ushort code)> events = new Dictionary<int, (int, ushort)>();
+        // boxes that are solid until a flag is set (Noah: the way on, open after Mother Brain)
+        public List<(int flag, Box box)> shuts = new List<(int, Box)>();
+        // the original's things on this floor, in place of the map's own list:
+        // (slot here, the original's map and slot there, place)
+        public List<(int slot, int map, int from, ushort y, ushort x)> things;
         public int gen2;                      // gen2's map number (MAPDATA entry)
         public int w, h;                      // size in engine pixels (gen2's halved)
         public bool[] solid;                  // w * h, per engine pixel
@@ -42,6 +59,9 @@ namespace PhantasyStar2
         public HashSet<(ushort, ushort)> prism = new HashSet<(ushort, ushort)>();  // exits only the Prism shows (Dezolis)
         public List<(ushort my, ushort mx, ushort gy, ushort gx)> anchors = new List<(ushort, ushort, ushort, ushort)>();
         public Dictionary<int, (ushort y, ushort x)> objects = new Dictionary<int, (ushort, ushort)>();  // slot -> place
+        // pictures the host draws on the map that are no object of the original's (Dezolis's
+        // spaceship, Motavia's lake filled): shown while every flag listed is set
+        public List<(string name, int y, int x, int h, int w, int[] flags)> decor = new List<(string, int, int, int, int, int[])>();
 
         public bool Solid(int y, int x) => y < 0 || x < 0 || y >= h || x >= w || solid[y * w + x];
 
@@ -87,7 +107,8 @@ namespace PhantasyStar2
                     {
                         if (Math.Max(Math.Abs(dy), Math.Abs(dx)) != r) continue;
                         int cy = ((y >> 4) + dy) << 4, cx = ((x >> 4) + dx) << 4;
-                        if (!CellSolid(cy, cx) && !CellPit(cy, cx) && TriggerAt(cy, cx, id => steps.ContainsKey(id) || holes.ContainsKey(id)) < 0)
+                        if (!CellSolid(cy, cx) && !CellPit(cy, cx) &&
+                            TriggerAt(cy, cx, id => steps.ContainsKey(id) || holes.ContainsKey(id) || links.ContainsKey(id)) < 0)
                             return ((ushort)cy, (ushort)cx);
                     }
             return ((ushort)y, (ushort)x);
@@ -164,7 +185,24 @@ namespace PhantasyStar2
         /// <summary>ps2_map_begin: whether this map is played on gen2's, and the position on it.</summary>
         static void gen2_begin(Ps2Game g)
         {
-            var f = ps2_gen2_field?.Invoke(g, g.map);
+            if (!g.gen2_falling && g.gen2_pos_map != g.map)
+            {   /* come by the original's ways (or a save): the floor whose known point is nearest */
+                g.gen2_sub = 0;
+                var first = ps2_gen2_field?.Invoke(g, g.map);
+                int best = int.MaxValue;
+                for (int k = 0; first != null && first.floors > 1 && k < first.floors; k++)
+                {
+                    var c = k == 0 ? first : ps2_gen2_field(g, g.map | k << 8);
+                    if (c == null) continue;
+                    foreach (var a in c.anchors)
+                    {
+                        int d = (a.my - g.map_y) * (a.my - g.map_y) + (a.mx - g.map_x) * (a.mx - g.map_x);
+                        if (d < best) { best = d; g.gen2_sub = k; }
+                    }
+                }
+            }
+            var f = ps2_gen2_field?.Invoke(g, g.map | g.gen2_sub << 8);
+            if (f == null) g.gen2_sub = 0;
             bool ours = g.gen2_pos_map == g.map && g.gen2 == f && f != null;   /* already gen2 coordinates */
             g.gen2 = f;
             bool fell = g.gen2_falling;
@@ -223,6 +261,13 @@ namespace PhantasyStar2
                     if (b.x < x0 + 16 && b.x + b.w > x0 && b.y < y0 + 16 && b.y + b.h > y0 && gen2_door_shut(g, slot))
                         return 0x0F;
             }
+            if (g.gen2.shuts.Count > 0)
+            {
+                int y0 = y & ~15, x0 = x & ~15;
+                foreach (var (flag, b) in g.gen2.shuts)
+                    if (b.x < x0 + 16 && b.x + b.w > x0 && b.y < y0 + 16 && b.y + b.h > y0 && g.flags[flag] == 0)
+                        return 0x0F;
+            }
             return g.gen2.CellSolid(y, x) ? (byte)0x0F : (byte)0;
         }
 
@@ -270,6 +315,7 @@ namespace PhantasyStar2
         static int gen2_try_door(Ps2Game g, int py, int px, bool facing_up)
         {
             var f = g.gen2;
+            if (gen2_link(g, py, px)) return PS2_MOVE_EXIT;
             /* an overworld entrance on something solid (a town's emblem): walking into it, any way */
             int e = f.TriggerAt(py, px, id => f.steps.ContainsKey(id) && gen2_open(g, f.steps[id]));
             if (e >= 0)
@@ -283,6 +329,29 @@ namespace PhantasyStar2
             return ps2_map_transition(g, dy, dx) != PS2_TRANS_NONE ? PS2_MOVE_EXIT : -1;
         }
 
+        /// <summary>One of gen2's own stairs at (y, x): to the floor it leads to.</summary>
+        static bool gen2_link(Ps2Game g, int y, int x)
+        {
+            var f = g.gen2;
+            if (f.links.Count == 0) return false;
+            int id = f.TriggerAt(y, x, k => f.links.ContainsKey(k));
+            if (id < 0) return false;
+            var to = f.links[id];
+            g.map = (ushort)to.map; g.gen2_sub = to.sub;
+            g.map_y = to.y; g.map_x = to.x;
+            g.gen2_falling = true;                      /* the place is gen2's already */
+            g.screen_changed = 1;
+            ps2_hook_sound(g, SFX_MAP_CHANGED);
+            return true;
+        }
+
+        /// <summary>Down a pit or hole: the floor below.</summary>
+        static void gen2_down(Ps2Game g)
+        {
+            if (g.gen2.belowMap >= 0) { g.map = (ushort)g.gen2.belowMap; g.gen2_sub = g.gen2.belowSub; }
+            else g.map--;
+        }
+
         /// <summary>Standing on an edge trigger: out of the town, as at the original's edges; on an
         /// entrance trigger (the overworlds): the original's exit there.</summary>
         static bool gen2_step(Ps2Game g, ushort y, ushort x)
@@ -290,7 +359,7 @@ namespace PhantasyStar2
             var f = g.gen2;
             if (f.CellPit(y, x))
             {   /* a pit: the floor below, at the same place (asm: the ladder tiles, ladder_table[0]) */
-                g.map--;
+                gen2_down(g);
                 g.map_y = (ushort)(y & 0xFFF0); g.map_x = (ushort)(x & 0xFFF0);
                 g.gen2_falling = true;
                 g.screen_changed = 1;
@@ -300,11 +369,21 @@ namespace PhantasyStar2
             int hole = f.holes.Count > 0 ? f.TriggerAt(y, x, id => f.holes.ContainsKey(id)) : -1;
             if (hole >= 0)
             {   /* a hole: the floor below, where gen2 lands one (asm: the Crevice's hole tiles) */
-                g.map--;
+                gen2_down(g);
                 (g.map_y, g.map_x) = f.holes[hole];
                 g.gen2_falling = true;
                 g.screen_changed = 1;
                 ps2_hook_sound(g, SFX_FELL_IN_HOLE);
+                return true;
+            }
+            if (gen2_link(g, y, x)) return true;
+            int ev = f.events.Count > 0 ? f.TriggerAt(y, x, id => f.events.ContainsKey(id) && g.flags[f.events[id].flag] == 0) : -1;
+            if (ev >= 0)
+            {   /* as the original's event tiles (asm: loc_70D6, towards Mother Brain): the map again, the event on */
+                g.map_y = (ushort)(y & 0xFFF0); g.map_x = (ushort)(x & 0xFFF0);
+                g.gen2_falling = true;                  /* the place is gen2's already */
+                g.screen_changed = 1;
+                ps2_set_map_event(g, f.events[ev].code);
                 return true;
             }
             int s = f.TriggerAt(y, x, id => f.steps.ContainsKey(id) && gen2_open(g, f.steps[id]));

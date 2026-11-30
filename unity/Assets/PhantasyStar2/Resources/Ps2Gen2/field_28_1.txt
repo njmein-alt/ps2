@@ -1,0 +1,19 @@
+gen2 147 960 960
+md 1024 1536
+trigger 7 116 228 24 24
+trigger 6 148 436 24 24
+trigger 4 756 164 24 24
+trigger 5 740 644 24 24
+trigger 50 336 528 48 48
+fall 50
+link 4 28 0 736 160
+link 5 28 0 720 640
+link 6 28 2 128 432
+link 7 28 2 96 224
+below 28 0
+anchor 240 912 96 224
+anchor 272 928 128 432
+anchor 304 752 720 640
+anchor 320 384 752 144
+things 1
+thing 1 28 1 472 808

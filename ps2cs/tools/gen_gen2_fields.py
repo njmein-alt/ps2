@@ -19,8 +19,19 @@ field_NN.txt lines:
     hole ID Y X                 trigger ID is a hole: one lands on the floor below at (Y, X)
     gate SLOT Y X H W           the box is solid while the door in object SLOT is shut
     prism Y X                   the original's exit at tile (Y, X) needs the Prism (Dezolis)
+    decor NAME Y X H W [F...]   a picture (Resources/Ps2Gen2/NAME.png) drawn on the map at (Y, X), H x W,
+                                while the flags F (indices into the game's flags) are all set
     anchor MY MX GY GX          the original's position (MY, MX) is gen2's (GY, GX)
     object SLOT Y X             the original's map object SLOT stands at (Y, X)
+The dungeons gen2 rebuilt (NATIVE): one of the original's maps stands for several gen2 floors,
+field_NN.txt the first and field_NN_K.txt the others (K = 1, 2, ...):
+    floors N                    (on the first) how many gen2 floors the map stands for
+    link ID MAP K Y X           trigger ID is one of gen2's own stairs: to floor K of MAP, at (Y, X)
+    below MAP K                 where this floor's pits drop to
+    things 1                    the floor holds the things listed, not the original map's own:
+    thing SLOT MAP FROM Y X     the original's object FROM of MAP, as object SLOT here, at (Y, X)
+    event ID FLAG CODE          stepping on trigger ID starts map event CODE until flag FLAG is set
+    shut FLAG Y X H W           the box is solid until flag FLAG is set
 
 Paseo's pairings are by hand, from the drawn maps. The other towns are paired the same way
 automatically (AUTO): doors by where they stand in town (both maps scaled to one size, the
@@ -56,6 +67,19 @@ PRISM_ENTRANCES = [(80, 720), (112, 1424), (976, 1840), (1904, 528)]
 # for floor for the dungeons that match; the redesigned ones by their place on the map)
 MOTA_PLACES = {4: 81, 5: 87, 6: 92, 7: 97, 8: 102, 9: 107, 13: 132, 64: 176, 14: 171, 15: 173, 23: 138,
                27: 145, 18: 170, 35: 166, 51: 156, 36: 213, 41: 207, 40: 207, 43: 221, 48: 230}
+
+# Dezolis's the same (gen2's exit table: Aukba, Zosa, Ryuon, Guaron, the Esper Mansion, Ikuto,
+# Naval, Menobe, Skure - its floor 240 - and the Crevice)
+DEZO_PLACES = {10: 119, 11: 123, 12: 128, 83: 273, 17: 251, 82: 300, 67: 264, 72: 256, 2: 240, 22: 246}
+PLACES = {0: MOTA_PLACES, MAP_DEZOLIS: DEZO_PLACES}
+# The spaceship on Dezolis (the original's tile of its door, the roof scene): gen2 lands the ship
+# in a cutscene and has no place for it on its map, so it stands on open ground near where the
+# original has it, drawn with gen2's ship (MAPDATA 0319, gen_gen2_sprites.py) and solid
+SHIP = (MAP_DEZOLIS, (1264, 944))
+SHIP_SIZE = (72, 160)
+# places the original's code (not its tables) puts the party on an overworld: the ship's landing
+# (Ps2.Scenes.cs ps2_roof, the teleport, Ps2.Field.cs)
+CODE_ARRIVALS = {MAP_DEZOLIS: [(0x4F0, 0x3C0)]}                   # engine pixels: the picture (h, w); solid below its middle
 
 # the overworlds: the original's map -> (gen2 map, its picture)
 OVERWORLDS = {0: (75, 'overworld/0075-motavia.png'), 3: (114, 'overworld/0114-dezolis.png')}
@@ -104,6 +128,80 @@ DUNGEONS = {
     # ('void'; see Ps2.Gen2.cs). The original has no pits in Menobe, so there the void stays solid.
     'Menobe': {'maps': {72: 256, 73: 257, 74: 258, 75: 259}},
 }
+# The dungeons gen2 rebuilt: played on gen2's floors, joined as gen2 joins them (its exit table).
+#   'floors': gen2's floors from the lowest up, each with the original's map that stands for it
+#             (its music, its enemies, where a save made there loads without the Gen 2 mode)
+#   'chests': gen2's chests, by their number (event) -> the original's (map, object)
+#   'npcs':   gen2's things, (floor, type, event[, which of several]) -> the original's (map, object)
+#   'pair':   gen2 floor -> the original's map whose chests and people it holds, paired by place
+#             (gen2's chests with an event from 100 are the original's that are no plain chests)
+#   'doors':  (floor, the gap's trigger) -> the original's door (map, object)
+#   'warps':  where the original's code puts the party in the dungeon:
+#             floor -> [(y, x, the gen2 trigger one stands by), ...]
+#   'leads':  floor -> {trigger: [gen2 map, the trigger arrived at, facing]} where exits.json has
+#             it otherwise (it pairs the table's records with the maps by their tilesets, which
+#             floors that look alike share)
+#   'more':   the same, added to what exits.json has for the floor
+#   'below':  floor -> the floor its pits drop to, where that is not the one before it
+#   'void':   the towers' pit rule (see Ps2.Gen2.cs)
+#   'placed': floor -> [(object slot the original's code fills, (type, event) of gen2's thing)]
+#   'events': floor -> [(trigger, flag, map event)]: stepping there starts the event until the flag is set
+#   'shut':   floor -> [(trigger, flag)]: the box is solid until the flag is set
+#   'dead':   floor -> the stairs nobody can get to (for check_gen2_dungeons.py)
+NATIVE = {
+    # Nido: gen2 has six floors for the original's three; the door downstairs, Teim on top
+    'Nido': {'floors': [(145, 27), (146, 28), (147, 28), (148, 28), (149, 29), (150, 29)],
+             'chests': [(28, 0), (28, 1), (28, 2), (29, 1), (29, 2)],
+             'npcs': {(150, 1, 100): (29, 0)}, 'doors': {(145, 60): (27, 0)}},
+    # Roron: four floors for six. The Motavians are gen2's 500, 520, ... as the original numbers
+    # theirs (its texts 0x180...); the chests by how deep they lie (gen2's numbered 700 and its
+    # three more than the original has are left empty)
+    'Roron': {'floors': [(163, 30), (164, 32), (165, 34), (166, 35)],
+              'npcs': {(164, 5, 500): (33, 1), (164, 5, 520): (33, 2), (164, 5, 540): (33, 3), (163, 5, 560): (32, 1),
+                       (164, 5, 580): (32, 2), (164, 5, 600): (31, 1), (163, 5, 620): (30, 1), (163, 5, 640): (30, 2),
+                       (165, 8, 7): (34, 0), (165, 8, 8): (34, 1), (164, 8, 1): (33, 0), (164, 8, 700): (32, 0),
+                       (163, 8, 6): (30, 0), (163, 8, 700, 0): (31, 0)}},
+    # Uzo: one map in both, gen2 with nine cave passages for the original's six. The Maruera
+    # tree (the original's object 0) is gen2's 220, where the original has it; the six others by place
+    'Uzo': {'floors': [(170, 18)], 'more': {170: {100: [75, 36, 1]}},
+            'npcs': {(170, 7, 220): (18, 0), (170, 7, 200): (18, 1), (170, 7, 240): (18, 2), (170, 7, 280): (18, 3),
+                     (170, 7, 300): (18, 4), (170, 7, 260): (18, 5), (170, 7, 320): (18, 6)}},
+    # the control tower: six floors for two; the door, the organ and the four panels on top
+    # (gen2's three chests are its own)
+    'Control tower': {'floors': [(196, 62), (197, 62), (198, 62), (199, 62), (200, 63), (201, 63)],
+                      'warps': {196: [(656, 736, 100)]},     # (Piata's door: ps2_map_transitions)
+                      'doors': {(200, 60): (63, 0)},
+                      'npcs': {(200, 7, 100): (63, 1), (201, 7, 200): (63, 2), (201, 7, 220): (63, 3),
+                               (201, 7, 240): (63, 4), (201, 7, 260): (63, 5)}},
+    # Skure: the same two floors, rebuilt, and gen2's hangar under them (nothing of the original's)
+    'Skure': {'floors': [(241, 2), (239, 1), (240, 2)], 'pair': {239: 1, 240: 2}, 'below': {240: 239, 239: None}},
+    # Gaira: the one room; the party is put there by the story (Ps2.Battle.cs)
+    'Gaira': {'floors': [(235, 65)], 'warps': {235: [(0x2B0, 0x50, 100)]}, 'npcs': {(235, 7, 100): (65, 0)}},
+    # Guaron: the original's sixteen floors, one for one, in the order its stairs join them
+    # (gen2's 288 is joined to nothing)
+    'Guaron': {'floors': [(273, 83), (274, 84), (275, 85), (276, 88), (277, 86), (278, 89), (279, 87), (280, 90),
+                          (281, 91), (282, 92), (283, 95), (284, 93), (285, 96), (286, 94), (287, 97), (289, 98)],
+               'void': True, 'chests': [(83, 0), (83, 1), (84, 0), (90, 0), (91, 0), (98, 0)],
+               'leads': {275: {10: [274, 9, 3], 11: [276, 11, 3]}, 276: {11: [275, 11, 2], 10: [277, 10, 2]},
+                         277: {10: [276, 10, 3], 11: [278, 11, 3]}, 278: {11: [277, 11, 2], 10: [279, 10, 2]},
+                         279: {10: [278, 10, 3], 11: [280, 12, 3]}, 280: {13: [281, 13, 2], 12: [279, 11, 2]},
+                         281: {14: [282, 15, 3], 13: [280, 13, 3]}, 282: {16: [283, 16, 2], 15: [281, 14, 2]},
+                         283: {16: [282, 16, 3], 15: [284, 15, 3]}, 284: {16: [285, 16, 2], 15: [283, 15, 2]},
+                         285: {16: [284, 16, 3], 15: [286, 15, 3]}, 286: {16: [287, 16, 2], 15: [285, 15, 2]},
+                         287: {16: [286, 16, 3], 15: [289, 17, 3]}, 289: {17: [287, 15, 2]}}},
+    # Noah: the same two floors and stairs. The Dark Force chest is put there by the code
+    # (Ps2.Map.cs); stepping towards Mother Brain starts her event, and the way on to the
+    # Earthmen opens after her (the original: block 0x33, and its patched layout)
+    'Noah': {'floors': [(305, 99), (306, 100)], 'warps': {305: [(0x6B0, 0x200, 100)]},
+             'npcs': {(306, 1, 300): (100, 0)}, 'placed': {305: [(0, (7, 100))]},
+             'events': {306: [(61, 0x47, 0x0E00)]}, 'shut': {306: [(60, 0x47)]},
+             # three stairs join rooms walled off from the rest on both floors (the original's
+             # floor has pits into such rooms; gen2's has none)
+             'dead': {305: [4, 6, 10], 306: [4, 6, 10]}},
+}
+# gen2 maps whose first layer (elsewhere what is drawn over the characters) is the walkways
+# themselves - Skure's floors, its bridges over the void: there gen2 draws everyone above it
+FLOOR_TOP = {239, 240, 241}
 # gen2's map numbers for the original's overworlds
 G2_OVERWORLD = {0: 75, 3: 114}
 DOORS = {0x3B, 0x3C}               # Ids.OBJ_DOOR, OBJ_BREAKABLE_DOOR
@@ -500,6 +598,169 @@ def dungeon(spec, objects):
     return out
 
 
+def spare_cells(host, taken):
+    """Places on the original's map `host` nobody arrives at (16 x 16 cells of its largest walkable
+    region, spread out), for a save made on a gen2 floor to name the floor by: (y, x), endlessly."""
+    lab = md_regions(host)
+    big = np.bincount(lab[lab >= 0]).argmax()
+    cells = [(int(y) * 16, int(x) * 16) for y, x in zip(*np.nonzero(lab == big))]
+    k = 0
+    while True:
+        k += 37                                             # a stride through the cells
+        c = cells[k % len(cells)]
+        if all(abs(c[0] - t[0]) + abs(c[1] - t[1]) >= 48 for t in taken):
+            taken.add(c)
+            yield c
+
+
+def native(spec, objects):
+    """The fields of a dungeon gen2 rebuilt, keyed (the original's map, which of its gen2 floors)."""
+    raw = json.load(open(os.path.join(G2, 'exits.json'), encoding='utf-8'))
+    floors = spec['floors']
+    key, count = {}, {}
+    for m, host in floors:
+        key[m] = (host, count.get(host, 0))
+        count[host] = count.get(host, 0) + 1
+    hosts = set(count)
+    info = {m: objects[f'{m:04d}'] for m, _ in floors}
+    masks = {m: field_mask(m, []) for m, _ in floors}
+    leads = {m: {int(i): d for i, d in raw.get(str(m), {}).items()} for m, _ in floors}
+    for m, v in spec.get('leads', {}).items():
+        leads[m] = dict(v)
+    for m, v in spec.get('more', {}).items():
+        leads[m].update(v)
+    size = {m: (info[m]['height'] * 32, info[m]['width'] * 32) for m, _ in floors}
+
+    def stops(m):
+        """The boxes one is not put on: stairs, ways out, pits, events."""
+        marked = {i for i, _, _ in spec.get('events', {}).get(m, [])}
+        return [t for t in info[m]['triggers'] if t['id'] in leads[m] or t['id'] == 50 or 100 <= t['id'] < 200 or
+                t['id'] in marked]
+
+    def box(m, i):
+        return next(t for t in info[m]['triggers'] if t['id'] == i)
+
+    def far(m, host, md, t):
+        """How far the original's (y, x) on `host` is from gen2's box t, both maps as one size."""
+        return (((t['y'] + t['h'] / 2) / size[m][0] - md[0] / md_size(host)[0]) ** 2 +
+                ((t['x'] + t['w'] / 2) / size[m][1] - md[1] / md_size(host)[1]) ** 2) ** 0.5
+
+    out = {}
+    arrivals = {m: [] for m, _ in floors}                   # gen2 places one arrives at (the saves' points)
+    for k, (m, host) in enumerate(floors):
+        f = out[key[m]] = {'gen2': m, 'picture': f'other/{m:04d}.png', 'jpeg': True, 'lines': [], 'falls': [],
+                           'exits': [], 'steps': {}, 'floors': count[host] if key[m][1] == 0 else 0}
+        for i, (to, at, face) in sorted(leads[m].items()):
+            if to in key:                                   # one of gen2's own stairs
+                y, x = next_to(masks[to], box(to, at), 0, 0, stops(to))
+                f['lines'].append('link %d %d %d %d %d' % (i, *key[to], y, x))
+                arrivals[to].append((y, x))
+        # the ways out: the original's exit tile where it has one, else its edge
+        outward = [i for i, (to, at, face) in leads[m].items() if to not in key]
+        named = [t for t in md_transitions(host) if t[1] not in hosts]
+        for i in outward:
+            if named:
+                f['steps'][i] = min(named, key=lambda q: far(m, host, q[0], box(m, i)))[0]
+            else:
+                f['exits'].append(i)
+        under = spec.get('below', {}).get(m, floors[k - 1][0] if k else None)
+        if under and any(t['id'] == 50 for t in info[m]['triggers']):
+            f['falls'] = [50]
+            f['void'] = bool(spec.get('void'))
+            f['lines'].append('below %d %d' % key[under])
+        for i, flag, code in spec.get('events', {}).get(m, []):
+            f['lines'].append(f'event {i} {flag} {code}')
+        for i, flag in spec.get('shut', {}).get(m, []):
+            t = box(m, i)
+            f['lines'].append(f"shut {flag} {t['y'] // 2} {t['x'] // 2} {(t['h'] + 1) // 2} {(t['w'] + 1) // 2}")
+    # where the original puts the party in the dungeon: by its exits there, or as told
+    taken = {h: set() for h in hosts}
+    comings = [(to, a) for o in range(len(MAPS)) if o not in hosts for _, to, a in md_transitions(o) if to in hosts]
+    for m, host in floors:
+        f = out[key[m]]
+        gh, gw = size[m]
+        outward = [i for i in leads[m] if leads[m][i][0] not in key]
+        for to, (ay, ax) in comings:
+            if to != host or not outward:
+                continue
+            t = box(m, min(outward, key=lambda i: far(m, host, (ay, ax), box(m, i))))
+            y, x = next_to(masks[m], t, gh / 2 - t['y'], gw / 2 - t['x'], stops(m))
+            f['lines'].append(f'anchor {ay} {ax} {y} {x}')
+            taken[host].add((ay, ax))
+            arrivals[m].append((y, x))
+        for ay, ax, i in spec.get('warps', {}).get(m, []):
+            t = box(m, i)
+            y, x = next_to(masks[m], t, gh / 2 - t['y'], gw / 2 - t['x'], stops(m) + [t])
+            f['lines'].append(f'anchor {ay} {ax} {y} {x}')
+            taken[host].add((ay, ax))
+            arrivals[m].append((y, x))
+    spare = {h: spare_cells(h, taken[h]) for h in hosts}
+    for m, host in floors:
+        f = out[key[m]]
+        gh, gw = size[m]
+        known = {tuple(int(v) for v in l.split()[3:5]) for l in f['lines'] if l.startswith('anchor')}
+        for y, x in sorted(set(arrivals[m]) - known) or ([] if known else [snap_free(masks[m], gh // 4, gw // 4, stops(m))]):
+            f['lines'].append('anchor %d %d %d %d' % (*next(spare[host]), y, x))
+    # the original's things
+    things = {m: [] for m, _ in floors}                     # ((map, slot), (y, x), the door's gap)
+
+    def stand(npc):
+        return (npc['y'] + 16) // 2 // 16 * 16 + 8, npc['x'] // 2 // 16 * 16 + 8
+
+    for m, _ in floors:
+        seen = {}
+        for npc in info[m]['npcs']:
+            te = (npc['type'], npc['event'])
+            nth = seen[te] = seen.get(te, -1) + 1
+            src = spec.get('npcs', {}).get((m, *te), spec.get('npcs', {}).get((m, *te, nth)))
+            if src is None and npc['type'] == 8 and npc['event'] < len(spec.get('chests', [])):
+                src = spec['chests'][npc['event']]
+            if src is not None:
+                things[m].append((src, stand(npc), None))
+    for m, o in spec.get('pair', {}).items():
+        mine = md_objects(o)
+        mh, mw = md_size(o)
+        # plain chests, the other chests, people: each kind by place
+        for ours, theirs in (([q for q in mine if q[1] in CHESTS and q[2] >= 0x200], [q for q in info[m]['npcs'] if q['type'] == 8 and q['event'] < 100]),
+                             ([q for q in mine if q[1] in CHESTS and q[2] < 0x200], [q for q in info[m]['npcs'] if q['type'] == 8 and q['event'] >= 100]),
+                             ([q for q in mine if q[1] not in CHESTS], [q for q in info[m]['npcs'] if q['type'] not in (8, 11)])):
+            pa = [(q[3] / mh, q[4] / mw) for q in ours]
+            pb = [(q['y'] / size[m][0], q['x'] / size[m][1]) for q in theirs]
+            for i, j in (best_pairs(pa, pb) if ours and theirs else []):
+                things[m].append(((o, ours[i][0]), stand(theirs[j]), None))
+    for (m, gap), src in spec.get('doors', {}).items():
+        t = box(m, gap)
+        # the door stands in its gap, at the edge on the side one comes to it from (trigger 70...)
+        fronts = [u for u in info[m]['triggers'] if u['id'] == gap + 10]
+        above = bool(fronts) and min(fronts, key=lambda u: abs(u['x'] - t['x']))['y'] < t['y']
+        things[m].append((src, ((t['y'] // 2 + 15) if above else (t['y'] + t['h']) // 2 - 1, (t['x'] + t['w'] // 2) // 2), t))
+    placed = [src for m in things for src, _, _ in things[m]]
+    assert len(placed) == len(set(placed)), 'a thing is on two floors'
+    for h in sorted(hosts | {src[0] for src in placed}):
+        for o in md_objects(h):
+            if (h, o[0]) not in placed:
+                print(f"  the original's map {h} object {o[0]} (id {o[1]:#x}) is on no gen2 floor")
+    for m, host in floors:
+        f = out[key[m]]
+        f['lines'].append('things 1')
+        own = all(src[0] == host for src, _, _ in things[m]) and len({src[1] for src, _, _ in things[m]}) == len(things[m])
+        for slot, (src, (y, x), gap) in enumerate(things[m]):
+            if own:
+                slot = src[1]                               # as the original numbers them, where it can be
+            f['lines'].append('thing %d %d %d %d %d' % (slot, *src, y, x))
+            if gap:
+                f['lines'].append(f"gate {slot} {gap['y'] // 2} {gap['x'] // 2} {(gap['h'] + 1) // 2} {(gap['w'] + 1) // 2}")
+        for slot, te in spec.get('placed', {}).get(m, []):
+            npc = next(q for q in info[m]['npcs'] if (q['type'], q['event']) == te)
+            f['lines'].append('object %d %d %d' % (slot, *stand(npc)))
+    return out
+
+
+def field_name(key):
+    """The files' name of a field: the original's map, and which of its gen2 floors after the first."""
+    return f'{key:02d}' if isinstance(key, int) else f'{key[0]:02d}' + (f'_{key[1]}' if key[1] else '')
+
+
 FIELDS = {
     # Paseo: the original's map 4, gen2's 81
     4: {
@@ -729,11 +990,11 @@ def auto_overworld(n, m, picture, info):
         return ((cy - ty / mh * gh) ** 2 + (cx - tx / mw * gw) ** 2) ** 0.5
     f = {'gen2': m, 'picture': picture, 'steps': {}, 'arrive': [], 'objects': {}}
     paired, owner = {}, {}
-    if n == 0:
+    if n in PLACES:
         leads = gen2_exits()[m]
         by_id = {t['id']: t for t in cands}
         for ty, tx in list(trans):
-            want = MOTA_PLACES.get(goes[(ty, tx)])
+            want = PLACES[n].get(goes[(ty, tx)])
             mine = [by_id[i] for i, d in leads.items() if d == want and i in by_id]
             if not mine:
                 continue                                  # gen2 has no entrance for it: by place, below
@@ -741,7 +1002,7 @@ def auto_overworld(n, m, picture, info):
             paired[(ty, tx)] = t
             trans.remove((ty, tx))
         for i, d in leads.items():                        # every side of every entrance
-            places = [tile for tile in paired if MOTA_PLACES.get(goes[tile]) == d]
+            places = [tile for tile in paired if PLACES[n].get(goes[tile]) == d]
             if places and i in by_id:
                 f['steps'][i] = min(places, key=lambda q: dist([by_id[i]], *q))
         taken = {id(by_id[i]) for i in f['steps']}
@@ -756,7 +1017,8 @@ def auto_overworld(n, m, picture, info):
             # gen2 has nothing there: a stand-in trigger where the original's exit falls on gen2's map
             # (placed on free ground by the writer), so no place becomes unreachable
             sid = 900 + len(f.setdefault('standins', []))
-            f['standins'].append({'id': sid, 'x': tx / mw * gw - 16, 'y': ty / mh * gh - 16, 'w': 32, 'h': 32})
+            f['standins'].append({'id': sid, 'x': tx / mw * gw - 16, 'y': ty / mh * gh - 16, 'w': 32, 'h': 32,
+                                  'ship': (n, (ty, tx)) == SHIP})
             f['steps'][sid] = (ty, tx)
             paired[(ty, tx)] = f['standins'][-1]
             print(f'  map {n}: no gen2 trigger near the exit at ({ty}, {tx}): stand-in {sid}')
@@ -767,7 +1029,7 @@ def auto_overworld(n, m, picture, info):
             f['steps'].setdefault(u['id'], owner[id(g)])
     if n == MAP_DEZOLIS:
         f['prism'] = PRISM_ENTRANCES
-    for ay, ax in sorted(set(md_arrivals(n)) | set(overworld_exits(n))):
+    for ay, ax in sorted(set(md_arrivals(n)) | set(overworld_exits(n)) | set(CODE_ARRIVALS.get(n, []))):
         near = [(ty, tx) for ty, tx in paired if abs(ty - ay) <= 96 and abs(tx - ax) <= 96]
         if near:
             ty, tx = min(near, key=lambda q: (q[0] - ay) ** 2 + (q[1] - ax) ** 2)
@@ -797,6 +1059,22 @@ def auto_overworld(n, m, picture, info):
     return f
 
 
+def open_ground(mask, y, x, h, w):
+    """The corner (engine pixels) of the h x w block of free ground nearest (y, x) (its middle),
+    on whole 16 px steps."""
+    H, W = mask.shape
+    ii = np.pad(mask.astype(np.int32).cumsum(0).cumsum(1), ((1, 0), (1, 0)))
+    best = None
+    for cy in range(0, H - h, 16):
+        for cx in range(0, W - w, 16):
+            if ii[cy + h, cx + w] - ii[cy, cx + w] - ii[cy + h, cx] + ii[cy, cx]:
+                continue
+            d = (cy + h / 2 - y) ** 2 + (cx + w / 2 - x) ** 2
+            if best is None or d < best[0]:
+                best = (d, cy, cx)
+    return best[1], best[2]
+
+
 def snap_free(mask, y, x, avoid=()):
     """The nearest 16 x 16 cell to (y, x) that is mostly free (engine pixels, cell corners), not on
     the map's border and not touching the boxes in `avoid` (gen2 triggers, gen2 pixels)."""
@@ -821,15 +1099,24 @@ def snap_free(mask, y, x, avoid=()):
 def main():
     objects = json.load(open(os.path.join(G2, 'collision', 'objects.json'), encoding='utf-8'))
     os.makedirs(OUT, exist_ok=True)
-    fields = dict(FIELDS)
+    only = sys.argv[1:]                 # the dungeons to make (by name); none: everything
+    fields = {} if only else dict(FIELDS)
     for n, (m, picture) in AUTO.items():
-        fields[n] = auto(n, m, picture, objects[f'{m:04d}'])
+        if not only:
+            fields[n] = auto(n, m, picture, objects[f'{m:04d}'])
     for n, (m, picture) in OVERWORLDS.items():
-        fields[n] = auto_overworld(n, m, picture, objects[f'{m:04d}'])
+        if not only:
+            fields[n] = auto_overworld(n, m, picture, objects[f'{m:04d}'])
     for name, spec in DUNGEONS.items():
-        print(f'{name}:')
-        fields.update(dungeon(spec, objects))
-    for n, f in fields.items():
+        if not only or name in only:
+            print(f'{name}:')
+            fields.update(dungeon(spec, objects))
+    for name, spec in NATIVE.items():
+        if not only or name in only:
+            print(f'{name}:')
+            fields.update(native(spec, objects))
+    for key, f in fields.items():
+        n, name = (key if isinstance(key, int) else key[0]), field_name(key)
         m = f['gen2']
         info = objects[f'{m:04d}']
         full = np.array(Image.open(os.path.join(G2, 'collision', f'{m:04d}.png')).convert('L')) > 127
@@ -837,21 +1124,47 @@ def main():
         mask = full.reshape(H, 2, W, 2).mean(axis=(1, 3)) >= 0.5
         for t in f.get('walls', []):
             mask[t['y'] // 2:(t['y'] + t['h'] + 1) // 2, t['x'] // 2:(t['x'] + t['w'] + 1) // 2] = True
-        Image.fromarray((mask * 255).astype(np.uint8)).save(os.path.join(OUT, f'field_{n:02d}_mask.png.bytes'), 'PNG', optimize=True)
+        decor = []
+        for t in f.get('standins', []):
+            if t.get('ship'):
+                # the ship: on the open ground nearest the original's place; its lower half solid,
+                # walking into it is its door (the trigger), one lands in front of it (below)
+                sh, sw = SHIP_SIZE
+                y, x = open_ground(mask, int(t['y'] + 16) // 2, int(t['x'] + 16) // 2, sh + 48, sw + 32)
+                y, x = y + 16, x + 16
+                decor.append(('ship', y, x, sh, sw))
+                mask[y + sh // 2:y + sh, x + 16:x + sw - 16] = True
+                t.update(y=2 * (y + sh // 2), x=2 * (x + 16), h=2 * (sh // 2), w=2 * (sw - 32), placed=True)
+                sy, sx = SHIP[1]
+                f['arrive'] = [(ay, ax, *((2 * (y + sh + 16), 2 * (x + sw // 2)) if abs(ay - sy) <= 96 and abs(ax - sx) <= 96
+                                          else spot)) for ay, ax, *spot in f['arrive']]
+        Image.fromarray((mask * 255).astype(np.uint8)).save(os.path.join(OUT, f'field_{name}_mask.png.bytes'), 'PNG', optimize=True)
         picture = Image.open(os.path.join(G2, f['picture'])).convert('RGB')
         if f.get('jpeg'):       # the dungeons as JPEG, a fifth of the size (Unity reads either)
-            picture.save(os.path.join(OUT, f'field_{n:02d}.png.bytes'), 'JPEG', quality=92)
+            picture.save(os.path.join(OUT, f'field_{name}.png.bytes'), 'JPEG', quality=92)
         else:
-            picture.save(os.path.join(OUT, f'field_{n:02d}.png.bytes'), 'PNG', optimize=True)
-        Image.open(os.path.join(G2, 'layers', f'{m:04d}-top.png')).save(os.path.join(OUT, f'field_{n:02d}_top.png.bytes'), 'PNG', optimize=True)
+            picture.save(os.path.join(OUT, f'field_{name}.png.bytes'), 'PNG', optimize=True)
+        if m in FLOOR_TOP:                  # its first layer is the floor itself: nothing covers anyone
+            Image.new('RGBA', (2, 2)).save(os.path.join(OUT, f'field_{name}_top.png.bytes'), 'PNG')
+        else:
+            Image.open(os.path.join(G2, 'layers', f'{m:04d}-top.png')).save(os.path.join(OUT, f'field_{name}_top.png.bytes'), 'PNG', optimize=True)
 
         trig = {t['id']: t for t in info['triggers']}
         for t in f.get('standins', []):
+            if t.get('placed'):
+                trig[t['id']] = t
+                continue
             # a stand-in trigger: moved onto the nearest free ground
             y, x = snap_free(mask, int(t['y'] + 16) // 2, int(t['x'] + 16) // 2)
             t.update(y=y * 2, x=x * 2)
             trig[t['id']] = t
         lines = [f'gen2 {m} {W} {H}', 'md %d %d' % md_size(n)]
+        lines += ['decor %s %d %d %d %d' % d for d in decor]
+        if n == 0 and isinstance(key, int):             # the lake, filled after Climatrol
+            import gen_gen2_lake
+            lines.append(gen_gen2_lake.main())
+        if f.get('floors'):
+            lines.append(f"floors {f['floors']}")
         for t in list(info['triggers']) + f.get('standins', []):
             lines.append(f"trigger {t['id']} {t['y'] // 2} {t['x'] // 2} {(t['h'] + 1) // 2} {(t['w'] + 1) // 2}")
         for tid, (ty, tx) in f.get('steps', {}).items():
@@ -918,9 +1231,10 @@ def main():
             if 'kept' in f and slot == f['kept'][0]:
                 for k, (dy, dx) in f['kept'][1].items():
                     lines.append(f'object {k} {y + 8 + dy} {x + 8 + dx}')
-        with open(os.path.join(OUT, f'field_{n:02d}.txt'), 'w', encoding='utf-8', newline='\n') as fo:
+        lines += f.get('lines', [])
+        with open(os.path.join(OUT, f'field_{name}.txt'), 'w', encoding='utf-8', newline='\n') as fo:
             fo.write('\n'.join(lines) + '\n')
-        print(f'field {n}: gen2 {m}, {W}x{H}, {len(f.get("doors", {}))} doors, {len(f.get("steps", {}))} entrances, '
+        print(f'field {name}: gen2 {m}, {W}x{H}, {len(f.get("doors", {}))} doors, {len(f.get("steps", {}))} entrances, '
               f'{len(f.get("arrive", []))} arrivals, {len(people) + len(f.get("objects", {}))} objects')
 
 

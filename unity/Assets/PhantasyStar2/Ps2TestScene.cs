@@ -741,7 +741,7 @@ namespace PhantasyStar2
         // the party on a gen2 field: gen2's sprites at gen2's size (Resources/Ps2Gen2/party.png),
         // drawn between the picture and its top layer; at the screen's size for the fades
         readonly Color32[] partyLayer = new Color32[W * H];
-        readonly List<(Texture2D tex, Rect uv, int x, int y)> hiSprites = new List<(Texture2D, Rect, int, int)>();
+        readonly List<(Texture2D tex, Rect uv, float x, float y, float w, float h)> hiSprites = new List<(Texture2D, Rect, float, float, float, float)>();
         Texture2D partyTex;
 
         void Draw()
@@ -781,7 +781,7 @@ namespace PhantasyStar2
             // a gen2 field at full size, when nothing is fading or changing (else at the screen's)
             bool hiField = !showTiles && game.Game.gen2 != null && fadeStage == Fade.None && whiteFade <= 0 &&
                            shownKey == ScreenKey() && !mapReloaded &&
-                           Ps2Gen2Fields.FullSize(game.Game.map, out fieldBack, out fieldTop);
+                           Ps2Gen2Fields.FullSize(game.Game.gen2.key, out fieldBack, out fieldTop);
             if (hiField) for (int i = 0; i < screenTop.Length; i++) screenTop[i] = default;   // the actors alone first
 
             // the map: assembled from its blocks (G shows the collision tiles instead)
@@ -801,6 +801,10 @@ namespace PhantasyStar2
             hiSprites.Clear();
             partyTex = hiField ? Ps2Gen2Fields.Party() : null;
             if (partyTex != null) Array.Clear(partyLayer, 0, partyLayer.Length);
+            if (partyTex != null)                              // gen2's pictures on the map, under everyone
+                foreach (var (name, dy, dx, dh, dw, need) in game.Game.gen2.decor)
+                    if (Array.TrueForAll(need, k => game.Game.flags[k] != 0) && Ps2Gen2Fields.Decor(name) is Texture2D dtex)
+                        hiSprites.Add((dtex, new Rect(0, 0, 1, 1), dx - camX, dy - camY, dw, dh));
             foreach (int slot in drawOrder)
             {
                 var a = actors[slot];
@@ -813,16 +817,19 @@ namespace PhantasyStar2
                     Ps2Art.Blit(psheet, pcell, partyLayer, W, H, sx, sy);
                     int row = pcell / 12, col = pcell % 12;
                     float pw = partyTex.width, ph = partyTex.height;
-                    hiSprites.Add((partyTex, new Rect(col * 40 / pw, 1f - (row + 1) * 72 / ph, 40 / pw, 72 / ph), sx - 10, sy + 8 - 36));
+                    hiSprites.Add((partyTex, new Rect(col * 40 / pw, 1f - (row + 1) * 72 / ph, 40 / pw, 72 / ph), sx - 10, sy + 8 - 36, 20, 36));
                     continue;
                 }
-                // townspeople: gen2's figure for their kind (same 12 cells as the original's sheet)
+                // townspeople and other things gen2 draws (chests, doors, musk cats, espers...):
+                // gen2's figure, one cell for each of the original sheet's frames, at half size,
+                // standing where the original's would (gen_gen2_sprites.py)
                 if (partyTex != null && Ps2Gen2Fields.People(Ps2Art.SheetFor(a.id)) is Texture2D ptex &&
                     Ps2Art.Sprite(a.id, character, a.frame, out var nsheet, out int ncell))
                 {
                     Ps2Art.Blit(nsheet, ncell, partyLayer, W, H, sx, sy);
-                    int col = ncell % 12;
-                    hiSprites.Add((ptex, new Rect(col / 12f, 0, 1 / 12f, 1), sx - 10, sy + 8 - 36));
+                    int cells = Math.Max(1, nsheet.frames), col = ncell % cells;
+                    float cw = ptex.width / (float)cells / 2, ch = ptex.height / 2f;
+                    hiSprites.Add((ptex, new Rect(col / (float)cells, 0, 1f / cells, 1), sx - cw / 2, sy + 8 - ch, cw, ch));
                     continue;
                 }
                 // on gen2's map the throne and the cryogenic chamber are in the picture already
@@ -1635,14 +1642,16 @@ namespace PhantasyStar2
             float room = Ps2TouchPad.Shown ? Ps2TouchPad.Height + 8 : 140;
             float fit = Mathf.Min(Screen.width / (float)W, (Screen.height - room) / (float)H);
             float scale = Ps2TouchPad.Shown ? Mathf.Max(1f, fit) : Mathf.Max(1f, Mathf.Floor(fit));
-            var r = new Rect((Screen.width - W * scale) / 2, Ps2TouchPad.Shown ? 24 : 4, W * scale, H * scale);
+            // sideways: the picture in the middle, the full height (the controls either side)
+            float top = Ps2TouchPad.Shown ? (Ps2TouchPad.Landscape ? (Screen.height - H * scale) / 2 : 24) : 4;
+            var r = new Rect((Screen.width - W * scale) / 2, top, W * scale, H * scale);
             if (fieldHiRes) GUI.DrawTextureWithTexCoords(r, fieldBack, fieldUv, false);
             GUI.DrawTexture(r, screen, ScaleMode.StretchToFill, fieldHiRes);
             if (fieldHiRes && partyTex != null)
             {
                 GUI.BeginGroup(r);                                // clipped to the game screen
-                foreach (var (tex, uv, x, y) in hiSprites)
-                    GUI.DrawTextureWithTexCoords(new Rect(x * scale, y * scale, 20 * scale, 36 * scale), tex, uv, true);
+                foreach (var (tex, uv, x, y, w, h) in hiSprites)
+                    GUI.DrawTextureWithTexCoords(new Rect(x * scale, y * scale, w * scale, h * scale), tex, uv, true);
                 GUI.EndGroup();
             }
             if (fieldHiRes && fieldTop != null) GUI.DrawTextureWithTexCoords(r, fieldTop, fieldUv, true);

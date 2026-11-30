@@ -1,5 +1,6 @@
 gen2 75 2880 1920
 md 2048 3072
+decor lake 680 750 470 700 53
 trigger 0 856 1088 8 64
 trigger 1 888 1088 8 64
 trigger 2 856 1088 32 8

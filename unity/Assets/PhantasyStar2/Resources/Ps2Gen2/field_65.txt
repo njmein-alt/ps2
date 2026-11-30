@@ -1,0 +1,7 @@
+gen2 235 1344 896
+md 768 1024
+floors 1
+trigger 100 528 144 32 32
+anchor 688 80 528 176
+things 1
+thing 0 65 0 520 1128

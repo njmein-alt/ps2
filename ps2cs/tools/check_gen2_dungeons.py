@@ -1,7 +1,8 @@
 """check_gen2_dungeons.py - walks each gen2 dungeon (gen_gen2_fields.py DUNGEONS) by the engine's
 rules (Core/Ps2.Gen2.cs): from where the overworld puts the party, on 16 x 16 cells that are not
 mostly solid, through the stairs and down the pits; every stair, way out and object must be
-reachable, here and in the original's own terms.
+reachable, here and in the original's own terms. The dungeons gen2 rebuilt (NATIVE) the same, by
+gen2's own stairs (links); a floor's key is the original's map, or (map, which of its gen2 floors).
 
     python ps2cs/tools/check_gen2_dungeons.py
 """
@@ -16,8 +17,10 @@ import gen_gen2_fields as F      # noqa: E402
 
 
 def load(n):
-    f = {'triggers': [], 'steps': {}, 'exits': set(), 'falls': set(), 'anchors': [], 'objects': {}, 'gates': [], 'holes': {}, 'void': False}
-    for line in open(os.path.join(F.OUT, f'field_{n:02d}.txt'), encoding='utf-8'):
+    f = {'triggers': [], 'steps': {}, 'exits': set(), 'falls': set(), 'anchors': [], 'objects': {}, 'gates': [], 'holes': {}, 'void': False,
+         'links': {}, 'below': None}
+    name = F.field_name(n)
+    for line in open(os.path.join(F.OUT, f'field_{name}.txt'), encoding='utf-8'):
         p = line.split()
         v = [int(x) for x in p[1:]]
         if p[0] == 'trigger':
@@ -38,7 +41,13 @@ def load(n):
             f['anchors'].append(v)
         elif p[0] == 'object':
             f['objects'][v[0]] = (v[1], v[2])
-    m = np.array(Image.open(os.path.join(F.OUT, f'field_{n:02d}_mask.png.bytes'))) > 127
+        elif p[0] == 'thing':
+            f['objects'][v[0]] = (v[3], v[4])
+        elif p[0] == 'link':
+            f['links'][v[0]] = ((v[1], v[2]), v[3], v[4])
+        elif p[0] == 'below':
+            f['below'] = (v[0], v[1])
+    m = np.array(Image.open(os.path.join(F.OUT, f'field_{name}_mask.png.bytes'))) > 127
     h, w = m.shape
     f['free'] = np.zeros((h // 16, w // 16), bool)
     for y in range(h // 16):
@@ -81,7 +90,7 @@ def nearest_free(f, cy, cx):
                     continue
                 y, x = cy + dy, cx + dx
                 if 0 <= y < f['free'].shape[0] and 0 <= x < f['free'].shape[1] and f['free'][y, x] and \
-                        not pit(f, y, x) and trigger_at(f, y, x, set(f['steps']) | set(f['holes'])) is None:
+                        not pit(f, y, x) and trigger_at(f, y, x, set(f['steps']) | set(f['holes']) | set(f['links'])) is None:
                     return y, x
     return cy, cx
 
@@ -91,18 +100,41 @@ def arrive(f, ay, ax):
     return a[2] // 16, a[3] // 16
 
 
+def below(fields, n):
+    """The floor under floor n: as the field says, else the map before."""
+    return fields[n]['below'] or (n - 1 if isinstance(n, int) else None)
+
+
 def check(name, spec):
-    fields = {n: load(n) for n in spec['maps']}
-    first = min(spec['maps'])
-    starts = [(to, ay, ax) for o in F.G2_OVERWORLD for _, to, (ay, ax) in F.md_transitions(o) if to in fields]
-    starts += [(n, ay, ax) for n, warps in spec.get('warps', {}).items() for ay, ax in warps]
+    if 'floors' in spec:                # one gen2 rebuilt: its floors' keys, entered at the first
+        keys, count = [], {}
+        for m, host in spec['floors']:
+            keys.append((host, count.get(host, 0)))
+            count[host] = count.get(host, 0) + 1
+        fields = {k: load(k) for k in keys}
+        for (m, host), k in zip(spec['floors'], keys):          # the stairs known to be walled off
+            for i in spec.get('dead', {}).get(m, []):
+                del fields[k]['links'][i]
+        first = keys[0]
+        hosts = set(count)
+        came = [(to, ay, ax) for o in range(len(F.MAPS)) if o not in hosts
+                for _, to, (ay, ax) in F.md_transitions(o) if to in hosts]
+        came += [(host, ay, ax) for (m, host) in spec['floors'] for ay, ax, _ in spec.get('warps', {}).get(m, [])]
+        # as the engine: the floor of the map whose known point is nearest
+        starts = [(min((k for k in keys if k[0] == to), key=lambda k: min(
+            (a[0] - ay) ** 2 + (a[1] - ax) ** 2 for a in fields[k]['anchors'])), ay, ax) for to, ay, ax in came]
+    else:
+        fields = {n: load(n) for n in spec['maps']}
+        first = min(spec['maps'])
+        starts = [(to, ay, ax) for o in F.G2_OVERWORLD for _, to, (ay, ax) in F.md_transitions(o) if to in fields]
+        starts += [(n, ay, ax) for n, warps in spec.get('warps', {}).items() for ay, ax in warps]
     problems = []
     for n, f in fields.items():
         for a in f['anchors']:
             cy, cx = a[2] // 16, a[3] // 16
             if not f['free'][cy, cx]:
                 problems.append(f'map {n}: arrival {a[:2]} is on a wall')
-            if pit(f, cy, cx) or trigger_at(f, cy, cx, set(f['steps']) | f['exits']) is not None:
+            if pit(f, cy, cx) or trigger_at(f, cy, cx, set(f['steps']) | f['exits'] | set(f['links'])) is not None:
                 problems.append(f'map {n}: arrival {a[:2]} is on a stair, pit or way out')
     opened = set()           # (floor, slot): doors reached, so opened (the card or dynamite is taken as had)
     while True:
@@ -115,7 +147,7 @@ def check(name, spec):
     for n, f in fields.items():
         want = [(n, 'stair', s) for s in f['steps']] + [(n, 'object', s) for s in f['objects']] + \
                [(n, 'exit', e) for e in f['exits']] + ([(n, 'pit', 0)] if f['falls'] else []) + \
-               [(n, 'hole', e) for e in f['holes']]
+               [(n, 'hole', e) for e in f['holes']] + [(n, 'stair', e) for e in f['links']]
         total += len(want)
         for w in want:
             if w not in reached:
@@ -155,9 +187,15 @@ def walk(fields, starts, first, opened):
                 if (n, s) not in used:
                     used.add((n, s))
                     ty, tx = f['steps'][s]
-                    for (tile, to, (ay, ax)) in F.md_transitions(n):
+                    for (tile, to, (ay, ax)) in F.md_transitions(n if isinstance(n, int) else n[0]):
                         if tile == (ty, tx) and to in fields:
                             queue.append((to, *arrive(fields[to], ay, ax)))
+                continue
+            s = trigger_at(f, ny, nx, set(f['links']))
+            if s is not None:                                   # one of gen2's own stairs
+                reached.add((n, 'stair', s))
+                to, ty, tx = f['links'][s]
+                queue.append((to, ty // 16, tx // 16))
                 continue
             if not f['free'][ny, nx] or (ny, nx) in blocked:
                 continue
@@ -168,13 +206,13 @@ def walk(fields, starts, first, opened):
             if hole is not None:                                # down a hole, where gen2 lands one
                 reached.add((n, 'hole', hole))
                 hy, hx = f['holes'][hole]
-                queue.append((n - 1, *nearest_free(fields[n - 1], hy // 16, hx // 16)))
+                queue.append((below(fields, n), *nearest_free(fields[below(fields, n)], hy // 16, hx // 16)))
                 continue
             if pit(f, ny, nx):                                  # down the pit
                 k = n
-                while k - 1 in fields:                          # down, and on down through pits below
+                while below(fields, k) in fields:               # down, and on down through pits below
                     reached.add((k, 'pit', 0))
-                    k -= 1
+                    k = below(fields, k)
                     if not pit(fields[k], ny, nx):
                         queue.append((k, *nearest_free(fields[k], ny, nx)))
                         break
@@ -184,5 +222,6 @@ def walk(fields, starts, first, opened):
 
 
 if __name__ == '__main__':
-    ok = all([check(k, v) for k, v in F.DUNGEONS.items()])
+    ok = all([check(k, v) for k, v in list(F.DUNGEONS.items()) + list(F.NATIVE.items())
+              if not sys.argv[1:] or k in sys.argv[1:]])
     sys.exit(0 if ok else 1)

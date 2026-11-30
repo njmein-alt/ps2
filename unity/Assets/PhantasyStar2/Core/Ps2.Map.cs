@@ -465,6 +465,19 @@ namespace PhantasyStar2
                 p += 6;      /* and the bug-fixed ObjectData_MotaWorldMap drops its scooter record */
             }
 #endif
+            if (g.gen2 != null && g.gen2.things != null)
+            {   /* one of gen2's own floors: the things of the original's it holds */
+                foreach (var t in g.gen2.things)
+                {
+                    int q = (int)(6u * ps2_map_object_lists[t.map % PS2_MAP_COUNT]) + 6 * t.from;
+                    ushort tw = (ushort)(d[q + 0] << 8 | d[q + 1]);
+                    put_object(g, (uint)t.slot, (ushort)(((d[q + 0] >> 2) & 0x3F) + 0x14), (ushort)(tw & 0x3FF),
+                               (ushort)(d[q + 2] << 8 | d[q + 3]), (ushort)(d[q + 4] << 8 | d[q + 5]));
+                    if (t.slot < PS2_MAP_OBJECTS) gen2_place(g.objects[t.slot], t.y, t.x);
+                    if (t.slot >= slot) slot = (uint)t.slot + 1;
+                }
+                n = 0;
+            }
             for (; n != 0 && (d[p + 0] | d[p + 1]) != 0; n--, p += 6, slot++)
             {
                 ushort w = (ushort)(d[p + 0] << 8 | d[p + 1]);

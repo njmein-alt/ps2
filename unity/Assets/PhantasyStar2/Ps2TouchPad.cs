@@ -1,5 +1,7 @@
 // Ps2TouchPad.cs - on-screen controls for phones: a d-pad at the bottom left, A / B / C at
-// the bottom right and Start between them, under the game screen (portrait).
+// the bottom right and Start between them, under the game screen (portrait); held sideways
+// (landscape) the picture takes the full height and the controls sit either side of it,
+// Start at the top right.
 //
 //   Buttons held = keyboard | gamepad | Ps2TouchPad.Held();   // once per Update
 //   Ps2TouchPad.Draw();                                         // in OnGUI
@@ -17,10 +19,15 @@ namespace PhantasyStar2
 
         public static bool Shown => Application.isMobilePlatform || touched;
 
-        /// <summary>The height the controls take at the bottom of the screen, in pixels.</summary>
-        public static float Height => Shown ? Unit * 4.2f : 0;
+        /// <summary>The phone is held sideways: the controls go beside the picture, not under it.</summary>
+        public static bool Landscape => Screen.width > Screen.height;
 
-        static float Unit => Mathf.Min(Screen.width, Screen.height) / 7.5f;
+        /// <summary>The height the controls take at the bottom of the screen, in pixels
+        /// (none when sideways: they are beside the picture).</summary>
+        public static float Height => Shown && !Landscape ? Unit * 4.2f : 0;
+
+        // sideways a little smaller, to keep within the room beside the picture
+        static float Unit => Mathf.Min(Screen.width, Screen.height) / (Landscape ? 8.5f : 7.5f);
 
         // centres in GUI coordinates (top left origin)
         static Vector2 Pad => new Vector2(Unit * 1.9f, Screen.height - Unit * 2.1f);
@@ -28,7 +35,8 @@ namespace PhantasyStar2
         static Vector2 A => new Vector2(Screen.width - Unit * 1.1f, Screen.height - Unit * 2.6f);
         static Vector2 B => new Vector2(Screen.width - Unit * 2.4f, Screen.height - Unit * 1.7f);
         static Vector2 C => new Vector2(Screen.width - Unit * 1.1f, Screen.height - Unit * 1.0f);
-        static Vector2 Start => new Vector2(Screen.width * 0.5f, Screen.height - Unit * 0.8f);
+        static Vector2 Start => Landscape ? new Vector2(Screen.width - Unit * 1.3f, Unit * 0.7f)
+                                          : new Vector2(Screen.width * 0.5f, Screen.height - Unit * 0.8f);
         static float ButtonRadius => Unit * 0.62f;
 
         /// <summary>The buttons the fingers on the screen hold now.</summary>

@@ -40,6 +40,28 @@ namespace PhantasyStar2.EditorTools
             13, 14, 64, 23, 24, 25, 26, 48, 49, 43, 44, 45, 46, 47, 40, 41, 42, 36, 37, 38, 39,
             51, 50, 52, 53, 76, 77, 78, 79, 80, 81, 82, 72, 73, 74, 75,
         };
+        // -ps2native: the dungeons gen2 rebuilt (gen_gen2_fields.py NATIVE): every floor
+        // (the original's map + 256 * which of its gen2 floors), a stair into each, some things
+        static readonly int[] NativeFloors =
+        {
+            27, 28, 28 + 256, 28 + 512, 29, 29 + 256, 30, 32, 34, 35, 18, 62, 62 + 256, 62 + 512, 62 + 768, 63, 63 + 256,
+            2, 1, 2 + 256, 65, 83, 84, 85, 88, 86, 89, 87, 90, 91, 92, 95, 93, 96, 94, 97, 98, 99, 100,
+        };
+        // (floor, object slot): the door, a chest and Teim in Nido; the tower's door, organ and a
+        // panel; the Maruera tree; Gaira's panel; a Motavian in Roron
+        static readonly (int, int)[] NativeThings =
+        {
+            (27, 0), (28, 0), (29 + 256, 0), (63, 0), (63, 1), (63 + 256, 2), (18, 0), (65, 0), (30, 1),
+        };
+        // -ps2story: the pictures gen2 adds (Dezolis's ship, Motavia's lake) and its sprites for
+        // chests, doors and characters: (map + 256 * gen2 floor, object slot to stand by, flag to set or -1)
+        static readonly (int, int, int)[] Looks =
+        {
+            (27, 0, -1), (28, 0, -1), (1, 10, -1), (17, 2, -1), (100, 0, -1), (18, 0, -1),
+        };
+        static int lookAt;
+        static int nativeAt;
+        static string nativeWas;
         static Buttons held;
         static readonly StringBuilder log = new StringBuilder();
 
@@ -72,7 +94,7 @@ namespace PhantasyStar2.EditorTools
             var g = s.Session.Game;
             s.Session.GetActor(0, out var lead);
             string scene = s.SceneMenu == null ? "" : $", scene {s.SceneMenu.Scene} '{s.SceneMenu.Message?.Replace('\n', ' ')}'";
-            return $"mode {s.Session.Mode}, map {g.map}, gen2 {(g.gen2 != null ? g.gen2.gen2 : -1)}, leader ({lead.x},{lead.y}){scene}";
+            return $"mode {s.Session.Mode}, map {g.map}{(g.gen2_sub != 0 ? "/" + g.gen2_sub : "")}, gen2 {(g.gen2 != null ? g.gen2.gen2 : -1)}, leader ({lead.x},{lead.y}){scene}";
         }
 
         /// <summary>A new game on the map, the party a step from the object on the side it is met
@@ -80,7 +102,9 @@ namespace PhantasyStar2.EditorTools
         static void PlaceBy(Ps2TestScene s, int map, int slot, int flag)
         {
             var f = Ps2Gen2Fields.For(map);
-            s.PlayMap(map, f.anchors[0].my, f.anchors[0].mx);
+            if (f == null) { s.PlayMap(map & 255, 0, 0); return; }
+            s.PlayMap(map & 255, f.anchors[0].my, f.anchors[0].mx);
+            map &= 255;
             var g = s.Session.Game;
             if (flag >= 0) { g.flags[Consts.FLAGS_EVENT + flag] = 1; s.Session.BeginMap(); }
             // where the object stands in the game now (gen2's place in the Gen 2 mode)
@@ -92,6 +116,27 @@ namespace PhantasyStar2.EditorTools
                     if (gs == slot) { faceDown = oy < b.y + 16; py = faceDown ? b.y - 16 : b.y + b.h; }
             g.map_y = (ushort)py; g.map_x = (ushort)((ox - 8) & ~15); g.gen2_pos_map = g.gen2 != null ? map : -1;
             s.Session.BeginMap(); Ps2Art.MapLoaded();
+        }
+
+        static Buttons faceHeld;
+
+        /// <summary>Motavia, at the lake's edge on gen2's map, Climatrol shut down (filled) or not.</summary>
+        static void LakeAt(Ps2TestScene s, bool full)
+        {
+            var f = Ps2Gen2Fields.For(Ids.MAP_MOTA_OVERWORLD);
+            s.PlayMap(Ids.MAP_MOTA_OVERWORLD, f.anchors[0].my, f.anchors[0].mx);
+            var g = s.Session.Game;
+            g.flags[Consts.FLAGS_EVENT + 0x25] = (byte)(full ? 1 : 0);
+            (g.map_y, g.map_x) = f.NearestFree(1160, 1000);          /* just below the lake */
+            g.gen2_pos_map = g.map;
+            s.Session.BeginMap(); Ps2Art.MapLoaded();
+        }
+
+        static int CountObjects(Ps2TestScene s)
+        {
+            int n = 0;
+            foreach (var o in s.Session.Game.objects) if (o.id != 0) n++;
+            return n;
         }
 
         static void Done(string dir)
@@ -106,6 +151,18 @@ namespace PhantasyStar2.EditorTools
 
         static void Tick()
         {
+            // an error in a step ends the run with what was noted (not the same error every frame)
+            try { Step(); }
+            catch (Exception e)
+            {
+                Note("stopped by an error: " + e);
+                string d = SessionState.GetString(KeyDir, "");
+                if (d != "") Done(d);
+            }
+        }
+
+        static void Step()
+        {
             string dir = SessionState.GetString(KeyDir, "");
             if (!EditorApplication.isPlaying) return;
             var s = UnityEngine.Object.FindFirstObjectByType<Ps2TestScene>();
@@ -118,6 +175,127 @@ namespace PhantasyStar2.EditorTools
             if (phase == 0 && t > 3 && !Ps2Art.Gen2) { phase = 90; until = t; }
             else if (phase == 0 && t > 3 && Array.IndexOf(Environment.GetCommandLineArgs(), "-ps2panels") >= 0) { phase = 90; until = t; }
             else if (phase == 0 && t > 3 && Array.IndexOf(Environment.GetCommandLineArgs(), "-ps2dungeon") >= 0) { phase = 50; until = t; }
+            else if (phase == 0 && t > 3 && Array.IndexOf(Environment.GetCommandLineArgs(), "-ps2native") >= 0) { phase = 200; nativeAt = 0; until = t; }
+            else if (phase == 0 && t > 3 && Array.IndexOf(Environment.GetCommandLineArgs(), "-ps2story") >= 0) { phase = 300; until = t; }
+            // the ship: landed by it (as the roof scene leaves one), walking up into it opens its scene
+            else if (phase == 300 && t > until) { s.PlayMap(Ids.MAP_DEZOLIS_SKURE, 0x4F0, 0x3C0); phase = 301; until = t + 3; }
+            else if (phase == 301 && t > until) { Note("landed on Dezolis: " + Where(s)); Shot(dir, "s-ship.png"); phase = 302; until = t + 1.5; }
+            else if (phase == 302) { held = Buttons.Up; if (s.SceneMenu != null || t > until) { held = 0; phase = 303; until = t + 1.5; } }
+            else if (phase == 303 && t > until) { Note("walked into the ship: " + Where(s)); Shot(dir, "s-ship-scene.png"); afterMsg = 310; phase = 94; until = t + 0.3; }
+            // Motavia's lake: dry before Climatrol, water after
+            else if (phase == 310 && t > until) { LakeAt(s, false); phase = 311; until = t + 3; }
+            else if (phase == 311 && t > until) { Note("the lake before Climatrol: " + Where(s)); Shot(dir, "s-lake-dry.png"); LakeAt(s, true); phase = 312; until = t + 3; }
+            else if (phase == 312 && t > until) { Note("the lake after Climatrol: " + Where(s)); Shot(dir, "s-lake-full.png"); phase = 320; lookAt = 0; until = t + 0.5; }
+            // things drawn with gen2's sprites
+            else if (phase == 320 && t > until)
+            {
+                if (lookAt >= Looks.Length) { phase = 99; until = t + 0.5; }
+                else
+                {
+                    var (key, slot, flag) = Looks[lookAt];
+                    if (slot >= 0) PlaceBy(s, key, slot, flag);
+                    else { var f = Ps2Gen2Fields.For(key); s.PlayMap(key & 255, f.anchors[0].my, f.anchors[0].mx); }
+                    phase = 321; until = t + 3;
+                }
+            }
+            else if (phase == 321 && t > until)
+            {
+                var (key, slot, _) = Looks[lookAt];
+                string what = slot >= 0 ? $"object {slot} id {s.Session.Game.objects[slot].id:X}" : "";
+                bool pic = Ps2Gen2Fields.FullSize(key, out var pb, out _);
+                Note($"look {key & 255}/{key >> 8} {what}: {Where(s)}, picture {(pic ? pb.width + "x" + pb.height : "none")}");
+                Shot(dir, $"s-look-{key & 255}-{key >> 8}.png"); lookAt++; phase = 320; until = t + 0.3;
+            }
+            // each floor, where its first known point puts the party
+            else if (phase == 200 && t > until)
+            {
+                if (nativeAt >= NativeFloors.Length) { phase = 210; nativeAt = 0; until = t + 0.5; }
+                else
+                {
+                    var f = Ps2Gen2Fields.For(NativeFloors[nativeAt]);
+                    if (f == null) { Note($"floor {NativeFloors[nativeAt]}: no field"); nativeAt++; }
+                    else { s.PlayMap(f.map, f.anchors[0].my, f.anchors[0].mx); phase = 201; until = t + 2.5; }
+                }
+            }
+            else if (phase == 201 && t > until)
+            {
+                int key = NativeFloors[nativeAt];
+                Note($"floor {key & 255}/{key >> 8}: {Where(s)}, {CountObjects(s)} objects");
+                Shot(dir, $"g-{key & 255}-{key >> 8}.png"); nativeAt++; phase = 200; until = t + 0.4;
+            }
+            // a stair into each floor, taken back: standing where it puts one, walking into it
+            else if (phase == 210 && t > until)
+            {
+                if (nativeAt >= NativeFloors.Length || !Ps2Art.Gen2) { phase = 220; thingAt = 0; until = t + 0.5; }
+                else
+                {
+                    int key = NativeFloors[nativeAt];
+                    var f = Ps2Gen2Fields.For(key);
+                    held = 0;
+                    bool found = false;
+                    foreach (int other in NativeFloors)
+                    {
+                        var o = Ps2Gen2Fields.For(other);
+                        if (o == null || f == null || found) continue;
+                        foreach (var kv in o.links)
+                        {
+                            var to = kv.Value;
+                            if (found || (to.map | to.sub << 8) != key) continue;
+                            // the stair of this floor nearest where one arrives, and the way to it
+                            long best = long.MaxValue; int dy = 0, dx = 0;
+                            foreach (var b in f.triggers)
+                            {
+                                if (!f.links.ContainsKey(b.id)) continue;
+                                int cy = b.y + b.h / 2 - (to.y + 8), cx = b.x + b.w / 2 - (to.x + 8);
+                                long d = (long)cy * cy + (long)cx * cx;
+                                if (d < best) { best = d; dy = Math.Abs(cy) >= Math.Abs(cx) ? Math.Sign(cy) : 0; dx = dy == 0 ? Math.Sign(cx) : 0; }
+                            }
+                            s.PlayMap(f.map, f.anchors[0].my, f.anchors[0].mx);
+                            var g = s.Session.Game;
+                            g.gen2_sub = key >> 8; g.map_y = to.y; g.map_x = to.x; g.gen2_falling = true;
+                            s.Session.BeginMap(); Ps2Art.MapLoaded();
+                            held = dy > 0 ? Buttons.Down : dy < 0 ? Buttons.Up : dx > 0 ? Buttons.Right : Buttons.Left;
+                            found = true;
+                        }
+                    }
+                    if (!found) { Note($"floor {key & 255}/{key >> 8}: no stair leads to it"); nativeAt++; }
+                    else { nativeWas = Where(s); var keep = held; held = 0; faceHeld = keep; phase = 211; until = t + 1.5; }
+                }
+            }
+            else if (phase == 211 && t > until) { phase = 212; until = t + 1.5; }
+            else if (phase == 212)
+            {
+                held = faceHeld;
+                if (t > until)
+                {
+                    held = 0;
+                    int key = NativeFloors[nativeAt];
+                    Note($"floor {key & 255}/{key >> 8} stair: from {nativeWas} to {Where(s)}");
+                    nativeAt++; phase = 210; until = t + 1.5;
+                }
+            }
+            // some of the things: below each, facing it, pressing A
+            else if (phase == 220 && t > until)
+            {
+                if (thingAt >= NativeThings.Length) { phase = 99; until = t + 0.5; }
+                else
+                {
+                    var (map, slot) = NativeThings[thingAt];
+                    PlaceBy(s, map, slot, -1);
+                    phase = 221; until = t + 3;
+                }
+            }
+            else if (phase == 221 && t > until) { phase = 222; until = t + 0.6; }
+            else if (phase == 222) { held = faceDown ? Buttons.Down : Buttons.Up; if (t > until) { held = 0; phase = 223; until = t + 0.4; } }
+            else if (phase == 223) { press = Buttons.A; if (t > until) { phase = 224; until = t + 1.5; } }
+            else if (phase == 224 && t > until)
+            {
+                var (map, slot) = NativeThings[thingAt];
+                var o = s.Session.Game.objects[slot];
+                Note($"floor {map & 255}/{map >> 8} object {slot} (id {o.id:X} at ({o.x},{o.y})): {Where(s)}, message '{s.MessageNow?.Replace((char)10, ' ')}'");
+                Shot(dir, $"h-{map & 255}-{map >> 8}-{slot}.png");
+                thingAt++; afterMsg = 220; phase = 94; until = t + 0.3;
+            }
             else if (phase == 50 && t > until) { s.PlayMap(Ids.MAP_SHURE_GROUND_F, 624, 784); phase = 51; until = t + 2; }
             else if (phase == 51 && t > until) { Note("Shure in: " + Where(s)); Shot(dir, "d1-shure-in.png"); phase = 52; until = t + 1; }
             // beside the first stair, then walking into it
