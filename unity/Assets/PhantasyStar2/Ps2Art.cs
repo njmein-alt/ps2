@@ -402,7 +402,7 @@ namespace PhantasyStar2
         {
             get
             {
-                if (fill < 0) fill = PlayerPrefs.GetInt("ps2.fill", 0);
+                if (fill < 0) fill = PlayerPrefs.GetInt("ps2.fill", Application.isMobilePlatform || Application.isEditor ? 0 : 1);   // on at first on a computer
                 return fill != 0;
             }
             set

@@ -92,6 +92,27 @@ namespace PhantasyStar2
             Ps2.ps2_gen2_field = Ps2Gen2Fields.Provider;      // the Gen 2 mode plays some maps on gen2's own
             NewGame();
             ShowTitle();
+            // for checking a build (not in the original): -ps2gen2 0|1, -ps2fill 0|1, -ps2play MAP Y X
+            // starts on that map (decimal), -ps2shot FILE SECONDS saves the screen then quits
+            var a = Application.isEditor ? new string[0] : Environment.GetCommandLineArgs();   // (the editor's checks have their own)
+            for (int i = 0; i < a.Length; i++)
+            {
+                if (a[i] == "-ps2gen2" && i + 1 < a.Length) Ps2Art.Gen2 = a[i + 1] == "1";
+                if (a[i] == "-ps2fill" && i + 1 < a.Length) Ps2Art.FillScreen = a[i + 1] == "1";
+            }
+            for (int i = 0; i < a.Length; i++)
+            {
+                if (a[i] == "-ps2play" && i + 3 < a.Length) PlayMap(int.Parse(a[i + 1]), int.Parse(a[i + 2]), int.Parse(a[i + 3]));
+                if (a[i] == "-ps2shot" && i + 2 < a.Length) StartCoroutine(ShotAndQuit(a[i + 1], float.Parse(a[i + 2])));
+            }
+        }
+
+        System.Collections.IEnumerator ShotAndQuit(string file, float seconds)
+        {
+            yield return new WaitForSecondsRealtime(seconds);
+            ScreenCapture.CaptureScreenshot(file);
+            yield return new WaitForSecondsRealtime(1.5f);
+            Application.Quit();
         }
 
         void ShowTitle() { front = Ps2FrontEnd.Title(((FileSaves)saves).Newest() >= 0); PlayMusic(Ids.MUSIC_PHANTASY); }
@@ -2039,7 +2060,7 @@ namespace PhantasyStar2
             }
             sb.Append($"meseta {Ps2.ps2_get_money(game.Game)}\n");
             foreach (var l in log) sb.Append(l).Append("   ");
-            if (!Ps2TouchPad.Shown && !fill) GUI.Label(new Rect(8, r.yMax + 6, Screen.width - 16, 130), sb.ToString(), style);   // the controls are there on a phone
+            if (!Ps2TouchPad.Shown && !fill && Application.isEditor) GUI.Label(new Rect(8, r.yMax + 6, Screen.width - 16, 130), sb.ToString(), style);   // the controls are there on a phone
 
             if (naming != null) { DrawDialogue(r, scale, naming); return; }
             if (front != null) { DrawFront(r, scale); return; }
