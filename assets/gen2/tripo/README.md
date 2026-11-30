@@ -34,6 +34,12 @@ One folder per figure: `front.png`, `left.png` (figure faces image-left), `right
 - Back: same tool from the front + `BTLDAT/0216` (scarf tail hanging down his back, darker yoke across the shoulders).
 - Left and right: generated separately (his outfit is not symmetrical: crest badge on his left chest, scarf front end on his right).
 
+## party/06_anna
+
+- Front: Tripo Studio *Generate Image* from `EVENT/0044` + `EVENT/0045` and a face close-up, drawn in an A-pose.
+- Back: same tool from the front + `BTLDAT/0217` (long wavy hair down her back).
+- Left: same tool, with the skirt slit on her left side. Right: a slit-free side render mirrored (Tripo kept drawing her facing left).
+
 ## Models
 
 Each figure folder has `model.glb`: the Tripo multiview model (HD v3.1, ~1M triangles, 8K PBR textures, lighting removed), made from that folder's four views after Tripo upscaled them. It is Tripo's raw output with meshopt compression (`EXT_meshopt_compression`); most engines read it directly, and `npx @gltf-transform/cli copy model.glb plain.glb` decompresses it for Blender. No matte pass (it dulled the anime look).
@@ -43,6 +49,7 @@ Each figure folder has `model.glb`: the Tripo multiview model (HD v3.1, ~1M tria
 - `party/03_rudo/model.glb`: Tripo model 01a22db4-930d-7859-973b-205edc9aa0b3 (A-pose)
 - `party/04_amy/model.glb`: Tripo model 01a22dce-a510-79a5-ac52-bc19985c90c1 (A-pose)
 - `party/05_hugh/model.glb`: Tripo model 01a22dd5-f85d-7f1e-b7a0-30cabebdd81f (A-pose)
+- `party/06_anna/model.glb`: Tripo model 01a22ddb-866e-714a-a419-636ff37910b4 (A-pose)
 
 ## Rigs and animations
 
@@ -53,3 +60,4 @@ Each figure folder also has `rigged.glb` (Tripo auto-rig, Unity-style humanoid s
 - Rudo: rigged model 01a22db7-15d0-7d5d-bbdf-56e476ac1da9
 - Amy: rigged model 01a22dd5-4a5a-79fa-9081-edb7ef10c73e (her poncho is one piece with the body, so it bends with the torso; add bones or cloth in Unity for a looser poncho. In the deepest slash frame her fists touch the skirt hem.)
 - Hugh: rigged model 01a22ddd-57ff-7824-9288-3f5c3bb42c54 (the scarf's back tail is weighted to the body, so it swings as a stiff flap and passes between the legs; give it its own bones or cloth in Unity)
+- Anna: rigged model 01a22de0-9bb0-7928-aae4-c7be8c9c72c1 (her long hair moves as one mass with the head and falls over her face at the deepest slash bend; add hair bones in Unity for loose hair)
