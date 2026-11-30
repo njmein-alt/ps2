@@ -1,0 +1,20 @@
+gen2 251 800 960
+md 512 512
+trigger 0 848 448 16 64
+trigger 1 368 304 32 32
+trigger 100 416 464 16 32
+step 1 208 240
+anchor 224 240 400 304
+anchor 464 240 832 464
+exit 0
+object 10 472 344
+object 0 840 456
+object 1 840 504
+object 3 504 440
+object 7 504 520
+object 2 440 408
+object 8 440 456
+object 4 440 504
+object 5 440 552
+object 9 360 488
+object 6 536 424

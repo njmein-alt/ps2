@@ -62,7 +62,7 @@ OVERWORLDS = {0: (75, 'overworld/0075-motavia.png'), 3: (114, 'overworld/0114-de
 # blocks, which drop the party a floor down) gen2 marks them with trigger boxes numbered 50: gen2
 # draws a dungeon's floors over one another, so the way down is straight down. 'walls50': floors
 # with boxes 50 where the original has no pits - not to be walked on.
-# Left out: the Esper Mansion (the game puts the Prism there at a fixed place of its own); Uzo and
+# Left out: Uzo and
 # Naval (check_gen2_dungeons.py cannot reach everything there: gen2's narrow ledges do not
 # survive the engine's 16 x 16 walking); and the dungeons gen2 redesigned (Nido, Roron, Guaron, the Yellow dam, the Biosystems lab, the Crevice).
 DUNGEONS = {
@@ -75,6 +75,14 @@ DUNGEONS = {
     'Red dam': {'maps': {40: 206, 41: 207, 42: 208}, 'pits': {41, 42}},
     'Yellow dam': {'maps': {36: 213, 37: 214, 38: 215, 39: 216}, 'pits': 'auto'},
     'Biosystems lab': {'maps': {51: 156, 50: 155, 52: 157, 53: 158}, 'pits': 'auto'},
+    # the Underwater Passage is entered by the Maruera Gum (Ps2.Field.cs: a warp to 0x170, 0x700)
+    'Climatrol': {'maps': {19: 183, 54: 184, 55: 185, 56: 186, 57: 187, 58: 188, 59: 189, 60: 190, 61: 191},
+                  'pits': 'auto', 'warps': {19: [(0x170, 0x700)]}},
+    # the Prism's chest is put there by the code (Ps2.Map.cs), after the map's own things
+    # 'keep': things that stay as the original arranges them around another (the cryogenic
+    # chamber's five parts by the esper beside it: their boxes overlap where one talks to him)
+    'Esper Mansion': {'maps': {17: 251, 16: 250}, 'pits': 'auto', 'extra': {17: [(0x39, 0x200, 0xF8, 0xD8)]},
+                      'keep': {16: (5, [0, 1, 2, 3, 4])}},
     'Ikuto': {'maps': {76: 294, 77: 295, 78: 296, 79: 297, 80: 298, 81: 299, 82: 300},
               'pits': {77, 78, 79, 80, 81, 82}},
     'Menobe': {'maps': {72: 256, 73: 257, 74: 258, 75: 259}, 'walls50': {73, 74, 75}},
@@ -373,8 +381,10 @@ def dungeon(spec, objects):
                 out[n]['steps'][i] = min(mine or [t[0] for t in named], key=lambda tile: far(n, tile, boxes[n][i]))
         else:
             out[n]['exits'] = outward                    # walking off the floor's edge
-        for o in G2_OVERWORLD:                           # coming in from the overworld
-            for tile, to, (ay, ax) in md_transitions(o):
+        # coming in from the overworld (and by the code's warps there, spec 'warps')
+        comings = [(tile, to, a) for o in G2_OVERWORLD for tile, to, a in md_transitions(o)] +             [(None, n, a) for a in spec.get('warps', {}).get(n, [])]
+        if True:
+            for tile, to, (ay, ax) in comings:
                 if to != n or not outward:
                     continue
                 if door:                                 # beside the way out the original arrives by
@@ -396,6 +406,7 @@ def dungeon(spec, objects):
         # chests with gen2's chests (type 8), the rest with its other things, by place
         npcs = objects[f'{m:04d}']['npcs']
         mine = md_objects(n)
+        mine = mine + [(len(mine), *o) for o in spec.get('extra', {}).get(n, [])]
         for chest in (True, False):
             ours = [o for o in mine if (o[1] in CHESTS) == chest]
             theirs = [q for q in npcs if (q['type'] == 8) == chest]
@@ -414,6 +425,15 @@ def dungeon(spec, objects):
                         out[n]['objects'][o[0]] = (qy + (o[3] - q[3]) * 2, qx + (o[4] - q[4]) * 2)
                     else:
                         out[n]['objects'][o[0]] = (o[3] / size[n][0] * gsize[n][0], o[4] / size[n][1] * gsize[n][1])
+        if n in spec.get('keep', {}):
+            lead, rest = spec['keep'][n]
+            by = {o[0]: o for o in mine}
+            ly, lx = out[n]['objects'][lead]
+
+            # written once the lead's own place is: the original's offsets from it, exactly
+            out[n]['kept'] = (lead, {k: (by[k][3] - by[lead][3], by[k][4] - by[lead][4]) for k in rest})
+            for k in rest:
+                out[n]['objects'].pop(k, None)
     return out
 
 
@@ -817,11 +837,14 @@ def main():
             for k, p in enumerate(towers):
                 lines.append(f"object {first + k} {(p['y'] // 2 // 16) * 16 + 8} {(p['x'] // 2 // 16) * 16 + 8}")
         for slot, (y, x) in f.get('objects', {}).items():
-            if f.get('jpeg'):       # a dungeon's things stand where gen2 draws them
+            if f.get('jpeg'):     # a dungeon's things stand where gen2 draws them
                 y, x = (int(y) // 2) // 16 * 16, (int(x) // 2) // 16 * 16
             else:
                 y, x = snap_free(mask, int(y) // 2, int(x) // 2)
             lines.append(f'object {slot} {y + 8} {x + 8}')
+            if 'kept' in f and slot == f['kept'][0]:
+                for k, (dy, dx) in f['kept'][1].items():
+                    lines.append(f'object {k} {y + 8 + dy} {x + 8 + dx}')
         with open(os.path.join(OUT, f'field_{n:02d}.txt'), 'w', encoding='utf-8', newline='\n') as fo:
             fo.write('\n'.join(lines) + '\n')
         print(f'field {n}: gen2 {m}, {W}x{H}, {len(f.get("doors", {}))} doors, {len(f.get("steps", {}))} entrances, '

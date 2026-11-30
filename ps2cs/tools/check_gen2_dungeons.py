@@ -77,6 +77,7 @@ def check(name, spec):
     fields = {n: load(n) for n in spec['maps']}
     first = min(spec['maps'])
     starts = [(to, ay, ax) for o in F.G2_OVERWORLD for _, to, (ay, ax) in F.md_transitions(o) if to in fields]
+    starts += [(n, ay, ax) for n, warps in spec.get('warps', {}).items() for ay, ax in warps]
     problems = []
     for n, f in fields.items():
         for a in f['anchors']:

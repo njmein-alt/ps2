@@ -253,6 +253,7 @@ namespace PhantasyStar2
                     /* the ROM reads the position of the first map object ($E800) */
                     g.dungeon_y = (ushort)(facing.obj_y & 0xFFF0);
                     g.dungeon_x = (ushort)(facing.obj_x & 0xFFF0);
+                    g.dungeon_gen2 = g.gen2 != null;                  /* (still the overworld's, gen2's place) */
                     return PS2_FIELD_MAP_CHANGED;
                 }
                 msg(g, 0x001A);

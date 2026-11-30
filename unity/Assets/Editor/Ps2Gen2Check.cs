@@ -24,6 +24,7 @@ namespace PhantasyStar2.EditorTools
         static readonly (int, int)[] Things =
         {
             (49, 2), (42, 2), (46, 2), (38, 3), (48, 0), (43, 0), (41, 0), (36, 0), (51, 0), (53, 0), (50, 3),
+            (16, 4), (16, 5), (17, 2), (56, 0), (60, 1),
         };
         static readonly int[] DungeonFloors =
         {

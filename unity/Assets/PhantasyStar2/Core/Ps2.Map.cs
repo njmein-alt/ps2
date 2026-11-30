@@ -521,6 +521,12 @@ namespace PhantasyStar2
             }
             if (map == MAP_NOAH_GROUND_F && g.flags[0x45] == 0)   /* Event_flag_Dark_Force $C745 */
                 put_object(g, slot, OBJ_DEZO_TREASURE_CHEST, 0x0035, 0x210, 0xD8);  /* the Dark Force event */
+            if (g.gen2 != null && slot < PS2_MAP_OBJECTS && g.objects[slot].id != 0 &&
+                g.gen2.objects.TryGetValue((int)slot, out var at))     /* that one's place on gen2's map */
+            {
+                g.objects[slot].y = at.y;
+                g.objects[slot].x = at.x;
+            }
             return false;
         }
 

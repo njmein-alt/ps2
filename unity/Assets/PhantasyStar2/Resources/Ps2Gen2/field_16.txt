@@ -1,0 +1,12 @@
+gen2 250 352 288
+md 256 512
+trigger 1 200 112 32 32
+step 1 208 240
+anchor 224 256 224 144
+object 5 152 120
+object 0 135 168
+object 1 135 184
+object 2 125 176
+object 3 124 176
+object 4 122 168
+object 6 152 248
