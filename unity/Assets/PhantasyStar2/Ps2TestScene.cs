@@ -372,11 +372,12 @@ namespace PhantasyStar2
             if (K(Key.Enter)) b |= Buttons.Start;
             return b;
         }
-        static bool PausePressed => KDown(Key.P);
-        static bool StepPressed => KDown(Key.N);
-        static bool ResetPressed => KDown(Key.R);
-        static bool LoadPressed => KDown(Key.L);
-        static bool TilesPressed => KDown(Key.G);
+        // the checking keys (pause, step, reset, load, tiles) only in the editor
+        static bool PausePressed => Application.isEditor && KDown(Key.P);
+        static bool StepPressed => Application.isEditor && KDown(Key.N);
+        static bool ResetPressed => Application.isEditor && KDown(Key.R);
+        static bool LoadPressed => Application.isEditor && KDown(Key.L);
+        static bool TilesPressed => Application.isEditor && KDown(Key.G);
         static bool TweenPressed => KDown(Key.I);          // in-between frames on/off
         static bool FastHeld => K(Key.F);
 #else
