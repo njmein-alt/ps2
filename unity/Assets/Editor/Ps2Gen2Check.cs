@@ -60,6 +60,10 @@ namespace PhantasyStar2.EditorTools
             (27, 0, -1), (28, 0, -1), (1, 10, -1), (17, 2, -1), (100, 0, -1), (18, 0, -1),
         };
         static int lookAt;
+        // -ps2battle: fights with gen2's monsters (Ps2Gen2Battle): enemy ids, one of each family
+        static readonly int[] BattleEnemies = { 1, 4, 7, 10, 13, 19, 22, 28, 31, 37, 43, 49, 52, 64, 67, 70, 88, 94, 106, 115, 118, 121, 124, 125 };
+        static int battleAt, battleShots;
+        static double battleSince;
         static int nativeAt;
         static string nativeWas;
         static Buttons held;
@@ -177,6 +181,53 @@ namespace PhantasyStar2.EditorTools
             else if (phase == 0 && t > 3 && Array.IndexOf(Environment.GetCommandLineArgs(), "-ps2dungeon") >= 0) { phase = 50; until = t; }
             else if (phase == 0 && t > 3 && Array.IndexOf(Environment.GetCommandLineArgs(), "-ps2native") >= 0) { phase = 200; nativeAt = 0; until = t; }
             else if (phase == 0 && t > 3 && Array.IndexOf(Environment.GetCommandLineArgs(), "-ps2story") >= 0) { phase = 300; until = t; }
+            else if (phase == 0 && t > 3 && Array.IndexOf(Environment.GetCommandLineArgs(), "-ps2battle") >= 0) { phase = 400; battleAt = 0; until = t; }
+            // a fight with each: from the map, as a random encounter starts one; the party strong
+            // enough to last (shots: the enemies standing, then while they act)
+            else if (phase == 400 && t > until)
+            {
+                if (battleAt >= BattleEnemies.Length) { phase = 99; until = t + 0.5; }
+                else
+                {
+                    int want = BattleEnemies[battleAt], formation = -1;
+                    for (int k = 0; k < Ps2.ps2_formations.Length && formation < 0; k++)
+                        if (Ps2.ps2_formations[k].enemy1 == want) formation = k + 1;
+                    if (formation < 0) { Note($"enemy {want}: no formation"); battleAt++; }
+                    else
+                    {
+                        s.PlayMap(Ids.MAP_PASEO, 0x120, 0x2D0);
+                        var g = s.Session.Game;
+                        var rolf = g.chars[Ids.CHAR_ROLF];
+                        rolf.max_hp = rolf.hp = 999; rolf.level = 50; rolf.defense = 999;
+                        g.battle.formation = (ushort)formation;
+                        g.game_mode = (byte)Ids.GAMEMODE_BATTLE;
+                        phase = 401; until = t + 3; battleShots = 0;
+                    }
+                }
+            }
+            else if (phase == 401 && t > until)
+            {
+                // the opening pages away, then the enemies standing
+                if (s.Battle != null && s.Battle.Message != null) { press = (int)(t * 3) % 2 == 0 ? Buttons.A : Buttons.None; until = t + 0.4; }
+                else
+                {
+                    Note($"enemy {BattleEnemies[battleAt]}: battle {s.Battle != null}, gen2 {Ps2Gen2Battle.Has(BattleEnemies[battleAt])}");
+                    Shot(dir, $"b-{BattleEnemies[battleAt]}-stand.png"); phase = 402; until = t + 1; battleSince = t;
+                }
+            }
+            else if (phase == 402 && t > until)
+            {
+                // FIGHT, then shots through the round (the enemies' turns among them)
+                if (s.Battle == null || t > battleSince + 14 || battleShots >= 6) { battleAt++; phase = 400; until = t + 0.5; }
+                else if (s.Battle.Message == null) { press = Buttons.A; until = t + 0.6; }
+                else
+                {
+                    Note($"   {s.Battle.Message?.Replace((char)10, ' ')} | {s.BattleInfo}");
+                    if (System.Text.RegularExpressions.Regex.IsMatch(s.BattleInfo ?? "", @" actor (8|9|1[0-5]) hit"))
+                    { Shot(dir, $"b-{BattleEnemies[battleAt]}-act{battleShots}.png"); battleShots++; }
+                    press = Buttons.A; until = t + 0.35;
+                }
+            }
             // the ship: landed by it (as the roof scene leaves one), walking up into it opens its scene
             else if (phase == 300 && t > until) { s.PlayMap(Ids.MAP_DEZOLIS_SKURE, 0x4F0, 0x3C0); phase = 301; until = t + 3; }
             else if (phase == 301 && t > until) { Note("landed on Dezolis: " + Where(s)); Shot(dir, "s-ship.png"); phase = 302; until = t + 1.5; }

@@ -27,6 +27,7 @@ namespace PhantasyStar2
         public int x, y;            // screen position of the anchor
         public BattleAnchor anchor;
         public int next, tween;     // on the way to cell `next`: step `tween` of Ps2Art.TweenSteps (0: not)
+        public int enemy;           // an enemy's body: its slot + 1 (0: anything else)
     }
 
     public enum BattleAnchor { PartyOrigin, Feet, Middle, TopLeft }
@@ -48,6 +49,12 @@ namespace PhantasyStar2
         public bool HitLanded { get; private set; }
         /// <summary>For checks: the timeline last worked out.</summary>
         public string Info { get; private set; } = "";
+        /// <summary>The page's actor (fighter number, -1 none), when its own animation ends, when
+        /// the hit lands (frames from the page's start), and whether it uses a technique.</summary>
+        public int Actor { get; private set; } = -1;
+        public int ActorEnd { get; private set; }
+        public int HitAt { get; private set; } = -1;
+        public bool ActorTechnique { get; private set; }
 
         /// <summary>Screen x of each enemy slot (asm: EnemyXPosArray by the formation's layout).</summary>
         public static int EnemyX(Ps2Game g, int slot)
@@ -135,6 +142,8 @@ namespace PhantasyStar2
             foreach (var fx in effects) end = System.Math.Max(end, fx.start + fx.script.Length * fx.tick);
             Finished = !shot.hasAction || t >= end;
             HitLanded = shot.hasAction && hitAt >= 0 && t >= hitAt;
+            Actor = actor; ActorEnd = actorEnd; HitAt = hitAt;
+            ActorTechnique = shot.hasAction && shot.action.Kind == ActionKind.EnemyTechnique;
             Info = $"t {t} action {shot.hasAction} actor {actor} hit at {hitAt} end {end} hurt {shot.hurt:X} killed {shot.killed:X}";
 
             // ---- enemies ------------------------------------------------------------------------
@@ -165,6 +174,7 @@ namespace PhantasyStar2
                 if (frame < 0) continue;
                 var sp = EnemySprite(id, frame, EnemyX(g, slot), EnemyFloor);
                 if (step.next >= 0) sp = Toward(sp, EnemySprite(id, step.next, EnemyX(g, slot), EnemyFloor), step.k);
+                sp.enemy = slot + 1;
                 if (sp.sheet != null) sprites.Add(sp);
             }
 

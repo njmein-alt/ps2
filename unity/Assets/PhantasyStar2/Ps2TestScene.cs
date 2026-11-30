@@ -737,6 +737,10 @@ namespace PhantasyStar2
         Texture2D fieldBack, fieldTop;
         Rect fieldUv;
         bool fieldHiRes;
+        // a Gen 2 battle at gen2's resolution: its background and monsters under the screen, the
+        // screen see-through but for the party, the effects and the windows (Ps2Gen2Battle)
+        bool battleHiRes;
+        readonly List<(Texture2D tex, Rect uv, Rect at)> battleHi = new List<(Texture2D, Rect, Rect)>();
         readonly Color32[] actorsLayer = new Color32[W * H];
         // the party on a gen2 field: gen2's sprites at gen2's size (Resources/Ps2Gen2/party.png),
         // drawn between the picture and its top layer; at the screen's size for the fades
@@ -748,6 +752,7 @@ namespace PhantasyStar2
         {
             hiRes.Clear();
             fieldHiRes = false;
+            battleHiRes = false;
             if (naming != null) { PaintBack("black"); Present(); return; }   // the original names the hero on black
             if (front != null)
             {
@@ -1341,9 +1346,42 @@ namespace PhantasyStar2
                     if (c.r == back.r && c.g == back.g && c.b == back.b) screenTop[i] = red;
                 }
             }
-            foreach (var sp in battleView.Sprites) Ps2Art.DrawBattleSprite(sp, screenTop, W, H);
+            // the Gen 2 mode: gen2's monsters (at gen2's size over its background, when nothing fades)
+            var g2back = Ps2Art.Gen2 ? Ps2Art.Gen2Texture("battle") : null;
+            bool hi = g2back != null && motherBrain == null && fadeStage == Fade.None && whiteFade <= 0 && shownKey == ScreenKey();
+            battleHi.Clear();
+            if (hi) for (int i = 0; i < actorsLayer.Length; i++) actorsLayer[i] = default;
+            int clock = (int)(Time.unscaledTime * 60);
+            foreach (var sp in battleView.Sprites)
+            {
+                int slot = sp.enemy - 1, id = slot >= 0 ? battle.EnemyId(slot) : 0;
+                if (slot >= 0 && Ps2Gen2Battle.Has(id))
+                {
+                    int x = Ps2BattleView.EnemyX(game.Game, slot), cell;
+                    if (battleView.Actor == 8 + slot && t < battleView.ActorEnd)
+                        cell = Ps2Gen2Battle.Pose(id, battleView.ActorTechnique ? 2 : 1, t, battleView.ActorEnd, battleView.HitAt);
+                    else cell = Ps2Gen2Battle.Pose(id, 0, clock + slot * 7);
+                    Ps2Gen2Battle.Blit(id, cell, x, EnemyFloor, screenTop, W, H);
+                    if (hi && Ps2Gen2Battle.Place(id, cell, x, EnemyFloor, out var at, out var tex, out var uv)) battleHi.Add((tex, uv, at));
+                    continue;
+                }
+                Ps2Art.DrawBattleSprite(sp, screenTop, W, H);
+                if (hi) Ps2Art.DrawBattleSprite(sp, actorsLayer, W, H);
+            }
             Present();
+            if (hi && fadeStage == Fade.None)
+            {
+                battleHiRes = true;
+                battleBack = g2back;
+                battleRed = battleView.RedFlash;
+                for (int y = 0; y < H; y++) Array.Copy(actorsLayer, y * W, pixels, (H - 1 - y) * W, W);
+                screen.SetPixels32(pixels);
+                screen.Apply(false);
+            }
         }
+
+        Texture2D battleBack;
+        bool battleRed;
 
         void PaintScene()
         {
@@ -1646,7 +1684,19 @@ namespace PhantasyStar2
             float top = Ps2TouchPad.Shown ? (Ps2TouchPad.Landscape ? (Screen.height - H * scale) / 2 : 24) : 4;
             var r = new Rect((Screen.width - W * scale) / 2, top, W * scale, H * scale);
             if (fieldHiRes) GUI.DrawTextureWithTexCoords(r, fieldBack, fieldUv, false);
-            GUI.DrawTexture(r, screen, ScaleMode.StretchToFill, fieldHiRes);
+            if (battleHiRes)
+            {
+                // the backdrop goes red while the party is hurt (the original turns its colour 0 red)
+                var was = GUI.color;
+                if (battleRed) GUI.color = new Color(1f, 0.3f, 0.3f, 1f);
+                GUI.DrawTexture(r, battleBack, ScaleMode.StretchToFill, false);
+                GUI.color = was;
+                GUI.BeginGroup(r);
+                foreach (var (tex, uv, at) in battleHi)
+                    GUI.DrawTextureWithTexCoords(new Rect(at.x * scale, at.y * scale, at.width * scale, at.height * scale), tex, uv, true);
+                GUI.EndGroup();
+            }
+            GUI.DrawTexture(r, screen, ScaleMode.StretchToFill, fieldHiRes || battleHiRes);
             if (fieldHiRes && partyTex != null)
             {
                 GUI.BeginGroup(r);                                // clipped to the game screen
