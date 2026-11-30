@@ -8,6 +8,7 @@
 //
 // Shown on phones and tablets, or once the screen has been touched. Uses the legacy input
 // manager (Input.touches), as the rest of the test scene does.
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace PhantasyStar2
@@ -16,6 +17,14 @@ namespace PhantasyStar2
     {
         static bool touched;
         static Buttons last;
+        // fingers put down away from the controls (fingerId), and the pinch two of them make
+        static readonly HashSet<int> free = new HashSet<int>();
+        static float pinchWas;
+
+        /// <summary>How much two fingers on the open screen moved apart this frame (1: not at
+        /// all, or no pinch), and whether a pinch is going on.</summary>
+        public static float Pinch { get; private set; } = 1;
+        public static bool Pinching { get; private set; }
 
         public static bool Shown => Application.isMobilePlatform || touched;
 
@@ -43,11 +52,32 @@ namespace PhantasyStar2
         public static Buttons Held()
         {
             Buttons b = Buttons.None;
+            // the fingers that started away from the controls: two of them pinch
+            Vector2 p0 = default, p1 = default;
+            int n = 0;
+            for (int i = 0; i < Input.touchCount; i++)
+            {
+                var t = Input.GetTouch(i);
+                var at = new Vector2(t.position.x, Screen.height - t.position.y);
+                if (t.phase == TouchPhase.Began && At(at) == Buttons.None) free.Add(t.fingerId);
+                if (t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled) { free.Remove(t.fingerId); continue; }
+                if (free.Contains(t.fingerId)) { if (n == 0) p0 = t.position; else if (n == 1) p1 = t.position; n++; }
+            }
+            Pinching = n >= 2;
+            Pinch = 1;
+            if (Pinching)
+            {
+                float d = Vector2.Distance(p0, p1);
+                if (pinchWas > 0 && d > 0) Pinch = d / pinchWas;
+                pinchWas = d;
+            }
+            else pinchWas = 0;
             for (int i = 0; i < Input.touchCount; i++)
             {
                 var t = Input.GetTouch(i);
                 if (t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled) continue;
                 touched = true;
+                if (Pinching && free.Contains(t.fingerId)) continue;     // a pinch presses nothing
                 b |= At(new Vector2(t.position.x, Screen.height - t.position.y));
             }
             last = b;

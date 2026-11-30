@@ -92,13 +92,14 @@ namespace PhantasyStar2
             Ps2.ps2_gen2_field = Ps2Gen2Fields.Provider;      // the Gen 2 mode plays some maps on gen2's own
             NewGame();
             ShowTitle();
-            // for checking a build (not in the original): -ps2gen2 0|1, -ps2fill 0|1, -ps2play MAP Y X
+            // for checking a build (not in the original): -ps2gen2 0|1, -ps2fill 0|1, -ps2zoom Z, -ps2play MAP Y X
             // starts on that map (decimal), -ps2shot FILE SECONDS saves the screen then quits
             var a = Application.isEditor ? new string[0] : Environment.GetCommandLineArgs();   // (the editor's checks have their own)
             for (int i = 0; i < a.Length; i++)
             {
                 if (a[i] == "-ps2gen2" && i + 1 < a.Length) Ps2Art.Gen2 = a[i + 1] == "1";
                 if (a[i] == "-ps2fill" && i + 1 < a.Length) Ps2Art.FillScreen = a[i + 1] == "1";
+                if (a[i] == "-ps2zoom" && i + 1 < a.Length) Zoom = float.Parse(a[i + 1], System.Globalization.CultureInfo.InvariantCulture);
             }
             for (int i = 0; i < a.Length; i++)
             {
@@ -380,6 +381,7 @@ namespace PhantasyStar2
         static bool TilesPressed => Application.isEditor && KDown(Key.G);
         static bool TweenPressed => KDown(Key.I);          // in-between frames on/off
         static bool FastHeld => K(Key.F);
+        static float WheelSteps => Mouse.current != null ? Mouse.current.scroll.ReadValue().y / 120f : 0;
 #else
         static bool K(KeyCode k) => Input.GetKey(k);
         static Buttons ReadHeld()
@@ -403,11 +405,13 @@ namespace PhantasyStar2
             if (v > 0.5f) b |= Buttons.Up; else if (v < -0.5f) b |= Buttons.Down;
             return b | Ps2TouchPad.Held();
         }
-        static bool PausePressed => Input.GetKeyDown(KeyCode.P);
-        static bool StepPressed => Input.GetKeyDown(KeyCode.N);
-        static bool ResetPressed => Input.GetKeyDown(KeyCode.R);
-        static bool LoadPressed => Input.GetKeyDown(KeyCode.L);
-        static bool TilesPressed => Input.GetKeyDown(KeyCode.G);
+        // the checking keys (pause, step, reset, load, tiles) only in the editor
+        static bool PausePressed => Application.isEditor && Input.GetKeyDown(KeyCode.P);
+        static bool StepPressed => Application.isEditor && Input.GetKeyDown(KeyCode.N);
+        static bool ResetPressed => Application.isEditor && Input.GetKeyDown(KeyCode.R);
+        static bool LoadPressed => Application.isEditor && Input.GetKeyDown(KeyCode.L);
+        static bool TilesPressed => Application.isEditor && Input.GetKeyDown(KeyCode.G);
+        static float WheelSteps => Input.mouseScrollDelta.y;
         static bool TweenPressed => Input.GetKeyDown(KeyCode.I);
         static bool FastHeld => K(KeyCode.F);
 #endif
@@ -423,6 +427,7 @@ namespace PhantasyStar2
             if (StepPressed) stepOnce = true;
             if (TilesPressed) showTiles = !showTiles;
             if (TweenPressed) Ps2Art.Tweening = !Ps2Art.Tweening;
+            ZoomInput();
 
             Buttons held = scriptedInput != null ? scriptedInput() : ReadHeld();
             int n;
@@ -791,7 +796,38 @@ namespace PhantasyStar2
 
         /// <summary>Where the game's picture goes on the screen and at what size; in fill screen, how
         /// many engine pixels of margin there are around it, and the whole area they make.</summary>
-        void Layout(out Rect r, out float scale, out int mx, out int my, out Rect ext)
+        // ---- zoom on the map (not in the original) ------------------------------------------------
+        // Two fingers on the open screen pinch the map view bigger or smaller (the mouse wheel on a
+        // computer); kept for next time (PlayerPrefs "ps2.zoom"). Battles, scenes and the windows
+        // keep their size. With fill screen, zooming out shows more of the land around.
+        const float ZoomMin = 0.6f, ZoomMax = 2f;
+        static float zoom = -1;
+        bool wasPinching;
+
+        static float Zoom
+        {
+            get { if (zoom < 0) zoom = Mathf.Clamp(PlayerPrefs.GetFloat("ps2.zoom", 1f), ZoomMin, ZoomMax); return zoom; }
+            set { zoom = Mathf.Clamp(value, ZoomMin, ZoomMax); }
+        }
+
+        /// <summary>The map is up (not a battle, a scene, the title or the naming).</summary>
+        bool MapView => front == null && naming == null && battle == null && sceneMenu == null && !demo;
+
+        void ZoomInput()
+        {
+            if (!MapView) { wasPinching = false; return; }
+            if (Ps2TouchPad.Pinching) Zoom *= Ps2TouchPad.Pinch;
+            else if (wasPinching) { PlayerPrefs.SetFloat("ps2.zoom", Zoom); PlayerPrefs.Save(); }
+            wasPinching = Ps2TouchPad.Pinching;
+            float wheel = WheelSteps;
+            if (wheel != 0)
+            {
+                Zoom *= Mathf.Pow(1.1f, wheel);
+                PlayerPrefs.SetFloat("ps2.zoom", Zoom);
+            }
+        }
+
+        void Layout(out Rect r, out float scale, out int mx, out int my, out Rect ext, bool zoomed = true)
         {
             bool fill = Ps2Art.FillScreen;
             // on a phone the touch controls take the bottom of the screen; the picture may then
@@ -802,12 +838,18 @@ namespace PhantasyStar2
             // sideways: the picture in the middle, the full height (the controls either side)
             float top = fill ? (Screen.height - H * scale) / 2 :
                         Ps2TouchPad.Shown ? (Ps2TouchPad.Landscape ? (Screen.height - H * scale) / 2 : 24) : 4;
+            if (zoomed && MapView && Zoom != 1f)
+            {   // zoomed about the picture's middle
+                float cy = top + H * scale / 2;
+                scale *= Zoom;
+                top = cy - H * scale / 2;
+            }
             r = new Rect((Screen.width - W * scale) / 2, top, W * scale, H * scale);
             mx = my = 0;
             if (fill)
             {
-                mx = Math.Min(480, Mathf.CeilToInt(Math.Max(0, r.x) / scale));
-                my = Math.Min(480, Mathf.CeilToInt(Math.Max(0, r.y) / scale));
+                mx = Math.Min(640, Mathf.CeilToInt(Math.Max(0, r.x) / scale));
+                my = Math.Min(640, Mathf.CeilToInt(Math.Max(0, r.y) / scale));
             }
             ext = new Rect(r.x - mx * scale, r.y - my * scale, (W + 2 * mx) * scale, (H + 2 * my) * scale);
         }
@@ -2046,6 +2088,7 @@ namespace PhantasyStar2
             }
             foreach (var (tex, x, y, w, h) in hiRes)
                 GUI.DrawTexture(new Rect(r.x + x * scale, r.y + y * scale, w * scale, h * scale), tex, ScaleMode.StretchToFill, true);
+            Layout(out r, out scale, out _, out _, out _, false);      // the windows at their own size, whatever the zoom
             Ps2TouchPad.Draw();
 
             if (style == null) style = new GUIStyle(GUI.skin.label) { fontSize = 13, richText = true };
