@@ -16,12 +16,19 @@ One folder per figure: `front.png`, `left.png` (figure faces image-left), `right
 - Then redrawn in an A-pose (arms ~45 degrees out, hands clear of the thighs) so she rigs cleanly; the first model had a hand fused to her thigh.
 - Left, right and back: Tripo's multiview from the A-pose front (Tripo's image tool refused back views of her). The back was checked against `BTLDAT/0213`; its hair is a little fuller than the battle figure's.
 
+## party/03_rudo
+
+- Front: Tripo Studio *Generate Image* from `EVENT/0038` + `EVENT/0039` and a face close-up, drawn in an A-pose.
+- Back: same tool from the front + `BTLDAT/0214` (back plate with two red lights and a grille).
+- Left and right: generated separately (his outfit is not symmetrical: the red chest plate is on his left).
+
 ## Models
 
 Each figure folder has `model.glb`: the Tripo multiview model (HD v3.1, ~1M triangles, 8K PBR textures, lighting removed), made from that folder's four views after Tripo upscaled them. It is Tripo's raw output with meshopt compression (`EXT_meshopt_compression`); most engines read it directly, and `npx @gltf-transform/cli copy model.glb plain.glb` decompresses it for Blender. No matte pass (it dulled the anime look).
 
 - `party/01_rolf/model.glb`: Tripo model 01a22a92-aa8f-7a9c-8710-ad7521840b9b
 - `party/02_nei/model.glb`: Tripo model 01a22d51-7efc-792c-81fd-e852e887d74c (A-pose)
+- `party/03_rudo/model.glb`: Tripo model 01a22db4-930d-7859-973b-205edc9aa0b3 (A-pose)
 
 ## Rigs and animations
 
@@ -29,3 +36,4 @@ Each figure folder also has `rigged.glb` (Tripo auto-rig, Unity-style humanoid s
 
 - Rolf: rigged model 01a22cc6-73f0-75af-b256-8b9f1cc58215
 - Nei: rigged model 01a22d53-d50c-7815-91c4-2e591d9f8f46 (her slash clip ends with the left hand pushed into the hip: a clip-fit issue, fix in Unity with arm spacing or IK)
+- Rudo: rigged model 01a22db7-15d0-7d5d-bbdf-56e476ac1da9
