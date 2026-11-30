@@ -747,6 +747,216 @@ namespace PhantasyStar2
         readonly Color32[] partyLayer = new Color32[W * H];
         readonly List<(Texture2D tex, Rect uv, float x, float y, float w, float h)> hiSprites = new List<(Texture2D, Rect, float, float, float, float)>();
         Texture2D partyTex;
+
+        // ---- fill screen (Ps2Art.FillScreen) -----------------------------------------------------
+        // The game's 320 x 224 picture stays in the middle; around it, `aroundMode` says what fills
+        // the rest of the screen: more of the map (painted into `around`, aw x ah engine pixels,
+        // the picture's corner at (amx, amy) in it), the background picture mirrored out past its
+        // edges, a plain colour, or black. Kept as it was while the screen fades out, so the
+        // margins fade with the picture they belong to.
+        enum Around { Black, Map, Back, Solid }
+        Around aroundMode;
+        Color32[] around = new Color32[0];
+        Color32[] aroundRows = new Color32[0];
+        Texture2D aroundTex;
+        int aw, ah, amx, amy;
+        Texture2D aroundBack;
+        Color aroundTint = Color.white;
+        Color32 aroundSolid;
+        bool aroundHi;                            // the map margins on a gen2 field at its full size
+        int fieldCamX, fieldCamY;                 // the camera of the gen2 field drawn (with the shake)
+        readonly Dictionary<string, Texture2D> backTex = new Dictionary<string, Texture2D>();
+
+        /// <summary>Where the game's picture goes on the screen and at what size; in fill screen, how
+        /// many engine pixels of margin there are around it, and the whole area they make.</summary>
+        void Layout(out Rect r, out float scale, out int mx, out int my, out Rect ext)
+        {
+            bool fill = Ps2Art.FillScreen;
+            // on a phone the touch controls take the bottom of the screen; the picture may then
+            // scale by any amount (whole steps leave too much unused on phone screens)
+            float room = fill ? 0 : Ps2TouchPad.Shown ? Ps2TouchPad.Height + 8 : 140;
+            float fit = Mathf.Min(Screen.width / (float)W, (Screen.height - room) / (float)H);
+            scale = Ps2TouchPad.Shown || fill ? Mathf.Max(1f, fit) : Mathf.Max(1f, Mathf.Floor(fit));
+            // sideways: the picture in the middle, the full height (the controls either side)
+            float top = fill ? (Screen.height - H * scale) / 2 :
+                        Ps2TouchPad.Shown ? (Ps2TouchPad.Landscape ? (Screen.height - H * scale) / 2 : 24) : 4;
+            r = new Rect((Screen.width - W * scale) / 2, top, W * scale, H * scale);
+            mx = my = 0;
+            if (fill)
+            {
+                mx = Math.Min(480, Mathf.CeilToInt(Math.Max(0, r.x) / scale));
+                my = Math.Min(480, Mathf.CeilToInt(Math.Max(0, r.y) / scale));
+            }
+            ext = new Rect(r.x - mx * scale, r.y - my * scale, (W + 2 * mx) * scale, (H + 2 * my) * scale);
+        }
+
+        /// <summary>The fade's state, for the margins: they are covered by black or white this much.</summary>
+        (Color c, float a) MarginFade()
+        {
+            float k = Mathf.Clamp01(fadeK / (float)FadeFrames);
+            switch (fadeStage)
+            {
+                case Fade.Out: return (Color.black, k);
+                case Fade.InFromBlack: return (Color.black, 1 - k);
+                case Fade.OutToWhite: return (Color.white, k);
+                case Fade.InFromWhite: return (Color.white, 1 - k);
+            }
+            return (Color.black, 0);
+        }
+
+        bool AroundFrozen => fadeStage == Fade.Out || fadeStage == Fade.OutToWhite;
+
+        /// <summary>A 320 x 224 picture (Ps2Art.Screen) as a texture, for the margins.</summary>
+        Texture2D BackTexture(string key)
+        {
+            if (key == null) return null;
+            if (backTex.TryGetValue(key, out var t)) return t;
+            var img = Ps2Art.Screen(key);
+            if (img != null)
+            {
+                t = new Texture2D(img.w, img.h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+                var px = new Color32[img.w * img.h];
+                for (int y = 0; y < img.h; y++) Array.Copy(img.px, y * img.w, px, (img.h - 1 - y) * img.w, img.w);
+                t.SetPixels32(px);
+                t.Apply(false, true);
+            }
+            backTex[key] = t;
+            return t;
+        }
+
+        void SetAroundBack(Texture2D tex, Color tint)
+        {
+            if (AroundFrozen) return;
+            aroundMode = tex != null ? Around.Back : Around.Black;
+            aroundBack = tex;
+            aroundTint = tint;
+        }
+
+        void SetAround(Around mode, Color32 solid = default)
+        {
+            if (AroundFrozen) return;
+            aroundMode = mode;
+            aroundSolid = solid;
+        }
+
+        /// <summary>The map's margins: its blocks around the picture (or, on a gen2 field at full
+        /// size, only the sprites gen2 has no picture of), black past the edges of a map that
+        /// does not wrap; the people in them are added by Draw.</summary>
+        void BeginAroundMap(int camX, int camY, bool hi)
+        {
+            Layout(out _, out _, out amx, out amy, out _);
+            aw = W + 2 * amx; ah = H + 2 * amy;
+            if (around.Length != aw * ah) { around = new Color32[aw * ah]; aroundRows = new Color32[aw * ah]; }
+            aroundHi = hi;
+            if (hi) { Array.Clear(around, 0, around.Length); return; }
+            if (!Ps2Art.DrawMap(game.Game, around, aw, ah, camX - amx, camY - amy, false))
+                for (int i = 0; i < around.Length; i++) around[i] = new Color32(0, 0, 0, 255);
+            BlackOutside(camX, camY);
+        }
+
+        void BlackOutside(int camX, int camY)
+        {
+            var g = game.Game;
+            if (g.scroll_mode == 0) return;                  // the map wraps
+            int mw = g.camera_max_x, mh = g.camera_max_y;
+            var black = new Color32(0, 0, 0, 255);
+            for (int y = 0; y < ah; y++)
+            {
+                int wy = camY - amy + y;
+                bool rowOut = wy < 0 || wy >= mh;
+                for (int x = 0; x < aw; x++)
+                {
+                    int wx = camX - amx + x;
+                    if (rowOut || wx < 0 || wx >= mw) around[y * aw + x] = black;
+                }
+            }
+        }
+
+        void EndAroundMap(int camX, int camY, bool drawnBlocks)
+        {
+            if (!aroundHi && drawnBlocks)
+            {
+                Ps2Art.DrawMap(game.Game, around, aw, ah, camX - amx, camY - amy, true);    // roofs, treetops
+                BlackOutside(camX, camY);
+            }
+            if (whiteFade > 0 && !aroundHi) Whiten(around, whiteFade);
+            if (aroundTex == null || aroundTex.width != aw || aroundTex.height != ah)
+            {
+                if (aroundTex != null) Destroy(aroundTex);
+                aroundTex = new Texture2D(aw, ah, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            }
+            for (int y = 0; y < ah; y++) Array.Copy(around, y * aw, aroundRows, (ah - 1 - y) * aw, aw);
+            aroundTex.SetPixels32(aroundRows);
+            aroundTex.Apply(false);
+            aroundMode = Around.Map;
+        }
+
+        /// <summary>The background picture `tex` (its part `uv` is the game's picture, drawn at
+        /// `core`) carried out to `ext`: each margin is the picture's edge, mirrored.</summary>
+        static void DrawMirrored(Texture2D tex, Rect uv, Rect core, Rect ext)
+        {
+            float L = core.x - ext.x, R = ext.xMax - core.xMax, T = core.y - ext.y, B = ext.yMax - core.yMax;
+            float swL = uv.width * Mathf.Min(1, L / core.width), swR = uv.width * Mathf.Min(1, R / core.width);
+            float shT = uv.height * Mathf.Min(1, T / core.height), shB = uv.height * Mathf.Min(1, B / core.height);
+            var xs = new[] { (ext.x, L, uv.x + swL, -swL), (core.x, core.width, uv.x, uv.width), (core.xMax, R, uv.xMax, -swR) };
+            var ys = new[] { (ext.y, T, uv.yMax, -shT), (core.y, core.height, uv.y, uv.height), (core.yMax, B, uv.y + shB, -shB) };
+            for (int i = 0; i < 3; i++)
+                for (int j = 0; j < 3; j++)
+                {
+                    if (i == 1 && j == 1) continue;
+                    var (dx, dw, ux, uw) = xs[i];
+                    var (dy, dh, uy, uh) = ys[j];
+                    if (dw <= 0 || dh <= 0) continue;
+                    GUI.DrawTextureWithTexCoords(new Rect(dx, dy, dw, dh), tex, new Rect(ux, uy, uw, uh), false);
+                }
+        }
+
+        /// <summary>The margins, drawn under the game's picture.</summary>
+        void DrawAround(Rect r, float scale, int mx, int my, Rect ext)
+        {
+            var was = GUI.color;
+            GUI.color = Color.black;
+            GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
+            GUI.color = was;
+            switch (aroundMode)
+            {
+                case Around.Map:
+                    if (aroundTex == null) break;
+                    if (aroundHi && fieldHiRes)
+                    {
+                        // gen2's field at full size: the part of its picture inside the map
+                        float fw = fieldBack.width / 2f, fh = fieldBack.height / 2f;
+                        float x0 = Mathf.Max(0, fieldCamX - mx), y0 = Mathf.Max(0, fieldCamY - my);
+                        float x1 = Mathf.Min(fw, fieldCamX - mx + W + 2 * mx), y1 = Mathf.Min(fh, fieldCamY - my + H + 2 * my);
+                        if (x1 > x0 && y1 > y0)
+                        {
+                            var dst = new Rect(ext.x + (x0 - (fieldCamX - mx)) * scale, ext.y + (y0 - (fieldCamY - my)) * scale, (x1 - x0) * scale, (y1 - y0) * scale);
+                            var uv = new Rect(x0 / fw, 1f - y1 / fh, (x1 - x0) / fw, (y1 - y0) / fh);
+                            GUI.DrawTextureWithTexCoords(dst, fieldBack, uv, false);
+                        }
+                    }
+                    GUI.DrawTexture(ext, aroundTex, ScaleMode.StretchToFill, true);
+                    break;
+                case Around.Back:
+                    if (aroundBack == null) break;
+                    GUI.color = aroundTint;
+                    DrawMirrored(aroundBack, new Rect(0, 0, 1, 1), r, ext);
+                    GUI.color = was;
+                    break;
+                case Around.Solid:
+                    GUI.color = aroundSolid;
+                    GUI.DrawTexture(ext, Texture2D.whiteTexture);
+                    GUI.color = was;
+                    break;
+            }
+            var (fc, fa) = MarginFade();
+            if (fa > 0)
+            {
+                GUI.color = new Color(fc.r, fc.g, fc.b, fa);
+                GUI.DrawTexture(ext, Texture2D.whiteTexture);
+                GUI.color = was;
+            }
+        }
         // the kinds of people and animals gen2 draws a shadow under (not chests, doors and the like)
         static readonly string[] Shadowed = { "young_man", "young_woman", "old_man", "child", "dezolian", "motavian",
                                               "musk_cat", "esper", "earthman" };
@@ -756,7 +966,7 @@ namespace PhantasyStar2
             hiRes.Clear();
             fieldHiRes = false;
             battleHiRes = false;
-            if (naming != null) { PaintBack("black"); Present(); return; }   // the original names the hero on black
+            if (naming != null) { SetAround(Around.Black); PaintBack("black"); Present(); return; }   // the original names the hero on black
             if (front != null)
             {
                 Ps2Image art = Ps2Art.Screen(front.Picture) ?? Ps2Art.Picture(front.Picture);
@@ -775,6 +985,9 @@ namespace PhantasyStar2
                 screen.Apply(false);
                 if ((front.Fade == 0 || front.Fade > 0 && shown >= 1f) && Ps2Art.Gen2Texture(front.Picture) is Texture2D big)
                     hiRes.Add((big, 0, 0, W, H));
+                if (front.Fade == 0 || front.Fade > 0 && shown >= 1f)
+                    SetAroundBack(Ps2Art.Gen2Texture(front.Picture) ?? BackTexture(Ps2Art.Screen(front.Picture) != null ? front.Picture : null), Color.white);
+                else SetAround(Around.Black);
                 return;
             }
             if (battle != null) { PaintBattle(); return; }
@@ -782,6 +995,7 @@ namespace PhantasyStar2
             if (MapNumber() != tileMap) LoadTiles();
             if (mapW <= 0 || mapH <= 0) return;
             Ps2.ps2_get_camera(game.Game, out int camX, out int camY, out _, out _);
+            int rawCamX = camX, rawCamY = camY;
             int[] shake = new int[4];
             Ps2.ps2_get_screen_shake(game.Game, shake);
             camX += shake[3]; camY += shake[1];
@@ -795,13 +1009,33 @@ namespace PhantasyStar2
             // the map: assembled from its blocks (G shows the collision tiles instead)
             bool drawn = !hiField && !showTiles && Ps2Art.DrawMap(game.Game, screenTop, W, H, camX, camY, false);
             if (!drawn && !hiField) DrawTiles(camX, camY);
+            bool fillMap = Ps2Art.FillScreen && !showTiles && !AroundFrozen;
+            if (fillMap) BeginAroundMap(camX, camY, hiField);
+            fieldCamX = camX; fieldCamY = camY;
 
             // actors, back to front (higher on screen first)
             drawOrder.Clear();
+            var gm = game.Game;
             for (int slot = 0; slot < Ps2Session.ActorSlots; slot++)
             {
                 if (!game.GetActor(slot, out actors[slot])) continue;
-                if ((actors[slot].Flags & ActorFlags.OnScreen) == 0) continue;
+                if (fillMap)
+                {
+                    // fill screen: everyone near enough to show in the margins, placed from where
+                    // they are on the map (the engine works out screen places for its picture only)
+                    if ((actors[slot].Flags & ActorFlags.Hidden) != 0) continue;
+                    int dx = actors[slot].x - rawCamX, dy = actors[slot].y - rawCamY;
+                    if (gm.scroll_mode == 0 && gm.camera_max_x > 0 && gm.camera_max_y > 0)
+                    {   // a map that wraps: the nearer way round
+                        int mw = gm.camera_max_x, mh = gm.camera_max_y;
+                        dx = ((dx % mw) + mw + mw / 2) % mw - mw / 2;
+                        dy = ((dy % mh) + mh + mh / 2) % mh - mh / 2;
+                    }
+                    bool inside = (actors[slot].Flags & ActorFlags.OnScreen) != 0;
+                    if (!inside && (dx < -amx - 48 || dx > W + amx + 48 || dy < -amy - 48 || dy > H + amy + 64)) continue;
+                    if (!inside) { actors[slot].screenX = dx + 128; actors[slot].screenY = dy + 128; }
+                }
+                else if ((actors[slot].Flags & ActorFlags.OnScreen) == 0) continue;
                 drawOrder.Add(slot);
             }
             drawOrder.Sort((p, q) => actors[p].screenY != actors[q].screenY ? actors[p].screenY.CompareTo(actors[q].screenY) : q.CompareTo(p));
@@ -823,6 +1057,7 @@ namespace PhantasyStar2
                 {
                     // gen2's party sprite (same cells as the party sheet), and the original's for the fades
                     Ps2Art.Blit(psheet, pcell, partyLayer, W, H, sx, sy);
+                    if (fillMap && !hiField) Ps2Art.Blit(psheet, pcell, around, aw, ah, sx + amx, sy + amy);
                     int row = pcell / 12, col = pcell % 12;
                     float pw = partyTex.width, ph = partyTex.height;
                     hiSprites.Add((Ps2Gen2Battle.Shadow(), new Rect(0, 0, 1, 1), sx - 8, sy + 4, 16, 7));   // gen2's shadow
@@ -851,6 +1086,11 @@ namespace PhantasyStar2
                     int k = MapTween(slot, sheet, cell, out int from);
                     if (from >= 0) Ps2Art.Blit(sheet, from, cell, k, screenTop, W, H, sx, sy);     // step 0: the old frame
                     else Ps2Art.Blit(sheet, cell, screenTop, W, H, sx, sy);
+                    if (fillMap)
+                    {
+                        if (from >= 0) Ps2Art.Blit(sheet, from, cell, k, around, aw, ah, sx + amx, sy + amy);
+                        else Ps2Art.Blit(sheet, cell, around, aw, ah, sx + amx, sy + amy);
+                    }
                     continue;
                 }
                 if (a.id == Ids.OBJ_INVISIBLE_BLOCK || a.id == Ids.OBJ_INVISIBLE_BLOCK2) continue;
@@ -875,6 +1115,8 @@ namespace PhantasyStar2
                 fieldUv = new Rect(camX * 2 / tw, 1f - (camY * 2 + H * 2) / th, W * 2 / tw, H * 2 / th);
             }
             if (drawn) Ps2Art.DrawMap(game.Game, screenTop, W, H, camX, camY, true);   // roofs, treetops
+            if (fillMap) EndAroundMap(camX, camY, drawn || game.Game.gen2 != null && !hiField);
+            else if (!Ps2Art.FillScreen || showTiles) SetAround(Around.Black);
             if (whiteFade > 0) Whiten(screenTop, whiteFade);
             Present();
             if (hiField && fadeStage == Fade.None)
@@ -1242,7 +1484,7 @@ namespace PhantasyStar2
         void DrawFront(Rect r, float scale)
         {
             if (front.Options.Count > 0)
-                Window(r, scale, 88, 140, 144, 16 + 12 * front.Options.Count, MenuText("", front.Options, front.Cursor, 3));
+                Window(r, scale, 88, 140, 144, 16 + 12 * front.Options.Count, MenuText("", front.Options, front.Cursor, front.Options.Count));
             if (front.Message != null && (front.TextX > 0 || front.Credits))
             {
                 // the ending writes on the picture itself: the last words beside each companion,
@@ -1420,6 +1662,12 @@ namespace PhantasyStar2
                     if (Ps2Gen2Battle.PlaceTech(tech, fcell, fx, fy, out var fat, out var ftex, out var fuv)) battleHi.Add((ftex, fuv, fat));
                 }
             }
+            if (Ps2Art.FillScreen)
+            {
+                if (motherBrain != null) SetAround(Around.Black);
+                else SetAroundBack(Ps2Art.Gen2 && g2back != null ? g2back : BackTexture("battle"),
+                                   battleView.RedFlash ? new Color(1f, 0.3f, 0.3f, 1f) : Color.white);
+            }
             Present();
             if (hi && fadeStage == Fade.None)
             {
@@ -1457,6 +1705,11 @@ namespace PhantasyStar2
                     Fill(219, 35, 90, 90, new Color32(26, 38, 140, 255));
                     Ps2Art.Draw(rolf, screenTop, W, H, 224, 40);
                 }
+            }
+            if (Ps2Art.FillScreen)
+            {
+                if (full) SetAroundBack(Ps2Art.Gen2Texture(picture) ?? BackTexture(picture), Color.white);
+                else SetAround(Around.Solid, new Color32(8, 8, 24, 255));
             }
             Present();
             if (fadeStage == Fade.None)
@@ -1727,15 +1980,11 @@ namespace PhantasyStar2
         void OnGUI()
         {
             if (game == null || screen == null) return;
-            // on a phone the touch controls take the bottom of the screen; the picture may then
-            // scale by any amount (whole steps leave too much unused on phone screens)
-            float room = Ps2TouchPad.Shown ? Ps2TouchPad.Height + 8 : 140;
-            float fit = Mathf.Min(Screen.width / (float)W, (Screen.height - room) / (float)H);
-            float scale = Ps2TouchPad.Shown ? Mathf.Max(1f, fit) : Mathf.Max(1f, Mathf.Floor(fit));
-            // sideways: the picture in the middle, the full height (the controls either side)
-            float top = Ps2TouchPad.Shown ? (Ps2TouchPad.Landscape ? (Screen.height - H * scale) / 2 : 24) : 4;
-            var r = new Rect((Screen.width - W * scale) / 2, top, W * scale, H * scale);
-            if (fieldHiRes) GUI.DrawTextureWithTexCoords(r, fieldBack, fieldUv, false);
+            Layout(out var r, out float scale, out int fmx, out int fmy, out var ext);
+            bool fill = Ps2Art.FillScreen;
+            if (fill) DrawAround(r, scale, fmx, fmy, ext);
+            bool hiMargins = fill && fieldHiRes && aroundMode == Around.Map && aroundHi;
+            if (fieldHiRes && !hiMargins) GUI.DrawTextureWithTexCoords(r, fieldBack, fieldUv, false);
             if (battleHiRes)
             {
                 // the backdrop goes red while the party is hurt (the original turns its colour 0 red)
@@ -1751,12 +2000,28 @@ namespace PhantasyStar2
             GUI.DrawTexture(r, screen, ScaleMode.StretchToFill, fieldHiRes || battleHiRes);
             if (fieldHiRes && partyTex != null)
             {
-                GUI.BeginGroup(r);                                // clipped to the game screen
+                // clipped to the game screen (in fill screen, to the whole area)
+                var area = hiMargins ? ext : r;
+                int ox = hiMargins ? fmx : 0, oy = hiMargins ? fmy : 0;
+                GUI.BeginGroup(area);
                 foreach (var (tex, uv, x, y, w, h) in hiSprites)
-                    GUI.DrawTextureWithTexCoords(new Rect(x * scale, y * scale, w * scale, h * scale), tex, uv, true);
+                    GUI.DrawTextureWithTexCoords(new Rect((x + ox) * scale, (y + oy) * scale, w * scale, h * scale), tex, uv, true);
                 GUI.EndGroup();
             }
-            if (fieldHiRes && fieldTop != null) GUI.DrawTextureWithTexCoords(r, fieldTop, fieldUv, true);
+            if (fieldHiRes && fieldTop != null)
+            {
+                if (hiMargins)
+                {
+                    float fw = fieldTop.width / 2f, fh = fieldTop.height / 2f;
+                    float x0 = Mathf.Max(0, fieldCamX - fmx), y0 = Mathf.Max(0, fieldCamY - fmy);
+                    float x1 = Mathf.Min(fw, fieldCamX + W + fmx), y1 = Mathf.Min(fh, fieldCamY + H + fmy);
+                    if (x1 > x0 && y1 > y0)
+                        GUI.DrawTextureWithTexCoords(new Rect(ext.x + (x0 - (fieldCamX - fmx)) * scale, ext.y + (y0 - (fieldCamY - fmy)) * scale,
+                                                              (x1 - x0) * scale, (y1 - y0) * scale), fieldTop,
+                                                     new Rect(x0 / fw, 1f - y1 / fh, (x1 - x0) / fw, (y1 - y0) / fh), true);
+                }
+                else GUI.DrawTextureWithTexCoords(r, fieldTop, fieldUv, true);
+            }
             foreach (var (tex, x, y, w, h) in hiRes)
                 GUI.DrawTexture(new Rect(r.x + x * scale, r.y + y * scale, w * scale, h * scale), tex, ScaleMode.StretchToFill, true);
             Ps2TouchPad.Draw();
@@ -1774,7 +2039,7 @@ namespace PhantasyStar2
             }
             sb.Append($"meseta {Ps2.ps2_get_money(game.Game)}\n");
             foreach (var l in log) sb.Append(l).Append("   ");
-            if (!Ps2TouchPad.Shown) GUI.Label(new Rect(8, r.yMax + 6, Screen.width - 16, 130), sb.ToString(), style);   // the controls are there on a phone
+            if (!Ps2TouchPad.Shown && !fill) GUI.Label(new Rect(8, r.yMax + 6, Screen.width - 16, 130), sb.ToString(), style);   // the controls are there on a phone
 
             if (naming != null) { DrawDialogue(r, scale, naming); return; }
             if (front != null) { DrawFront(r, scale); return; }

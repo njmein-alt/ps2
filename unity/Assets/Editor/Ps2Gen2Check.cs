@@ -89,6 +89,7 @@ namespace PhantasyStar2.EditorTools
             for (int i = 0; i + 1 < a.Length; i++) if (a[i] == "-ps2shots") dir = a[i + 1];
             // -ps2original: the same steps with the original's graphics, to compare
             Ps2Art.Gen2 = Array.IndexOf(a, "-ps2original") < 0;
+            Ps2Art.FillScreen = Array.IndexOf(a, "-ps2fill") >= 0;     // -ps2fill: in fill screen
             Directory.CreateDirectory(dir);
             SessionState.SetString(KeyDir, dir);
             EditorSceneManager.OpenScene("Assets/Scenes/Ps2Test.unity");

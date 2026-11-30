@@ -259,6 +259,13 @@ namespace PhantasyStar2.EditorTools
                    $"title graphics option: {title.Choice} {Ps2Art.Gen2} {title.Options[2]}");
             title.Press(Buttons.A);
             Expect(Ps2Art.Gen2 == gen2, "title graphics option: switched back");
+            // the fill screen option, last on the menu, switched in place too
+            bool fill = Ps2Art.FillScreen;
+            title.Press(Buttons.Down); title.Press(Buttons.A);
+            Expect(title.Choice == FrontChoice.None && Ps2Art.FillScreen != fill && title.Options[3] == (fill ? "SCREEN FIT" : "SCREEN FILL"),
+                   $"title fill option: {title.Choice} {Ps2Art.FillScreen} {title.Options[3]}");
+            title.Press(Buttons.A);
+            Expect(Ps2Art.FillScreen == fill, "title fill option: switched back");
             title.Press(Buttons.Down); title.Press(Buttons.A);
             Expect(title.Choice == FrontChoice.NewGame, $"title: Down from the last line: {title.Choice}");
             title = Ps2FrontEnd.Title(true);

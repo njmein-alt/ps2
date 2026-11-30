@@ -395,6 +395,26 @@ namespace PhantasyStar2
 
         /// <summary>Draw in-between frames (off: only the original's frames). A title menu
         /// option; kept between runs (PlayerPrefs "ps2.smooth").</summary>
+        /// <summary>Fill screen (a title menu option, kept: PlayerPrefs "ps2.fill"): the game's
+        /// picture stays the same size in the middle, and the rest of the screen shows more of the
+        /// map, of the battle's room or of the scene's picture; the touch controls lie over it.</summary>
+        public static bool FillScreen
+        {
+            get
+            {
+                if (fill < 0) fill = PlayerPrefs.GetInt("ps2.fill", 0);
+                return fill != 0;
+            }
+            set
+            {
+                fill = value ? 1 : 0;
+                PlayerPrefs.SetInt("ps2.fill", fill);
+                PlayerPrefs.Save();
+            }
+        }
+
+        static int fill = -1;
+
         public static bool Tweening
         {
             get

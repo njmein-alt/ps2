@@ -11,7 +11,7 @@ using System.Collections.Generic;
 namespace PhantasyStar2
 {
     public enum FrontKind { Title, Intro, Ending, GameOver }
-    public enum FrontChoice { None, NewGame, Continue, ToTitle, Smooth, Graphics }
+    public enum FrontChoice { None, NewGame, Continue, ToTitle, Smooth, Graphics, Fill }
 
     public sealed class Ps2FrontEnd
     {
@@ -61,6 +61,8 @@ namespace PhantasyStar2
             f.Add(SmoothLabel, FrontChoice.Smooth);
             // not in the original: the generation:2 remake's pictures (Ps2Art.Gen2)
             f.Add(GraphicsLabel, FrontChoice.Graphics);
+            // not in the original: the whole screen filled (Ps2Art.FillScreen)
+            f.Add(FillLabel, FrontChoice.Fill);
             return f;
         }
 
@@ -131,6 +133,11 @@ namespace PhantasyStar2
                         Ps2Art.Gen2 = !Ps2Art.Gen2;
                         options[Cursor] = GraphicsLabel;
                     }
+                    else if (choices[Cursor] == FrontChoice.Fill)
+                    {
+                        Ps2Art.FillScreen = !Ps2Art.FillScreen;
+                        options[Cursor] = FillLabel;
+                    }
                     else Choice = choices[Cursor];
                 }
                 return;
@@ -142,6 +149,8 @@ namespace PhantasyStar2
         }
 
         static string GraphicsLabel => Ps2Art.Gen2 ? "GRAPHICS GEN 2" : "GRAPHICS ORIGINAL";
+
+        static string FillLabel => Ps2Art.FillScreen ? "SCREEN FILL" : "SCREEN FIT";
 
         static string SmoothLabel => Ps2Art.Tweening ? "SMOOTH ANIM ON" : "SMOOTH ANIM OFF";
 

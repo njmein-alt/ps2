@@ -35,6 +35,7 @@ namespace PhantasyStar2.EditorTools
             for (int i = 0; i + 1 < a.Length; i++) if (a[i] == "-ps2shots") dir = a[i + 1];
             // -ps2gen2: the whole check in the Gen 2 graphics mode (else in the original's)
             PhantasyStar2.Ps2Art.Gen2 = Array.IndexOf(a, "-ps2gen2") >= 0;
+            PhantasyStar2.Ps2Art.FillScreen = Array.IndexOf(a, "-ps2fill") >= 0;     // -ps2fill: in fill screen
             Directory.CreateDirectory(dir);
             SessionState.SetString(KeyDir, dir);
             EditorSceneManager.OpenScene("Assets/Scenes/Ps2Test.unity");
