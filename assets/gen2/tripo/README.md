@@ -40,6 +40,12 @@ One folder per figure: `front.png`, `left.png` (figure faces image-left), `right
 - Back: same tool from the front + `BTLDAT/0217` (long wavy hair down her back).
 - Left: same tool, with the skirt slit on her left side. Right: a slit-free side render mirrored (Tripo kept drawing her facing left).
 
+## party/07_kain
+
+- Front: Tripo Studio *Generate Image* from `EVENT/0046` + `EVENT/0047` and a face close-up, drawn in an A-pose.
+- Back: same tool from the front + `BTLDAT/0218` (spiky hair, black collar strap, seam lines across the back). The quilted knee pads also show on the backs of the knees.
+- Left and right: generated separately (the name patch is on his right chest, the dark badge on his left).
+
 ## Models
 
 Each figure folder has `model.glb`: the Tripo multiview model (HD v3.1, ~1M triangles, 8K PBR textures, lighting removed), made from that folder's four views after Tripo upscaled them. It is Tripo's raw output with meshopt compression (`EXT_meshopt_compression`); most engines read it directly, and `npx @gltf-transform/cli copy model.glb plain.glb` decompresses it for Blender. No matte pass (it dulled the anime look).
@@ -50,6 +56,7 @@ Each figure folder has `model.glb`: the Tripo multiview model (HD v3.1, ~1M tria
 - `party/04_amy/model.glb`: Tripo model 01a22dce-a510-79a5-ac52-bc19985c90c1 (A-pose)
 - `party/05_hugh/model.glb`: Tripo model 01a22dd5-f85d-7f1e-b7a0-30cabebdd81f (A-pose)
 - `party/06_anna/model.glb`: Tripo model 01a22ddb-866e-714a-a419-636ff37910b4 (A-pose)
+- `party/07_kain/model.glb`: Tripo model 01a22ddf-4ab2-7d9e-940c-a3cba745210b (A-pose)
 
 ## Rigs and animations
 
@@ -61,3 +68,4 @@ Each figure folder also has `rigged.glb` (Tripo auto-rig, Unity-style humanoid s
 - Amy: rigged model 01a22dd5-4a5a-79fa-9081-edb7ef10c73e (her poncho is one piece with the body, so it bends with the torso; add bones or cloth in Unity for a looser poncho. In the deepest slash frame her fists touch the skirt hem.)
 - Hugh: rigged model 01a22ddd-57ff-7824-9288-3f5c3bb42c54 (the scarf's back tail is weighted to the body, so it swings as a stiff flap and passes between the legs; give it its own bones or cloth in Unity)
 - Anna: rigged model 01a22de0-9bb0-7928-aae4-c7be8c9c72c1 (her long hair moves as one mass with the head and falls over her face at the deepest slash bend; add hair bones in Unity for loose hair)
+- Kain: rigged model 01a22de2-e852-7421-970b-79209c578a5a (clean: gloves and hands keep their shape in both clips)
