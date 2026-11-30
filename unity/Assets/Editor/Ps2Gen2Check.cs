@@ -21,6 +21,8 @@ namespace PhantasyStar2.EditorTools
         static double t0 = -1, until, giveUp;
         static int phase, town = 5, dirIndex, floorAt, thingAt;
         // (map, object slot): the dams' control panels (0x38), doors (0x3B, 0x3C) and the lab's 0x37
+        static int fallAt;
+        static readonly int[] FallFloors = { 69, 71, 22, 21 };      // Naval F2 and F4, the Crevice's two upper floors
         static int afterMsg = 90;
         static double since;
         static bool faceDown;
@@ -34,6 +36,7 @@ namespace PhantasyStar2.EditorTools
         };
         static readonly int[] DungeonFloors =
         {
+            15, 22, 21, 20, 67, 68, 69, 70, 71, 19, 54, 55, 56, 57, 58, 59, 60, 61, 17, 16,
             13, 14, 64, 23, 24, 25, 26, 48, 49, 43, 44, 45, 46, 47, 40, 41, 42, 36, 37, 38, 39,
             51, 50, 52, 53, 76, 77, 78, 79, 80, 81, 82, 72, 73, 74, 75,
         };
@@ -160,7 +163,7 @@ namespace PhantasyStar2.EditorTools
                 {
                     var f = Ps2Gen2Fields.For(DungeonFloors[floorAt]);
                     if (f == null) { Note($"floor {DungeonFloors[floorAt]}: no field"); floorAt++; }
-                    else { s.PlayMap(f.map, f.anchors[0].my, f.anchors[0].mx); phase = 71; until = t + 4; }
+                    else { s.PlayMap(f.map, f.anchors[0].my, f.anchors[0].mx); phase = 71; until = t + 2.5; }
                 }
             }
             else if (phase == 71 && t > until) { Note($"floor {DungeonFloors[floorAt]}: " + Where(s)); Shot(dir, $"f-{DungeonFloors[floorAt]}.png"); floorAt++; phase = 70; until = t + 0.4; }
@@ -242,8 +245,36 @@ namespace PhantasyStar2.EditorTools
             else if (phase == 121 && (t > until || s.Session.Mode != GameMode.Map || s.SceneMenu != null))
             {
                 Note($"chamber: after {t - since:F0} s: {Where(s)}");
-                Shot(dir, "m4-chamber.png"); phase = 99; until = t + 1.5;
+                Shot(dir, "m4-chamber.png"); phase = 130; fallAt = 0; until = t + 1.5;
             }
+            // walking off a ledge: Naval's void (down to the floor below, or on down), the
+            // Crevice's holes (where gen2 lands one)
+            else if (phase == 130 && t > until)
+            {
+                if (fallAt >= FallFloors.Length || !Ps2Art.Gen2) { phase = 99; until = t + 0.5; }
+                else
+                {
+                    int map = FallFloors[fallAt];
+                    var f = Ps2Gen2Fields.For(map);
+                    s.PlayMap(map, f.anchors[0].my, f.anchors[0].mx);
+                    var g = s.Session.Game;
+                    bool placed = false;
+                    for (int y = 16; y < f.h - 16 && !placed; y += 16)
+                        for (int x = 16; x < f.w - 32 && !placed; x += 16)
+                        {
+                            bool here = !f.CellSolid(y, x) && !f.CellPit(y, x) && f.TriggerAt(y, x, id => f.steps.ContainsKey(id) || f.holes.ContainsKey(id)) < 0;
+                            bool drop = !f.CellSolid(y, x + 16) && (f.CellPit(y, x + 16) || f.TriggerAt(y, x + 16, id => f.holes.ContainsKey(id)) >= 0);
+                            if (!here || !drop) continue;
+                            g.map_y = (ushort)y; g.map_x = (ushort)x; g.gen2_pos_map = map;
+                            s.Session.BeginMap(); Ps2Art.MapLoaded(); placed = true;
+                        }
+                    if (!placed) { Note($"floor {map}: no ledge found"); fallAt++; }
+                    else { phase = 131; until = t + 2; }
+                }
+            }
+            else if (phase == 131 && t > until) { Note($"floor {FallFloors[fallAt]}, on the ledge: " + Where(s)); Shot(dir, $"n-{FallFloors[fallAt]}-ledge.png"); phase = 132; until = t + 3; }
+            else if (phase == 132) { held = Buttons.Right; if (s.Session.Game.map != FallFloors[fallAt] || t > until) { held = 0; phase = 133; until = t + 3; } }
+            else if (phase == 133 && t > until) { Note($"floor {FallFloors[fallAt]}, stepped off: " + Where(s)); Shot(dir, $"n-{FallFloors[fallAt]}-fell.png"); fallAt++; phase = 130; until = t + 0.3; }
             // the doors: shut, the gap cannot be walked; open (their flag set), it can
             else if (phase == 100 && t > until)
             {

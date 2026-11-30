@@ -15,6 +15,8 @@ field_NN.txt lines:
                                 (the overworlds' entrances)
     md H W                      the original map's size
     fall ID                     boxes numbered ID are a pit: stepping in drops a floor
+    void 1                      ... only where gen2's collision is solid under them (the towers' void)
+    hole ID Y X                 trigger ID is a hole: one lands on the floor below at (Y, X)
     gate SLOT Y X H W           the box is solid while the door in object SLOT is shut
     prism Y X                   the original's exit at tile (Y, X) needs the Prism (Dezolis)
     anchor MY MX GY GX          the original's position (MY, MX) is gen2's (GY, GX)
@@ -73,10 +75,14 @@ DUNGEONS = {
     'tube by Zema': {'maps': {64: 176}},
     'Green dam': {'maps': {48: 230, 49: 231}},
     'Blue dam': {'maps': {43: 221, 44: 222, 45: 223, 46: 224, 47: 225}, 'pits': {46, 47}},
-    'Red dam': {'maps': {40: 206, 41: 207, 42: 208}, 'pits': {41, 42}},
+    # (floor 1's one pit block of the original is solid wall in gen2: no pit there)
+    'Red dam': {'maps': {40: 206, 41: 207, 42: 208}, 'pits': {42}},
     'Yellow dam': {'maps': {36: 213, 37: 214, 38: 215, 39: 216}, 'pits': 'auto'},
     'Biosystems lab': {'maps': {51: 156, 50: 155, 52: 157, 53: 158}, 'pits': 'auto'},
     # the Underwater Passage is entered by the Maruera Gum (Ps2.Field.cs: a warp to 0x170, 0x700)
+    'tube with the locked door': {'maps': {15: 173}},
+    # the Crevice's holes (asm: its hole tiles drop to the floor below) are gen2's one-way exits
+    'Crevice': {'maps': {22: 246, 21: 245, 20: 244}},
     'Climatrol': {'maps': {19: 183, 54: 184, 55: 185, 56: 186, 57: 187, 58: 188, 59: 189, 60: 190, 61: 191},
                   'pits': 'auto', 'warps': {19: [(0x170, 0x700)]}},
     # the Prism's chest is put there by the code (Ps2.Map.cs), after the map's own things
@@ -91,9 +97,12 @@ DUNGEONS = {
                       'keep': {16: (5, [0, 1, 2, 3, 4])},
                       'place': {17: {0: (824, 464), 1: (824, 496), 2: (424, 408), 3: (424, 456), 4: (424, 504),
                                      5: (424, 552), 6: (488, 440), 7: (488, 520), 8: (351, 480), 9: (351, 480)}}},
+    'Naval': {'maps': {67: 264, 68: 265, 69: 266, 70: 267, 71: 268}, 'pits': 'auto', 'void': True},
     'Ikuto': {'maps': {76: 294, 77: 295, 78: 296, 79: 297, 80: 298, 81: 299, 82: 300},
               'pits': {77, 78, 79, 80, 81, 82}},
-    'Menobe': {'maps': {72: 256, 73: 257, 74: 258, 75: 259}, 'walls50': {73, 74, 75}},
+    # gen2's three Dezolis towers: the boxes 50 there let one walk off into the solid void
+    # ('void'; see Ps2.Gen2.cs). The original has no pits in Menobe, so there the void stays solid.
+    'Menobe': {'maps': {72: 256, 73: 257, 74: 258, 75: 259}},
 }
 # gen2's map numbers for the original's overworlds
 G2_OVERWORLD = {0: 75, 3: 114}
@@ -105,7 +114,13 @@ def gen2_exits():
     """gen2's exits, from the game program's table (assets/gen2/maps/exits.json,
     ps2cs/tools/gen2_map_exits.py): map -> {trigger id: gen2 map it leads to}."""
     raw = json.load(open(os.path.join(G2, 'exits.json'), encoding='utf-8'))
-    return {int(m): {int(t): d for t, d in v.items()} for m, v in raw.items()}
+    return {int(m): {int(t): d[0] for t, d in v.items()} for m, v in raw.items()}
+
+
+def gen2_arrivals():
+    """map -> {trigger id: the trigger of the target map one arrives at}."""
+    raw = json.load(open(os.path.join(G2, 'exits.json'), encoding='utf-8'))
+    return {int(m): {int(t): d[1] for t, d in v.items()} for m, v in raw.items()}
 
 
 def md_transitions(n):
@@ -229,14 +244,17 @@ def md_regions(n):
     return regions(free)
 
 
-def g2_regions(mask, boxes):
-    """The same of a gen2 floor (its mask in engine pixels): triggers are not walked through."""
+def g2_regions(mask, boxes, void=False):
+    """The same of a gen2 floor (its mask in engine pixels): triggers are not walked through.
+    `void`: the boxes 50 are no pits in the floor (the floor under them is floor)."""
     h, w = mask.shape[0] // 16, mask.shape[1] // 16
     free = np.zeros((h, w), bool)
     for y in range(h):
         for x in range(w):
             free[y, x] = mask[y * 16 + 1:y * 16 + 16:2, x * 16 + 1:x * 16 + 16:2].sum() * 10 <= 64 * 4
     for t in boxes:
+        if t['id'] == 50 and void:
+            continue
         if t['id'] == 50:                       # a pit: the cells whose middle is in a box
             free[(t['y'] + 15) // 32:(t['y'] + t['h'] + 15) // 32, (t['x'] + 15) // 32:(t['x'] + t['w'] + 15) // 32] = False
         else:
@@ -294,13 +312,17 @@ def dungeon(spec, objects):
         return (((t['y'] + t['h'] / 2) / gsize[n][0] - md[0] / size[n][0]) ** 2 +
                 ((t['x'] + t['w'] / 2) / gsize[n][1] - md[1] / size[n][1]) ** 2) ** 0.5
 
+    all_pits = spec.get('pits', ())
+    if all_pits == 'auto':
+        all_pits = {k for k in maps if has_pits(k)}
     # Which stairs a floor's walls let one walk between must be the same in both games. In the
     # original a stair's region is where one arrives by it; in gen2 the ground against its box.
     mine, theirs = {}, {}
     for n, m in maps.items():
         walls = [t for t in objects[f'{m:04d}']['triggers'] if t['id'] == 50] if n in spec.get('walls50', ()) else []
         mine[n] = md_regions(n)
-        theirs[n] = g2_regions(field_mask(m, walls), objects[f'{m:04d}']['triggers'])
+        theirs[n] = g2_regions(field_mask(m, walls), objects[f'{m:04d}']['triggers'],
+                               spec.get('void') or n not in all_pits)
     ends = []            # (floor, link, stair in the link, the original's region)
     for k, (a, b, pairs, ids) in enumerate(links):
         for q, (t, r) in enumerate(pairs):
@@ -405,11 +427,22 @@ def dungeon(spec, objects):
                 gh, gw = gsize[n]
                 # from the way out, towards the floor's middle
                 out[n]['arrive'].append((ay, ax, t, gh / 2 - t['y'], gw / 2 - t['x']))
+        # gen2's exits to another floor that are no stair of the original's: holes, one way down
+        # (the engine's hole tiles drop to the floor below; gen2 says where one lands)
+        lands = gen2_arrivals()[m]
+        for i, d in exits[m].items():
+            if d in maps.values() and d != m and i not in out[n]['steps']:
+                below = next(k for k, v in maps.items() if v == d)
+                assert below == n - 1, (n, i, below)
+                t = next(u for u in objects[f'{d:04d}']['triggers'] if u['id'] == lands[i])
+                out[n].setdefault('holes', {})[i] = ((t['y'] + t['h'] // 2) // 2, (t['x'] + t['w'] // 2) // 2)
         if n in spec.get('walls50', ()):
             out[n]['walls'] = [t for t in objects[f'{m:04d}']['triggers'] if t['id'] == 50]
         pits = spec.get('pits', ())
         if pits == 'auto':                              # the floors whose original has pit tiles
             pits = {k for k in maps if has_pits(k)}
+        if n in pits and spec.get('void'):
+            out[n]['void'] = True
         if n in pits:
             out[n]['falls'] = sorted({t['id'] for t in objects[f'{m:04d}']['triggers'] if t['id'] == 50})
         # chests with gen2's chests (type 8), the rest with its other things, by place
@@ -827,10 +860,15 @@ def main():
             lines.append(f'prism {ty} {tx}')
         for tid in f.get('falls', []):
             lines.append(f'fall {tid}')
+        if f.get('void'):
+            lines.append('void 1')
+        for tid, (y, x) in f.get('holes', {}).items():
+            lines.append(f'hole {tid} {y} {x}')
         for slot, t in f.get('doorgaps', []):
             lines.append(f"gate {slot} {t['y'] // 2} {t['x'] // 2} {(t['h'] + 1) // 2} {(t['w'] + 1) // 2}")
         steps = [trig[t] for t in f.get('steps', {})] + \
-            [t for t in info['triggers'] if t['id'] in f.get('falls', []) or f.get('jpeg') and t['id'] in f.get('exits', [])]
+            [t for t in info['triggers'] if t['id'] in f.get('falls', []) and not f.get('void') or t['id'] in f.get('holes', {}) or
+             f.get('jpeg') and t['id'] in f.get('exits', [])]
         for ay, ax, *spot in f.get('arrive', []):
             if f.get('jpeg'):
                 y, x = next_to(mask, *spot, steps)

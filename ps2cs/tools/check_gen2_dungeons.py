@@ -16,7 +16,7 @@ import gen_gen2_fields as F      # noqa: E402
 
 
 def load(n):
-    f = {'triggers': [], 'steps': {}, 'exits': set(), 'falls': set(), 'anchors': [], 'objects': {}, 'gates': []}
+    f = {'triggers': [], 'steps': {}, 'exits': set(), 'falls': set(), 'anchors': [], 'objects': {}, 'gates': [], 'holes': {}, 'void': False}
     for line in open(os.path.join(F.OUT, f'field_{n:02d}.txt'), encoding='utf-8'):
         p = line.split()
         v = [int(x) for x in p[1:]]
@@ -26,6 +26,10 @@ def load(n):
             f['steps'][v[0]] = (v[1], v[2])
         elif p[0] == 'exit':
             f['exits'].add(v[0])
+        elif p[0] == 'void':
+            f['void'] = bool(v[0])
+        elif p[0] == 'hole':
+            f['holes'][v[0]] = (v[1], v[2])
         elif p[0] == 'gate':
             f['gates'].append(v)
         elif p[0] == 'fall':
@@ -40,7 +44,18 @@ def load(n):
     for y in range(h // 16):
         for x in range(w // 16):
             f['free'][y, x] = m[y * 16 + 1:y * 16 + 16:2, x * 16 + 1:x * 16 + 16:2].sum() * 10 <= 64 * 4
+    f['mask_free'] = f['free'].copy()
+    if f['void']:                       # the towers: the solid void under the boxes 50 can be walked into
+        for y in range(h // 16):
+            for x in range(w // 16):
+                if not f['free'][y, x] and in_fall(f, y, x):
+                    f['free'][y, x] = True
     return f
+
+
+def in_fall(f, cy, cx):
+    y, x = cy * 16 + 8, cx * 16 + 8
+    return any(i in f['falls'] and bx <= x < bx + w and by <= y < by + h for i, by, bx, h, w in f['triggers'])
 
 
 def trigger_at(f, cy, cx, ids):
@@ -53,8 +68,9 @@ def trigger_at(f, cy, cx, ids):
 
 def pit(f, cy, cx):
     """The cell's middle is in a pit box (Ps2Gen2Field.CellPit)."""
-    y, x = cy * 16 + 8, cx * 16 + 8
-    return any(i in f['falls'] and bx <= x < bx + w and by <= y < by + h for i, by, bx, h, w in f['triggers'])
+    if not (0 <= cy < f['free'].shape[0] and 0 <= cx < f['free'].shape[1]):
+        return False
+    return in_fall(f, cy, cx) and (not f['void'] or not f['mask_free'][cy, cx])
 
 
 def nearest_free(f, cy, cx):
@@ -65,7 +81,7 @@ def nearest_free(f, cy, cx):
                     continue
                 y, x = cy + dy, cx + dx
                 if 0 <= y < f['free'].shape[0] and 0 <= x < f['free'].shape[1] and f['free'][y, x] and \
-                        not pit(f, y, x) and trigger_at(f, y, x, set(f['steps'])) is None:
+                        not pit(f, y, x) and trigger_at(f, y, x, set(f['steps']) | set(f['holes'])) is None:
                     return y, x
     return cy, cx
 
@@ -98,7 +114,8 @@ def check(name, spec):
     total = 0
     for n, f in fields.items():
         want = [(n, 'stair', s) for s in f['steps']] + [(n, 'object', s) for s in f['objects']] + \
-               [(n, 'exit', e) for e in f['exits']] + ([(n, 'pit', 0)] if f['falls'] else [])
+               [(n, 'exit', e) for e in f['exits']] + ([(n, 'pit', 0)] if f['falls'] else []) + \
+               [(n, 'hole', e) for e in f['holes']]
         total += len(want)
         for w in want:
             if w not in reached:
@@ -147,10 +164,20 @@ def walk(fields, starts, first, opened):
             if any((n, slot) not in opened and gx < nx * 16 + 16 and gx + gw > nx * 16 and gy < ny * 16 + 16 and gy + gh > ny * 16
                    for slot, gy, gx, gh, gw in f['gates']):
                 continue                                        # a shut door's gap
+            hole = trigger_at(f, ny, nx, set(f['holes']))
+            if hole is not None:                                # down a hole, where gen2 lands one
+                reached.add((n, 'hole', hole))
+                hy, hx = f['holes'][hole]
+                queue.append((n - 1, *nearest_free(fields[n - 1], hy // 16, hx // 16)))
+                continue
             if pit(f, ny, nx):                                  # down the pit
-                if n - 1 in fields:
-                    reached.add((n, 'pit', 0))
-                    queue.append((n - 1, *nearest_free(fields[n - 1], ny, nx)))
+                k = n
+                while k - 1 in fields:                          # down, and on down through pits below
+                    reached.add((k, 'pit', 0))
+                    k -= 1
+                    if not pit(fields[k], ny, nx):
+                        queue.append((k, *nearest_free(fields[k], ny, nx)))
+                        break
                 continue
             queue.append((n, ny, nx))
     return reached

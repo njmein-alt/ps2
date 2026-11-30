@@ -1,0 +1,85 @@
+gen2 246 1600 1600
+md 1280 1536
+trigger 1 116 964 24 24
+trigger 2 532 788 24 24
+trigger 3 692 388 24 24
+trigger 4 1108 852 24 24
+trigger 41 528 112 32 16
+trigger 42 976 336 32 16
+trigger 43 1184 592 32 16
+trigger 44 352 1312 32 16
+trigger 10 152 1024 56 48
+trigger 10 168 1072 48 48
+trigger 10 208 1040 8 32
+trigger 10 160 1016 40 8
+trigger 10 176 1120 40 8
+trigger 0 280 648 144 176
+trigger 0 256 696 24 72
+trigger 0 264 768 16 24
+trigger 0 264 656 16 40
+trigger 0 240 704 16 32
+trigger 0 248 736 8 24
+trigger 0 232 712 8 16
+trigger 0 344 600 80 48
+trigger 0 328 608 16 40
+trigger 0 312 632 16 16
+trigger 0 424 600 56 168
+trigger 0 480 584 16 168
+trigger 0 432 584 48 16
+trigger 0 496 584 112 144
+trigger 0 512 568 96 16
+trigger 0 544 552 64 16
+trigger 0 528 560 16 8
+trigger 0 496 576 16 8
+trigger 0 496 728 16 8
+trigger 0 608 528 40 24
+trigger 0 616 512 24 16
+trigger 0 640 520 8 8
+trigger 0 600 544 8 8
+trigger 0 608 552 40 224
+trigger 0 584 728 24 24
+trigger 0 648 576 24 216
+trigger 0 632 776 16 16
+trigger 0 648 560 8 16
+trigger 0 672 600 64 176
+trigger 0 736 600 88 160
+trigger 0 672 592 16 8
+trigger 0 736 760 16 8
+trigger 0 672 776 16 8
+trigger 0 824 624 40 152
+trigger 0 864 648 16 128
+trigger 0 880 664 24 88
+trigger 0 880 752 16 16
+trigger 0 904 680 16 24
+trigger 0 904 704 8 16
+trigger 0 880 656 16 8
+trigger 0 864 640 16 8
+trigger 0 824 616 16 8
+trigger 0 816 760 8 8
+trigger 0 656 568 8 8
+trigger 0 672 584 8 8
+trigger 0 600 752 8 24
+trigger 0 624 776 8 8
+trigger 0 272 648 8 8
+trigger 0 904 672 8 8
+trigger 0 880 648 8 8
+trigger 0 864 632 8 8
+trigger 0 824 608 8 8
+step 1 144 752
+step 2 560 848
+step 3 592 304
+step 4 1232 816
+step 44 368 1456
+step 41 432 48
+step 42 912 560
+step 43 1232 624
+hole 10 192 1048
+hole 0 520 880
+anchor 160 752 144 960
+anchor 560 864 528 816
+anchor 608 304 720 384
+anchor 1232 832 1104 880
+anchor 448 48 544 128
+anchor 384 1456 384 1296
+anchor 912 576 976 352
+anchor 1232 640 1168 608

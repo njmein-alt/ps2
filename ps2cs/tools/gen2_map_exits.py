@@ -3,7 +3,7 @@
 triples (0x270F0000 + trigger id, flags, target map), ended by 65535; see assets/gen2/HANDOFF.md
 and tools/gen2_maps.py, which assigns the records to maps the same way).
 
-Writes assets/gen2/maps/exits.json: {map: {trigger id: target map}}.
+Writes assets/gen2/maps/exits.json: {map: {trigger id: [target map, arrival trigger, facing]}}.
 
     python ps2cs/tools/gen2_map_exits.py MAPDATA.DAT SLPM_625.53
 """
@@ -55,7 +55,9 @@ def main():
         if pick is not None:
             found[pick] = r
             prev = pick
-    out = {str(m): {str(r[k] & 0xFFFF): r[k + 2] for k in range(len(r) - 2) if r[k] >> 16 == 0x270F}
+    # trigger id -> [target map, the trigger one arrives at there, the way one faces]
+    out = {str(m): {str(r[k] & 0xFFFF): [r[k + 2], r[k + 1] & 0xFFFF, r[k + 1] >> 16]
+                    for k in range(len(r) - 2) if r[k] >> 16 == 0x270F}
            for m, r in sorted(found.items())}
     path = os.path.join(repo, 'assets', 'gen2', 'maps', 'exits.json')
     with open(path, 'w', encoding='utf-8', newline='\n') as f:

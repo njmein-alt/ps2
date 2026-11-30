@@ -1,0 +1,18 @@
+gen2 264 864 704
+md 768 1024
+trigger 1 144 368 32 16
+trigger 2 576 512 32 16
+trigger 100 0 0 16 864
+trigger 101 688 0 16 864
+trigger 32 16 0 672 16
+trigger 103 16 848 672 16
+trigger 102 360 16 32 16
+step 1 80 400
+step 2 656 720
+anchor 96 400 176 368
+anchor 624 720 560 512
+anchor 688 80 352 16
+exit 100
+exit 101
+exit 32
+exit 103

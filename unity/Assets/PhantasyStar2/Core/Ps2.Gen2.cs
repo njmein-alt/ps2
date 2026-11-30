@@ -35,6 +35,7 @@ namespace PhantasyStar2
         public HashSet<int> exits = new HashSet<int>();   // triggers that lead out of the map
         // a door's gap in gen2's walls: solid while the door in that object slot is shut
         public List<(int slot, Box box)> gates = new List<(int, Box)>();
+        public Dictionary<int, (ushort y, ushort x)> holes = new Dictionary<int, (ushort, ushort)>();  // trigger -> where one lands below
         public HashSet<int> falls = new HashSet<int>();   // triggers that are a pit: down a floor, same place
         public Dictionary<int, (ushort y, ushort x)> steps = new Dictionary<int, (ushort, ushort)>();  // trigger stepped on -> the original's exit tile
         public int mdh, mdw;                  // the original map's size (for what depends on where on it)
@@ -44,8 +45,26 @@ namespace PhantasyStar2
 
         public bool Solid(int y, int x) => y < 0 || x < 0 || y >= h || x >= w || solid[y * w + x];
 
-        /// <summary>The 16 x 16 cell holding (y, x) is mostly solid.</summary>
-        public bool CellSolid(int y, int x)
+        // gen2's three Dezolis towers (its maps 68-93: Menobe, Naval, Guaron; asm of gen2:
+        // 0x112a78, 0x1167e8): inside a box numbered 50 the solid void can be walked into - and
+        // one falls - while the floor under the same boxes is plain floor. Elsewhere the boxes
+        // lie exactly on pits drawn in the floor.
+        public bool voidPits;
+
+        /// <summary>The middle of the 16 x 16 cell holding (y, x) is in one of the pit boxes.</summary>
+        bool InFall(int y, int x)
+        {
+            int cy = (y & ~15) + 8, cx = (x & ~15) + 8;
+            foreach (var t in triggers)
+                if (falls.Contains(t.id) && t.x <= cx && cx < t.x + t.w && t.y <= cy && cy < t.y + t.h) return true;
+            return false;
+        }
+
+        /// <summary>The 16 x 16 cell holding (y, x) cannot be walked into.</summary>
+        public bool CellSolid(int y, int x) => MaskSolid(y, x) && !(voidPits && falls.Count > 0 && InFall(y, x));
+
+        /// <summary>The 16 x 16 cell holding (y, x) is mostly solid in gen2's collision.</summary>
+        public bool MaskSolid(int y, int x)
         {
             int y0 = y & ~15, x0 = x & ~15, n = 0;
             if (y0 < 0 || x0 < 0 || y0 + 16 > h || x0 + 16 > w) return true;
@@ -57,14 +76,7 @@ namespace PhantasyStar2
 
         /// <summary>The 16 x 16 cell holding (y, x) is a pit: its middle is in one of the pit's boxes
         /// (a box merely touching a ledge's edge does not drop anyone).</summary>
-        public bool CellPit(int y, int x)
-        {
-            if (falls.Count == 0) return false;
-            int cy = (y & ~15) + 8, cx = (x & ~15) + 8;
-            foreach (var t in triggers)
-                if (falls.Contains(t.id) && t.x <= cx && cx < t.x + t.w && t.y <= cy && cy < t.y + t.h) return true;
-            return false;
-        }
+        public bool CellPit(int y, int x) => falls.Count > 0 && InFall(y, x) && (!voidPits || MaskSolid(y, x));
 
         /// <summary>The nearest cell to (y, x) that can be stood on, out of any pit or stair (landing).</summary>
         public (ushort y, ushort x) NearestFree(int y, int x)
@@ -75,7 +87,7 @@ namespace PhantasyStar2
                     {
                         if (Math.Max(Math.Abs(dy), Math.Abs(dx)) != r) continue;
                         int cy = ((y >> 4) + dy) << 4, cx = ((x >> 4) + dx) << 4;
-                        if (!CellSolid(cy, cx) && !CellPit(cy, cx) && TriggerAt(cy, cx, id => steps.ContainsKey(id)) < 0)
+                        if (!CellSolid(cy, cx) && !CellPit(cy, cx) && TriggerAt(cy, cx, id => steps.ContainsKey(id) || holes.ContainsKey(id)) < 0)
                             return ((ushort)cy, (ushort)cx);
                     }
             return ((ushort)y, (ushort)x);
@@ -158,7 +170,8 @@ namespace PhantasyStar2
             bool fell = g.gen2_falling;
             g.gen2_pos_map = -1;
             g.gen2_falling = false;
-            if (f != null && fell) (g.map_y, g.map_x) = f.NearestFree(g.map_y, g.map_x);   /* land clear of walls */
+            /* land clear of walls; onto another pit: left there, to fall on */
+            if (f != null && fell && !f.CellPit(g.map_y, g.map_x)) (g.map_y, g.map_x) = f.NearestFree(g.map_y, g.map_x);
             if (f == null || ours || fell) return;
             var (y, x) = f.ToGen2(g.map_y, g.map_x);
             g.map_y = y; g.map_x = x;
@@ -279,6 +292,16 @@ namespace PhantasyStar2
             {   /* a pit: the floor below, at the same place (asm: the ladder tiles, ladder_table[0]) */
                 g.map--;
                 g.map_y = (ushort)(y & 0xFFF0); g.map_x = (ushort)(x & 0xFFF0);
+                g.gen2_falling = true;
+                g.screen_changed = 1;
+                ps2_hook_sound(g, SFX_FELL_IN_HOLE);
+                return true;
+            }
+            int hole = f.holes.Count > 0 ? f.TriggerAt(y, x, id => f.holes.ContainsKey(id)) : -1;
+            if (hole >= 0)
+            {   /* a hole: the floor below, where gen2 lands one (asm: the Crevice's hole tiles) */
+                g.map--;
+                (g.map_y, g.map_x) = f.holes[hole];
                 g.gen2_falling = true;
                 g.screen_changed = 1;
                 ps2_hook_sound(g, SFX_FELL_IN_HOLE);
