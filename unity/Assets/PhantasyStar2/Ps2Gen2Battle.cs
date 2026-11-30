@@ -201,6 +201,87 @@ namespace PhantasyStar2
         public static bool PlaceTech(int tech, int cell, int x, int y, out Rect at, out Texture2D tex, out Rect uv) =>
             PlaceIn(Effects, tech, cell, 0, x, y, out at, out tex, out uv);
 
+        /// <summary>How wide the monster stands (engine pixels), for its shadow on the floor.</summary>
+        public static float StandWidth(int id)
+        {
+            Index(Enemies);
+            if (!Enemies.figures.TryGetValue(id, out var m) || m.anims[0] == null || m.anims[0].Count == 0) return 0;
+            int cell = m.anims[0][0].cell;
+            return cell < m.poses.Count ? m.poses[cell].width / 2f : 0;
+        }
+
+        // the battle room of each place (gen_gen2_backs.py: gen2's BTLDAT pictures), by the
+        // original's map, as a longplay of gen2 shows them (Motavia, Shure, the Biosystems lab, Roron,
+        // Uzo, Climatrol, the Blue, Yellow and Green dams, Dezolis, the Crevice, Guaron, Noah seen;
+        // the rest by their look); the places not listed fight on Motavia's grassland
+        static readonly Dictionary<int, int> rooms = new Dictionary<int, int>();
+        static readonly Dictionary<int, Texture2D> roomTex = new Dictionary<int, Texture2D>();
+
+        static Ps2Gen2Battle()
+        {
+            void Set(int room, params int[] maps) { foreach (int m in maps) rooms[m] = room; }
+            Set(5, 0);                                       // Motavia: grassland and mountains
+            Set(17, 18);                                     // Uzo: the forest cave
+            Set(11, 3);                                      // Dezolis: snow
+            Set(13, 13, 14, 15, 64, 23, 24, 25, 26);         // the tubes, Shure: the grey hall
+            Set(19, 27, 28, 29);                             // Nido
+            Set(51, 30, 31, 32, 33, 34, 35);                 // Roron: the ruined hall
+            Set(49, 36, 37, 38, 39);                         // the Yellow dam
+            Set(25, 40, 41, 42);                             // the Red dam
+            Set(47, 43, 44, 45, 46, 47);                     // the Blue dam
+            Set(45, 48, 49);                                 // the Green dam
+            Set(15, 50, 51, 52, 53);                         // the Biosystems lab: the tanks
+            Set(19, 19, 54, 55, 56, 57, 58, 59, 60, 61);     // Climatrol: the grey hall
+            Set(29, 20, 21, 22);                             // the Crevice: the ice cave
+            Set(31, 16, 17);                                 // the Esper Mansion
+            Set(37, 62, 63);                                 // the control tower
+            Set(41, 65, 66);                                 // Gaira
+            Set(33, 67, 68, 69, 70, 71, 72, 73, 74, 75);     // Naval, Menobe: the ice towers
+            Set(21, 76, 77, 78, 79, 80, 81, 82);             // Ikuto
+            Set(31, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98);   // Guaron: the stone temple
+            Set(31, 99, 100);                                // Noah: the stone temple
+            Set(51, 1, 2);                                   // Skure
+        }
+
+        /// <summary>The battle background for a battle on map `map` in the Gen 2 mode, or null.</summary>
+        public static Texture2D Background(int map)
+        {
+            if (!Ps2Art.Gen2) return null;
+            int room = rooms.TryGetValue(map, out var r) ? r : 5;
+            if (!roomTex.TryGetValue(room, out var t))
+            {
+                var bytes = Resources.Load<TextAsset>($"Ps2Gen2/bback_{room:D4}.png");
+                if (bytes != null)
+                {
+                    t = new Texture2D(2, 2, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+                    t.LoadImage(bytes.bytes, true);
+                }
+                roomTex[room] = t;
+            }
+            return t;
+        }
+
+        static Texture2D shadow;
+
+        /// <summary>A soft dark oval (gen2 draws one under every figure standing on the ground).</summary>
+        public static Texture2D Shadow()
+        {
+            if (shadow != null) return shadow;
+            const int w = 64, h = 32;
+            shadow = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[w * h];
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    float dx = (x + 0.5f - w / 2f) / (w / 2f), dy = (y + 0.5f - h / 2f) / (h / 2f);
+                    float d = Mathf.Sqrt(dx * dx + dy * dy);
+                    px[y * w + x] = new Color32(0, 0, 0, (byte)(Mathf.Clamp01((1f - d) * 2.5f) * 170));
+                }
+            shadow.SetPixels32(px);
+            shadow.Apply(false, true);
+            return shadow;
+        }
+
         /// <summary>The same for a party member standing at (x, y), in animation `kind`.</summary>
         public static bool PlaceMember(int ch, int cell, int kind, int x, int y, out Rect at, out Texture2D tex, out Rect uv) =>
             PlaceIn(Party, ch, cell, kind, x, y, out at, out tex, out uv);

@@ -747,6 +747,9 @@ namespace PhantasyStar2
         readonly Color32[] partyLayer = new Color32[W * H];
         readonly List<(Texture2D tex, Rect uv, float x, float y, float w, float h)> hiSprites = new List<(Texture2D, Rect, float, float, float, float)>();
         Texture2D partyTex;
+        // the kinds of people and animals gen2 draws a shadow under (not chests, doors and the like)
+        static readonly string[] Shadowed = { "young_man", "young_woman", "old_man", "child", "dezolian", "motavian",
+                                              "musk_cat", "esper", "earthman" };
 
         void Draw()
         {
@@ -822,6 +825,7 @@ namespace PhantasyStar2
                     Ps2Art.Blit(psheet, pcell, partyLayer, W, H, sx, sy);
                     int row = pcell / 12, col = pcell % 12;
                     float pw = partyTex.width, ph = partyTex.height;
+                    hiSprites.Add((Ps2Gen2Battle.Shadow(), new Rect(0, 0, 1, 1), sx - 8, sy + 4, 16, 7));   // gen2's shadow
                     hiSprites.Add((partyTex, new Rect(col * 40 / pw, 1f - (row + 1) * 72 / ph, 40 / pw, 72 / ph), sx - 10, sy + 8 - 36, 20, 36));
                     continue;
                 }
@@ -834,6 +838,8 @@ namespace PhantasyStar2
                     Ps2Art.Blit(nsheet, ncell, partyLayer, W, H, sx, sy);
                     int cells = Math.Max(1, nsheet.frames), col = ncell % cells;
                     float cw = ptex.width / (float)cells / 2, ch = ptex.height / 2f;
+                    if (Array.IndexOf(Shadowed, Ps2Art.SheetFor(a.id)) >= 0)
+                        hiSprites.Add((Ps2Gen2Battle.Shadow(), new Rect(0, 0, 1, 1), sx - 8, sy + 4, 16, 7));
                     hiSprites.Add((ptex, new Rect(col / (float)cells, 0, 1f / cells, 1), sx - cw / 2, sy + 8 - ch, cw, ch));
                     continue;
                 }
@@ -1347,7 +1353,7 @@ namespace PhantasyStar2
                 }
             }
             // the Gen 2 mode: gen2's monsters (at gen2's size over its background, when nothing fades)
-            var g2back = Ps2Art.Gen2 ? Ps2Art.Gen2Texture("battle") : null;
+            var g2back = Ps2Gen2Battle.Background(game.Game.map) ?? (Ps2Art.Gen2 ? Ps2Art.Gen2Texture("battle") : null);
             bool hi = g2back != null && motherBrain == null && fadeStage == Fade.None && whiteFade <= 0 && shownKey == ScreenKey();
             battleHi.Clear();
             if (hi) for (int i = 0; i < actorsLayer.Length; i++) actorsLayer[i] = default;
@@ -1363,6 +1369,8 @@ namespace PhantasyStar2
                     else cell = Ps2Gen2Battle.Pose(id, 0, clock + slot * 7);
                     if (Ps2Gen2Battle.Place(id, cell, x, EnemyFloor, out var at, out var tex, out var uv))
                     {
+                        float sw = Ps2Gen2Battle.StandWidth(id) * 0.9f;          // its shadow on the floor, below it
+                        if (sw > 0) battleHi.Add((Ps2Gen2Battle.Shadow(), new Rect(0, 0, 1, 1), new Rect(x - sw / 2, EnemyFloor + 4 - sw / 8, sw, sw / 4)));
                         battleHi.Add((tex, uv, at));
                         Ps2Art.DrawBattleSprite(sp, screenTop, W, H);      // (the original's, for a fade from here)
                         continue;

@@ -204,7 +204,12 @@ namespace PhantasyStar2.EditorTools
                     if (formation < 0) { Note($"enemy {want}: no formation"); battleAt++; }
                     else
                     {
-                        s.PlayMap(Ids.MAP_PASEO, 0x120, 0x2D0);
+                        // each fight in another place (its battle room in the Gen 2 mode)
+                        int[] places = { 0, 23, 50, 43, 36, 3, 20, 83, 30, 19, 48, 40 };
+                        int pm = places[battleAt % places.Length];
+                        var pf = Ps2Gen2Fields.For(pm);
+                        if (pf != null && Ps2Art.Gen2) s.PlayMap(pm, pf.anchors[0].my, pf.anchors[0].mx);
+                        else s.PlayMap(Ids.MAP_PASEO, 0x120, 0x2D0);
                         var g = s.Session.Game;
                         var rolf = g.chars[Ids.CHAR_ROLF];
                         rolf.max_hp = rolf.hp = 999; rolf.level = 50; rolf.defense = 999;
