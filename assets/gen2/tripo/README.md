@@ -22,6 +22,12 @@ One folder per figure: `front.png`, `left.png` (figure faces image-left), `right
 - Back: same tool from the front + `BTLDAT/0214` (back plate with two red lights and a grille).
 - Left and right: generated separately (his outfit is not symmetrical: the red chest plate is on his left).
 
+## party/04_amy
+
+- Front: Tripo Studio *Generate Image* from `EVENT/0040` + `EVENT/0041` and a face close-up, drawn in an A-pose.
+- Back: same tool from the front + `BTLDAT/0215` (poncho with tassel fringe seen from behind).
+- Left: same tool from the front and back renders. Right: the left view mirrored (her outfit is symmetrical).
+
 ## Models
 
 Each figure folder has `model.glb`: the Tripo multiview model (HD v3.1, ~1M triangles, 8K PBR textures, lighting removed), made from that folder's four views after Tripo upscaled them. It is Tripo's raw output with meshopt compression (`EXT_meshopt_compression`); most engines read it directly, and `npx @gltf-transform/cli copy model.glb plain.glb` decompresses it for Blender. No matte pass (it dulled the anime look).
@@ -29,6 +35,7 @@ Each figure folder has `model.glb`: the Tripo multiview model (HD v3.1, ~1M tria
 - `party/01_rolf/model.glb`: Tripo model 01a22a92-aa8f-7a9c-8710-ad7521840b9b
 - `party/02_nei/model.glb`: Tripo model 01a22d51-7efc-792c-81fd-e852e887d74c (A-pose)
 - `party/03_rudo/model.glb`: Tripo model 01a22db4-930d-7859-973b-205edc9aa0b3 (A-pose)
+- `party/04_amy/model.glb`: Tripo model 01a22dce-a510-79a5-ac52-bc19985c90c1 (A-pose)
 
 ## Rigs and animations
 
@@ -37,3 +44,4 @@ Each figure folder also has `rigged.glb` (Tripo auto-rig, Unity-style humanoid s
 - Rolf: rigged model 01a22cc6-73f0-75af-b256-8b9f1cc58215
 - Nei: rigged model 01a22d53-d50c-7815-91c4-2e591d9f8f46 (her slash clip ends with the left hand pushed into the hip: a clip-fit issue, fix in Unity with arm spacing or IK)
 - Rudo: rigged model 01a22db7-15d0-7d5d-bbdf-56e476ac1da9
+- Amy: rigged model 01a22dd5-4a5a-79fa-9081-edb7ef10c73e (her poncho is one piece with the body, so it bends with the torso; add bones or cloth in Unity for a looser poncho. In the deepest slash frame her fists touch the skirt hem.)
