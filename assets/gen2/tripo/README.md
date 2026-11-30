@@ -46,6 +46,12 @@ One folder per figure: `front.png`, `left.png` (figure faces image-left), `right
 - Back: same tool from the front + `BTLDAT/0218` (spiky hair, black collar strap, seam lines across the back). The quilted knee pads also show on the backs of the knees.
 - Left and right: generated separately (the name patch is on his right chest, the dark badge on his left).
 
+## party/08_shir
+
+- Front: Tripo Studio *Generate Image* from `EVENT/0048` + `EVENT/0049` and a face close-up, drawn in an A-pose with legs uncrossed.
+- Back: same tool from the front + `BTLDAT/0219` (square sailor-collar flap, red pouch on her left hip).
+- Left and right: generated separately (the pouch is only on her left hip).
+
 ## Models
 
 Each figure folder has `model.glb`: the Tripo multiview model (HD v3.1, ~1M triangles, 8K PBR textures, lighting removed), made from that folder's four views after Tripo upscaled them. It is Tripo's raw output with meshopt compression (`EXT_meshopt_compression`); most engines read it directly, and `npx @gltf-transform/cli copy model.glb plain.glb` decompresses it for Blender. No matte pass (it dulled the anime look).
@@ -57,6 +63,7 @@ Each figure folder has `model.glb`: the Tripo multiview model (HD v3.1, ~1M tria
 - `party/05_hugh/model.glb`: Tripo model 01a22dd5-f85d-7f1e-b7a0-30cabebdd81f (A-pose)
 - `party/06_anna/model.glb`: Tripo model 01a22ddb-866e-714a-a419-636ff37910b4 (A-pose)
 - `party/07_kain/model.glb`: Tripo model 01a22ddf-4ab2-7d9e-940c-a3cba745210b (A-pose)
+- `party/08_shir/model.glb`: Tripo model 01a22de3-4ccc-7634-a27e-a6df04bfff75 (A-pose)
 
 ## Rigs and animations
 
@@ -69,3 +76,4 @@ Each figure folder also has `rigged.glb` (Tripo auto-rig, Unity-style humanoid s
 - Hugh: rigged model 01a22ddd-57ff-7824-9288-3f5c3bb42c54 (the scarf's back tail is weighted to the body, so it swings as a stiff flap and passes between the legs; give it its own bones or cloth in Unity)
 - Anna: rigged model 01a22de0-9bb0-7928-aae4-c7be8c9c72c1 (her long hair moves as one mass with the head and falls over her face at the deepest slash bend; add hair bones in Unity for loose hair)
 - Kain: rigged model 01a22de2-e852-7421-970b-79209c578a5a (clean: gloves and hands keep their shape in both clips)
+- Shir: rigged model 01a22de7-76af-7d6e-8317-3da002ab19e1 (clean: hands stay clear of the skirt and pouch in both clips)
