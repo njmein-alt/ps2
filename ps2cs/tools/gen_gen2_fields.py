@@ -1217,8 +1217,10 @@ def main():
                 lines.append(f'object {slot} {y + 8} {x + 8}')
             first, event = f['tower_objects']
             towers = sorted([p for p in info['npcs'] if p['event'] == event], key=lambda p: (p['y'], p['x']))
+            # the original's invisible blocks: their box reaches 16 px down from where they stand, so
+            # one step up keeps it inside the tower's base, off the walkway below it
             for k, p in enumerate(towers):
-                lines.append(f"object {first + k} {(p['y'] // 2 // 16) * 16 + 8} {(p['x'] // 2 // 16) * 16 + 8}")
+                lines.append(f"object {first + k} {(p['y'] // 2 // 16) * 16 + 8 - 16} {(p['x'] // 2 // 16) * 16 + 8}")
         for slot, (y, x) in f.get('objects', {}).items():
             if slot in f.get('exact', {}):
                 lines.append('object %d %d %d' % (slot, *f['exact'][slot]))
