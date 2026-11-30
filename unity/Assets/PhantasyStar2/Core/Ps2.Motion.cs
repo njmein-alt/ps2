@@ -837,16 +837,16 @@ namespace PhantasyStar2
                 if (open)
                 {
                     o.routine = 4;
-                    ushort was = o.x;
-                    o.x = 0x118; o.frame = 6;
-                    if (was != 0x110) { o.x = 0xE8; o.frame = 9; }
+                    ushort was = (ushort)(o.x - o.gen2_dx);         /* the original's place */
+                    o.x = (ushort)(0x118 + o.gen2_dx); o.frame = 6;
+                    if (was != 0x110) { o.x = (ushort)(0xE8 + o.gen2_dx); o.frame = 9; }
                 }
                 break;
             case 1:                                            /* loc_5388 */
                 if (open) o.routine = 2;
                 break;
             case 2:                                            /* loc_5396 */
-                if (o.x == 0xF0) { o.facing = 6; o.x_step = -1; }
+                if ((ushort)(o.x - o.gen2_dx) == 0xF0) { o.facing = 6; o.x_step = -1; }
                 else { o.facing = 9; o.x_step = 1; }
                 o.routine = 3;
                 break;
@@ -901,7 +901,7 @@ namespace PhantasyStar2
                 if (--o.anim_timer >= 0) { o.x_step = 0; return; }
                 o.x_step = chamber_step[part];
                 o.anim_timer = chamber_pace[part];
-                if (o.x != chamber_stop[part]) return;
+                if ((ushort)(o.x - o.gen2_dx) != chamber_stop[part]) return;
                 o.x_step = 0;
                 if (part != 4) { o.routine = 2; return; }
                 o.timer = 0x78;                                     /* part 5: now open its doors */

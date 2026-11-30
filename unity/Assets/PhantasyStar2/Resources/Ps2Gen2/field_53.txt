@@ -6,6 +6,7 @@ trigger 61 784 672 48 64
 trigger 71 832 688 16 32
 step 7 432 1264
 fall 50
+gate 0 784 672 48 64
 anchor 448 1264 528 1136
 object 1 776 328
-object 0 840 712
+object 0 831 704

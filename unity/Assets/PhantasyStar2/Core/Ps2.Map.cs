@@ -474,10 +474,7 @@ namespace PhantasyStar2
             if (g.gen2 != null)                                   /* gen2's places for them */
                 foreach (var kv in g.gen2.objects)
                     if (kv.Key < PS2_MAP_OBJECTS && g.objects[kv.Key].id != 0)
-                    {
-                        g.objects[kv.Key].y = kv.Value.y;
-                        g.objects[kv.Key].x = kv.Value.x;
-                    }
+                        gen2_place(g.objects[kv.Key], kv.Value.y, kv.Value.x);
             if (map == 0 && g.flags[FLAGS_EVENT + 0x06] != 0 && ps2_map_event_load(g) == 0)
             {
                 gen2_scooter_place(g);
@@ -523,10 +520,7 @@ namespace PhantasyStar2
                 put_object(g, slot, OBJ_DEZO_TREASURE_CHEST, 0x0035, 0x210, 0xD8);  /* the Dark Force event */
             if (g.gen2 != null && slot < PS2_MAP_OBJECTS && g.objects[slot].id != 0 &&
                 g.gen2.objects.TryGetValue((int)slot, out var at))     /* that one's place on gen2's map */
-            {
-                g.objects[slot].y = at.y;
-                g.objects[slot].x = at.x;
-            }
+                gen2_place(g.objects[slot], at.y, at.x);
             return false;
         }
 

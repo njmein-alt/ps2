@@ -43,6 +43,7 @@ namespace PhantasyStar2
                     case "door": f.doors[I(1)] = ((ushort)I(2), (ushort)I(3)); break;
                     case "exit": f.exits.Add(I(1)); break;
                     case "fall": f.falls.Add(I(1)); break;
+                    case "gate": f.gates.Add((I(1), new Ps2Gen2Field.Box { id = -1, y = I(2), x = I(3), h = I(4), w = I(5) })); break;
                     case "step": f.steps[I(1)] = ((ushort)I(2), (ushort)I(3)); break;
                     case "md": f.mdh = I(1); f.mdw = I(2); break;
                     case "prism": f.prism.Add(((ushort)I(1), (ushort)I(2))); break;

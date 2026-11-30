@@ -16,7 +16,7 @@ import gen_gen2_fields as F      # noqa: E402
 
 
 def load(n):
-    f = {'triggers': [], 'steps': {}, 'exits': set(), 'falls': set(), 'anchors': [], 'objects': {}}
+    f = {'triggers': [], 'steps': {}, 'exits': set(), 'falls': set(), 'anchors': [], 'objects': {}, 'gates': []}
     for line in open(os.path.join(F.OUT, f'field_{n:02d}.txt'), encoding='utf-8'):
         p = line.split()
         v = [int(x) for x in p[1:]]
@@ -26,6 +26,8 @@ def load(n):
             f['steps'][v[0]] = (v[1], v[2])
         elif p[0] == 'exit':
             f['exits'].add(v[0])
+        elif p[0] == 'gate':
+            f['gates'].append(v)
         elif p[0] == 'fall':
             f['falls'].add(v[0])
         elif p[0] == 'anchor':
@@ -86,6 +88,31 @@ def check(name, spec):
                 problems.append(f'map {n}: arrival {a[:2]} is on a wall')
             if pit(f, cy, cx) or trigger_at(f, cy, cx, set(f['steps']) | f['exits']) is not None:
                 problems.append(f'map {n}: arrival {a[:2]} is on a stair, pit or way out')
+    opened = set()           # (floor, slot): doors reached, so opened (the card or dynamite is taken as had)
+    while True:
+        reached = walk(fields, starts, first, opened)
+        new = {(n, slot) for n, f in fields.items() for slot, *_ in f['gates'] if (n, 'object', slot) in reached} - opened
+        if not new:
+            break
+        opened |= new
+    total = 0
+    for n, f in fields.items():
+        want = [(n, 'stair', s) for s in f['steps']] + [(n, 'object', s) for s in f['objects']] + \
+               [(n, 'exit', e) for e in f['exits']] + ([(n, 'pit', 0)] if f['falls'] else [])
+        total += len(want)
+        for w in want:
+            if w not in reached:
+                problems.append(f'map {n}: {w[1]} {w[2]} cannot be reached')
+    doors = sum(len(f['gates']) for f in fields.values())
+    print(f'{name}: {total - sum("cannot be reached" in p for p in problems)} of {total} stairs, objects, '
+          f'exits and pits reached on {len(fields)} floors' + (f', {len(opened)} of {doors} doors opened' if doors else ''))
+    for p in problems:
+        print('  ' + p)
+    return not problems
+
+
+def walk(fields, starts, first, opened):
+    """Everything reached with the doors in `opened` open and the others shut."""
     seen, used, reached = set(), set(), set()
     queue = [(to, *arrive(fields[to], ay, ax)) for to, ay, ax in starts[:1]] or [(first, 0, 0)]
     while queue:
@@ -94,7 +121,7 @@ def check(name, spec):
             continue
         seen.add((n, y, x))
         f = fields[n]
-        blocked = {(oy // 16, ox // 16) for oy, ox in f['objects'].values()}
+        blocked = {(oy // 16, ox // 16) for slot, (oy, ox) in f['objects'].items() if (n, slot) not in opened}
         for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
             ny, nx = y + dy, x + dx
             if not (0 <= ny < f['free'].shape[0] and 0 <= nx < f['free'].shape[1]):
@@ -117,25 +144,16 @@ def check(name, spec):
                 continue
             if not f['free'][ny, nx] or (ny, nx) in blocked:
                 continue
+            if any((n, slot) not in opened and gx < nx * 16 + 16 and gx + gw > nx * 16 and gy < ny * 16 + 16 and gy + gh > ny * 16
+                   for slot, gy, gx, gh, gw in f['gates']):
+                continue                                        # a shut door's gap
             if pit(f, ny, nx):                                  # down the pit
                 if n - 1 in fields:
                     reached.add((n, 'pit', 0))
                     queue.append((n - 1, *nearest_free(fields[n - 1], ny, nx)))
                 continue
             queue.append((n, ny, nx))
-    total = 0
-    for n, f in fields.items():
-        want = [(n, 'stair', s) for s in f['steps']] + [(n, 'object', s) for s in f['objects']] + \
-               [(n, 'exit', e) for e in f['exits']] + ([(n, 'pit', 0)] if f['falls'] else [])
-        total += len(want)
-        for w in want:
-            if w not in reached:
-                problems.append(f'map {n}: {w[1]} {w[2]} cannot be reached')
-    print(f'{name}: {total - sum("cannot be reached" in p for p in problems)} of {total} stairs, objects, '
-          f'exits and pits reached on {len(fields)} floors')
-    for p in problems:
-        print('  ' + p)
-    return not problems
+    return reached
 
 
 if __name__ == '__main__':

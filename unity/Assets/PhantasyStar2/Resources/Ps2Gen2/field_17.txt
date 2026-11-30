@@ -8,13 +8,13 @@ anchor 224 240 400 304
 anchor 464 240 832 464
 exit 0
 object 10 472 344
-object 0 840 456
-object 1 840 504
-object 3 504 440
-object 7 504 520
-object 2 440 408
-object 8 440 456
-object 4 440 504
-object 5 440 552
-object 9 360 488
-object 6 536 424
+object 0 824 464
+object 1 824 496
+object 3 424 456
+object 7 488 520
+object 2 424 408
+object 8 351 480
+object 4 424 504
+object 5 424 552
+object 9 351 480
+object 6 488 440

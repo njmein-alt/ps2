@@ -33,6 +33,8 @@ namespace PhantasyStar2
         public Box[] triggers = Array.Empty<Box>();       // engine pixels
         public Dictionary<int, (ushort y, ushort x)> doors = new Dictionary<int, (ushort, ushort)>();  // trigger -> the original's door tile
         public HashSet<int> exits = new HashSet<int>();   // triggers that lead out of the map
+        // a door's gap in gen2's walls: solid while the door in that object slot is shut
+        public List<(int slot, Box box)> gates = new List<(int, Box)>();
         public HashSet<int> falls = new HashSet<int>();   // triggers that are a pit: down a floor, same place
         public Dictionary<int, (ushort y, ushort x)> steps = new Dictionary<int, (ushort, ushort)>();  // trigger stepped on -> the original's exit tile
         public int mdh, mdw;                  // the original map's size (for what depends on where on it)
@@ -162,6 +164,21 @@ namespace PhantasyStar2
             g.map_y = y; g.map_x = x;
         }
 
+        /// <summary>The door in an object slot is there and not open (asm: Obj_Door's last routine).</summary>
+        static bool gen2_door_shut(Ps2Game g, int slot)
+        {
+            if (slot < 0 || slot >= PS2_MAP_OBJECTS) return false;
+            Ps2MapObj o = g.objects[slot];
+            return (o.id == OBJ_DOOR || o.id == OBJ_BREAKABLE_DOOR) && o.routine != 3;
+        }
+
+        /// <summary>An object put at its place on gen2's map, how far it moved kept with it.</summary>
+        static void gen2_place(Ps2MapObj o, ushort y, ushort x)
+        {
+            o.gen2_dy = (short)(y - o.y); o.gen2_dx = (short)(x - o.x);
+            o.y = y; o.x = x;
+        }
+
         /// <summary>The dungeon entrance just remembered (Escapipe, the piano) is on gen2's map.</summary>
         static void gen2_mark_dungeon(Ps2Game g)
         {
@@ -186,6 +203,13 @@ namespace PhantasyStar2
             bit = (unchecked((uint)(y >> 3)) & 2) | (unchecked((uint)(x >> 4)) & 1);
             if (g.collision_table == ps2_collision_scooter && g.gen2.sea != null)     /* the jet scooter: sea only */
                 return g.gen2.CellSea(y, x) ? (byte)0 : (byte)0x0F;
+            if (g.gen2.gates.Count > 0)
+            {
+                int y0 = y & ~15, x0 = x & ~15;
+                foreach (var (slot, b) in g.gen2.gates)
+                    if (b.x < x0 + 16 && b.x + b.w > x0 && b.y < y0 + 16 && b.y + b.h > y0 && gen2_door_shut(g, slot))
+                        return 0x0F;
+            }
             return g.gen2.CellSolid(y, x) ? (byte)0x0F : (byte)0;
         }
 

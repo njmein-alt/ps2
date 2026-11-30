@@ -825,6 +825,9 @@ namespace PhantasyStar2
                     hiSprites.Add((ptex, new Rect(col / 12f, 0, 1 / 12f, 1), sx - 10, sy + 8 - 36));
                     continue;
                 }
+                // on gen2's map the throne and the cryogenic chamber are in the picture already
+                if (game.Game.gen2 != null && (a.id == Ids.OBJ_LUTZ_CHAIR ||
+                    a.id >= Ids.OBJ_CRYOGENIC_CHAMBER_PART1 && a.id <= Ids.OBJ_CRYOGENIC_CHAMBER_PART5)) continue;
                 if (!showTiles && Ps2Art.Sprite(a.id, character, a.frame, out var sheet, out int cell))
                 {
                     int k = MapTween(slot, sheet, cell, out int from);

@@ -15,6 +15,7 @@ field_NN.txt lines:
                                 (the overworlds' entrances)
     md H W                      the original map's size
     fall ID                     boxes numbered ID are a pit: stepping in drops a floor
+    gate SLOT Y X H W           the box is solid while the door in object SLOT is shut
     prism Y X                   the original's exit at tile (Y, X) needs the Prism (Dezolis)
     anchor MY MX GY GX          the original's position (MY, MX) is gen2's (GY, GX)
     object SLOT Y X             the original's map object SLOT stands at (Y, X)
@@ -81,14 +82,22 @@ DUNGEONS = {
     # the Prism's chest is put there by the code (Ps2.Map.cs), after the map's own things
     # 'keep': things that stay as the original arranges them around another (the cryogenic
     # chamber's five parts by the esper beside it: their boxes overlap where one talks to him)
+    # 'place': things put by hand (engine pixels: y, x), where the pairing by place cannot know.
+    # The hall (map 17): the two espers at the door stand in gen2's doorway (four cells wide, as
+    # the original's) the way the original has them, half a cell in from where gen2 draws them,
+    # so they bar it until they step aside to gen2's places; the six in the hall where gen2 has
+    # its six; Lutz and his chair on gen2's throne.
     'Esper Mansion': {'maps': {17: 251, 16: 250}, 'pits': 'auto', 'extra': {17: [(0x39, 0x200, 0xF8, 0xD8)]},
-                      'keep': {16: (5, [0, 1, 2, 3, 4])}},
+                      'keep': {16: (5, [0, 1, 2, 3, 4])},
+                      'place': {17: {0: (824, 464), 1: (824, 496), 2: (424, 408), 3: (424, 456), 4: (424, 504),
+                                     5: (424, 552), 6: (488, 440), 7: (488, 520), 8: (351, 480), 9: (351, 480)}}},
     'Ikuto': {'maps': {76: 294, 77: 295, 78: 296, 79: 297, 80: 298, 81: 299, 82: 300},
               'pits': {77, 78, 79, 80, 81, 82}},
     'Menobe': {'maps': {72: 256, 73: 257, 74: 258, 75: 259}, 'walls50': {73, 74, 75}},
 }
 # gen2's map numbers for the original's overworlds
 G2_OVERWORLD = {0: 75, 3: 114}
+DOORS = {0x3B, 0x3C}               # Ids.OBJ_DOOR, OBJ_BREAKABLE_DOOR
 CHESTS = {0x39, 0x3A}              # Ids.OBJ_DEZO_TREASURE_CHEST, OBJ_MOTA_TREASURE_CHEST
 
 
@@ -425,6 +434,27 @@ def dungeon(spec, objects):
                         out[n]['objects'][o[0]] = (qy + (o[3] - q[3]) * 2, qx + (o[4] - q[4]) * 2)
                     else:
                         out[n]['objects'][o[0]] = (o[3] / size[n][0] * gsize[n][0], o[4] / size[n][1] * gsize[n][1])
+        # a door's gap in gen2's walls (its trigger 60, 61...) is shut while the door is
+        for o in mine:
+            if o[1] in DOORS and o[0] in out[n]['objects']:
+                oy, ox = out[n]['objects'][o[0]]
+                zones = [t for t in objects[f'{m:04d}']['triggers'] if 60 <= t['id'] < 70]
+                if zones:
+                    t = min(zones, key=lambda t: (t['y'] + t['h'] / 2 - oy) ** 2 + (t['x'] + t['w'] / 2 - ox) ** 2)
+                    if abs(t['y'] + t['h'] / 2 - oy) < 160 and abs(t['x'] + t['w'] / 2 - ox) < 160:
+                        out[n].setdefault('doorgaps', []).append((o[0], t))
+                        # the door stands in the gap, at its edge on the side one comes to it from
+                        # (gen2's trigger 70, 71... in front of it), where the original's box for
+                        # it meets the party's when it faces the door (Ps2.Map.cs hitboxes)
+                        fronts = [u for u in objects[f'{m:04d}']['triggers'] if u['id'] == t['id'] + 10]
+                        above = bool(fronts) and min(fronts, key=lambda u: abs(u['x'] - t['x']))['y'] < t['y']
+                        top, bottom = t['y'] // 2, (t['y'] + t['h']) // 2
+                        out[n].setdefault('exact', {})[o[0]] = (top + 15 if above else bottom - 1, (t['x'] + t['w'] // 2) // 2)
+                        continue
+                print(f'  floor {n}: door {o[0]} has no gap of its own in gen2')
+        for slot, at in spec.get('place', {}).get(n, {}).items():
+            out[n].setdefault('exact', {})[slot] = at
+            out[n]['objects'].setdefault(slot, (at[0] * 2, at[1] * 2))
         if n in spec.get('keep', {}):
             lead, rest = spec['keep'][n]
             by = {o[0]: o for o in mine}
@@ -797,6 +827,8 @@ def main():
             lines.append(f'prism {ty} {tx}')
         for tid in f.get('falls', []):
             lines.append(f'fall {tid}')
+        for slot, t in f.get('doorgaps', []):
+            lines.append(f"gate {slot} {t['y'] // 2} {t['x'] // 2} {(t['h'] + 1) // 2} {(t['w'] + 1) // 2}")
         steps = [trig[t] for t in f.get('steps', {})] + \
             [t for t in info['triggers'] if t['id'] in f.get('falls', []) or f.get('jpeg') and t['id'] in f.get('exits', [])]
         for ay, ax, *spot in f.get('arrive', []):
@@ -837,6 +869,9 @@ def main():
             for k, p in enumerate(towers):
                 lines.append(f"object {first + k} {(p['y'] // 2 // 16) * 16 + 8} {(p['x'] // 2 // 16) * 16 + 8}")
         for slot, (y, x) in f.get('objects', {}).items():
+            if slot in f.get('exact', {}):
+                lines.append('object %d %d %d' % (slot, *f['exact'][slot]))
+                continue
             if f.get('jpeg'):     # a dungeon's things stand where gen2 draws them
                 y, x = (int(y) // 2) // 16 * 16, (int(x) // 2) // 16 * 16
             else:

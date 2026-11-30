@@ -186,6 +186,9 @@ namespace PhantasyStar2
         public ushort step_flag;          // damage floor hurts once per step
         public ushort anim;               // walk animation counter
         public sbyte range_x, range_y;    // how far an NPC has wandered
+        // not in the original: how far the object was moved to stand on gen2's map (Ps2.Gen2.cs),
+        // for the code that knows the original's places by number
+        public short gen2_dx, gen2_dy;
 
         public void CopyFrom(Ps2MapObj o)
         {
@@ -195,6 +198,7 @@ namespace PhantasyStar2
             frame = o.frame; anim_timer = o.anim_timer; timer = o.timer; facing = o.facing;
             hitbox = o.hitbox; step_flag = o.step_flag; anim = o.anim;
             range_x = o.range_x; range_y = o.range_y;
+            gen2_dx = o.gen2_dx; gen2_dy = o.gen2_dy;
         }
 
         public void Clear()
@@ -205,6 +209,7 @@ namespace PhantasyStar2
             frame = 0; anim_timer = 0; timer = 0; facing = 0;
             hitbox = 0; step_flag = 0; anim = 0;
             range_x = 0; range_y = 0;
+            gen2_dx = 0; gen2_dy = 0;
         }
     }
 
