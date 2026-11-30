@@ -62,6 +62,10 @@ namespace PhantasyStar2.EditorTools
         static int lookAt;
         // -ps2battle: fights with gen2's monsters (Ps2Gen2Battle): enemy ids, one of each family
         static readonly int[] BattleEnemies = { 1, 4, 7, 10, 13, 19, 22, 28, 31, 37, 43, 49, 52, 64, 67, 70, 88, 94, 106, 115, 118, 121, 124, 125 };
+        // -ps2party: the party fighting, four at a time (each with a weapon of their kind)
+        static readonly int[][] PartyFights = { new[] { 0, 1, 2, 3 }, new[] { 4, 5, 6, 7 }, new[] { 2, 0, 5, 3 } };
+        static readonly int[] Weapons = { Ids.ITEM_SWORD, Ids.ITEM_KNIFE, Ids.ITEM_SHOTGUN, Ids.ITEM_DAGGER, Ids.ITEM_SCALPEL, Ids.ITEM_SLASHER, Ids.ITEM_SWORD, Ids.ITEM_DAGGER };
+        static int[] fighting;
         static int battleAt, battleShots;
         static double battleSince;
         static int nativeAt;
@@ -182,11 +186,12 @@ namespace PhantasyStar2.EditorTools
             else if (phase == 0 && t > 3 && Array.IndexOf(Environment.GetCommandLineArgs(), "-ps2native") >= 0) { phase = 200; nativeAt = 0; until = t; }
             else if (phase == 0 && t > 3 && Array.IndexOf(Environment.GetCommandLineArgs(), "-ps2story") >= 0) { phase = 300; until = t; }
             else if (phase == 0 && t > 3 && Array.IndexOf(Environment.GetCommandLineArgs(), "-ps2battle") >= 0) { phase = 400; battleAt = 0; until = t; }
+            else if (phase == 0 && t > 3 && Array.IndexOf(Environment.GetCommandLineArgs(), "-ps2party") >= 0) { phase = 400; battleAt = 0; fighting = PartyFights[0]; until = t; }
             // a fight with each: from the map, as a random encounter starts one; the party strong
             // enough to last (shots: the enemies standing, then while they act)
             else if (phase == 400 && t > until)
             {
-                if (battleAt >= BattleEnemies.Length) { phase = 99; until = t + 0.5; }
+                if (battleAt >= BattleEnemies.Length || fighting != null && battleAt >= PartyFights.Length) { phase = 99; until = t + 0.5; }
                 else
                 {
                     int want = BattleEnemies[battleAt], formation = -1;
@@ -199,6 +204,19 @@ namespace PhantasyStar2.EditorTools
                         var g = s.Session.Game;
                         var rolf = g.chars[Ids.CHAR_ROLF];
                         rolf.max_hp = rolf.hp = 999; rolf.level = 50; rolf.defense = 999;
+                        if (fighting != null)
+                        {
+                            fighting = PartyFights[battleAt];
+                            g.party_count_m1 = (ushort)(fighting.Length - 1);
+                            for (int k = 0; k < fighting.Length; k++)
+                            {
+                                int c = fighting[k];
+                                g.party[k] = (ushort)c;
+                                var st = g.chars[c];
+                                st.max_hp = st.hp = 999; st.level = 50; st.defense = 999; st.attack_mod = 60; st.agility = 50;
+                                st.equip[Consts.EQ_RIGHT] = (byte)Weapons[c];
+                            }
+                        }
                         g.battle.formation = (ushort)formation;
                         g.game_mode = (byte)Ids.GAMEMODE_BATTLE;
                         phase = 401; until = t + 3; battleShots = 0;
@@ -218,12 +236,12 @@ namespace PhantasyStar2.EditorTools
             else if (phase == 402 && t > until)
             {
                 // FIGHT, then shots through the round (the enemies' turns among them)
-                if (s.Battle == null || t > battleSince + 14 || battleShots >= 6) { battleAt++; phase = 400; until = t + 0.5; }
+                if (s.Battle == null || t > battleSince + 14 || battleShots >= (fighting != null ? 10 : 6)) { battleAt++; phase = 400; until = t + 0.5; }
                 else if (s.Battle.Message == null) { press = Buttons.A; until = t + 0.6; }
                 else
                 {
                     Note($"   {s.Battle.Message?.Replace((char)10, ' ')} | {s.BattleInfo}");
-                    if (System.Text.RegularExpressions.Regex.IsMatch(s.BattleInfo ?? "", @" actor (8|9|1[0-5]) hit"))
+                    if (System.Text.RegularExpressions.Regex.IsMatch(s.BattleInfo ?? "", fighting != null ? @" actor ([0-7]) hit" : @" actor (8|9|1[0-5]) hit"))
                     { Shot(dir, $"b-{BattleEnemies[battleAt]}-act{battleShots}.png"); battleShots++; }
                     press = Buttons.A; until = t + 0.35;
                 }

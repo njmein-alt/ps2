@@ -28,6 +28,7 @@ namespace PhantasyStar2
         public BattleAnchor anchor;
         public int next, tween;     // on the way to cell `next`: step `tween` of Ps2Art.TweenSteps (0: not)
         public int enemy;           // an enemy's body: its slot + 1 (0: anything else)
+        public int member;          // a party member's body: the character + 1 (0: anything else)
     }
 
     public enum BattleAnchor { PartyOrigin, Feet, Middle, TopLeft }
@@ -55,6 +56,8 @@ namespace PhantasyStar2
         public int ActorEnd { get; private set; }
         public int HitAt { get; private set; } = -1;
         public bool ActorTechnique { get; private set; }
+        /// <summary>The actor's animation (the party's act.anim; -1 none).</summary>
+        public int ActorAnim { get; private set; } = -1;
 
         /// <summary>Screen x of each enemy slot (asm: EnemyXPosArray by the formation's layout).</summary>
         public static int EnemyX(Ps2Game g, int slot)
@@ -144,6 +147,7 @@ namespace PhantasyStar2
             HitLanded = shot.hasAction && hitAt >= 0 && t >= hitAt;
             Actor = actor; ActorEnd = actorEnd; HitAt = hitAt;
             ActorTechnique = shot.hasAction && shot.action.Kind == ActionKind.EnemyTechnique;
+            ActorAnim = shot.hasAction ? shot.action.anim : -1;
             Info = $"t {t} action {shot.hasAction} actor {actor} hit at {hitAt} end {end} hurt {shot.hurt:X} killed {shot.killed:X}";
 
             // ---- enemies ------------------------------------------------------------------------
@@ -206,7 +210,7 @@ namespace PhantasyStar2
                     if (k != 0) { if (k < 8) RedFlash = true; continue; }       // hidden but 1 frame in 16
                 }
                 if ((shot.killed & (1 << ch)) != 0 && t >= hitAt + HitFrames) continue;
-                var body = new BattleSprite { sheet = "bparty_" + ch, frame = frame, x = x, y = y, anchor = BattleAnchor.PartyOrigin };
+                var body = new BattleSprite { sheet = "bparty_" + ch, frame = frame, x = x, y = y, anchor = BattleAnchor.PartyOrigin, member = ch + 1 };
                 if (step.next >= 0) body = Toward(body, new BattleSprite { sheet = body.sheet, frame = step.next, x = x, y = y, anchor = body.anchor }, step.k);
                 sprites.Add(body);
             }

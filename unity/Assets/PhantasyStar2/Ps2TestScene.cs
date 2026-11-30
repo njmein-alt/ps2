@@ -1368,6 +1368,22 @@ namespace PhantasyStar2
                         continue;
                     }
                 }
+                int ch = sp.member - 1;
+                if (hi && ch >= 0 && Ps2Gen2Battle.HasMember(ch))
+                {
+                    // the member as gen2 draws them: seen from behind, the waist (the picture's foot)
+                    // just under the original's sprite's place; a leap at an enemy on its feet there
+                    // (PartyOrigin: the 96-pixel cell from 72 above the point)
+                    bool acting = battleView.Actor == ch && t < battleView.ActorEnd;
+                    int kind = acting ? Ps2Gen2Battle.MemberKind(battleView.ActorAnim) : 0;
+                    int cell = Ps2Gen2Battle.MemberPose(ch, kind, acting ? t : 0, acting ? battleView.ActorEnd : -1, battleView.HitAt);
+                    if (Ps2Gen2Battle.PlaceMember(ch, cell, kind, sp.x, kind == 1 ? sp.y + 22 : sp.y - 8, out var mat, out var mtex, out var muv))
+                    {
+                        battleHi.Add((mtex, muv, mat));
+                        Ps2Art.DrawBattleSprite(sp, screenTop, W, H);      // (the original's, for a fade from here)
+                        continue;
+                    }
+                }
                 Ps2Art.DrawBattleSprite(sp, screenTop, W, H);
                 if (hi) Ps2Art.DrawBattleSprite(sp, actorsLayer, W, H);
             }

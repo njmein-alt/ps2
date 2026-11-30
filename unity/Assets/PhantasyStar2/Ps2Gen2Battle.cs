@@ -1,12 +1,15 @@
-// Ps2Gen2Battle.cs - the enemies of the Gen 2 graphics mode's battles: generation:2's own
-// monsters, built from its parts and animations (ps2cs/tools/gen_gen2_enemies.py writes
-// Resources/Ps2Gen2/enemies.txt and enemy_ID.png).
+// Ps2Gen2Battle.cs - the enemies and the party in the Gen 2 graphics mode's battles:
+// generation:2's own monsters and battle sprites, built from its parts and animations
+// (ps2cs/tools/gen_gen2_enemies.py and gen_gen2_party.py write Resources/Ps2Gen2/enemies.txt
+// with enemy_ID.png, and party.txt with party_CH.png).
 //
 // An enemy with a gen2 monster is drawn as it, at gen2's resolution: standing, its standing
 // loop; while it acts, its attack (the other attack for a technique, where it has one), stretched
 // so that gen2's moment of the hit falls where the original's does. It stands where the original's
-// enemy stands, its feet on the original's floor line. While the screen fades, the original's
-// enemy is drawn (gen2's sheets stay on the graphics card).
+// enemy stands, its feet on the original's floor line. A party member is drawn as gen2 draws them
+// from behind: standing; while acting, gen2's attack, casting or gun, where the original's
+// animation puts them. While the screen fades, the original's sprites are drawn (gen2's sheets
+// stay on the graphics card).
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -15,25 +18,36 @@ namespace PhantasyStar2
 {
     public static class Ps2Gen2Battle
     {
-        sealed class Monster
+        public const int Kinds = 4;          // animations: 0 standing, then (enemies) 1, 2 the attacks;
+                                             // (the party) 1 attack, 2 casting, 3 gun
+
+        sealed class Figure
         {
             public int foot;                                    // gen2 pixels below its middle that it stands on
+            public readonly int[] footOf = new int[Kinds];      // the same for each animation (the party)
             public readonly List<RectInt> poses = new List<RectInt>();      // on the sheet (gen2 pixels)
             public readonly List<Vector2Int> corners = new List<Vector2Int>();  // each pose's corner from the middle
-            public readonly List<(int cell, int frames)>[] anims = new List<(int, int)>[3];
-            public readonly int[] hit = { -1, -1, -1 };
+            public readonly List<(int cell, int frames)>[] anims = new List<(int, int)>[Kinds];
+            public readonly int[] hit = { -1, -1, -1, -1 };
             public Texture2D tex;
         }
 
-        static Dictionary<int, Monster> monsters;
-        static readonly List<int> loaded = new List<int>();
-        const int Kept = 2;                                     // sheets kept loaded (a battle has 2 kinds at most)
-
-        static void Index()
+        sealed class Set
         {
-            if (monsters != null) return;
-            monsters = new Dictionary<int, Monster>();
-            var text = Resources.Load<TextAsset>("Ps2Gen2/enemies");
+            public readonly string index, sheet;               // Resources/Ps2Gen2/<index>.txt, <sheet>N.png
+            public Dictionary<int, Figure> figures;
+            public readonly List<int> loaded = new List<int>();
+            public readonly int kept;                           // sheets kept loaded
+            public Set(string index, string sheet, int kept) { this.index = index; this.sheet = sheet; this.kept = kept; }
+        }
+
+        static readonly Set Enemies = new Set("enemies", "enemy_", 2), Party = new Set("party", "party_", 4);
+
+        static void Index(Set set)
+        {
+            if (set.figures != null) return;
+            var figures = set.figures = new Dictionary<int, Figure>();
+            var text = Resources.Load<TextAsset>("Ps2Gen2/" + set.index);
             if (text == null) return;
             foreach (var raw in text.text.Split('\n'))
             {
@@ -42,10 +56,16 @@ namespace PhantasyStar2
                 int I(int k) => int.Parse(p[k]);
                 switch (p[0])
                 {
-                    case "enemy": monsters[I(1)] = new Monster { foot = I(2) }; break;
+                    case "enemy":
+                    {
+                        var f = figures[I(1)] = new Figure { foot = I(2) };
+                        for (int k = 0; k < Kinds; k++) f.footOf[k] = f.foot;
+                        break;
+                    }
+                    case "foot": if (I(2) >= 0 && I(2) < Kinds) figures[I(1)].footOf[I(2)] = I(3); break;
                     case "pose":
                     {
-                        var m = monsters[I(1)];
+                        var m = figures[I(1)];
                         while (m.poses.Count <= I(2)) { m.poses.Add(default); m.corners.Add(default); }
                         m.poses[I(2)] = new RectInt(I(3), I(4), I(5), I(6));
                         m.corners[I(2)] = new Vector2Int(I(7), I(8));
@@ -53,9 +73,9 @@ namespace PhantasyStar2
                     }
                     case "anim":
                     {
-                        var m = monsters[I(1)];
+                        var m = figures[I(1)];
                         int kind = I(2);
-                        if (kind < 0 || kind > 2) break;
+                        if (kind < 0 || kind >= Kinds) break;
                         var seq = new List<(int, int)>();
                         for (int k = 3; k < p.Length; k++)
                         {
@@ -70,44 +90,47 @@ namespace PhantasyStar2
             }
         }
 
-        /// <summary>The Gen 2 mode draws this enemy as gen2's monster.</summary>
-        public static bool Has(int id)
+        static bool HasIn(Set set, int id)
         {
             if (!Ps2Art.Gen2) return false;
-            Index();
-            return monsters.TryGetValue(id, out var m) && m.anims[0] != null && m.anims[0].Count > 0;
+            Index(set);
+            return set.figures.TryGetValue(id, out var m) && m.anims[0] != null && m.anims[0].Count > 0;
         }
 
-        static Monster Get(int id)
+        /// <summary>The Gen 2 mode draws this enemy as gen2's monster.</summary>
+        public static bool Has(int id) => HasIn(Enemies, id);
+
+        /// <summary>The Gen 2 mode draws this party member (0 Rolf ... 7 Shir) as gen2 does.</summary>
+        public static bool HasMember(int ch) => HasIn(Party, ch);
+
+        static Figure Get(Set set, int id)
         {
-            Index();
-            if (!monsters.TryGetValue(id, out var m)) return null;
+            Index(set);
+            if (!set.figures.TryGetValue(id, out var m)) return null;
             if (m.tex == null)
             {
-                if (loaded.Count >= Kept)
+                if (set.loaded.Count >= set.kept)
                 {
-                    var old = monsters[loaded[0]];
+                    var old = set.figures[set.loaded[0]];
                     if (old.tex != null) UnityEngine.Object.Destroy(old.tex);
                     old.tex = null;
-                    loaded.RemoveAt(0);
+                    set.loaded.RemoveAt(0);
                 }
-                var bytes = Resources.Load<TextAsset>($"Ps2Gen2/enemy_{id}.png");
+                var bytes = Resources.Load<TextAsset>($"Ps2Gen2/{set.sheet}{id}.png");
                 if (bytes == null) return null;
                 m.tex = new Texture2D(2, 2, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
                 m.tex.LoadImage(bytes.bytes, true);             // on the graphics card only (a sheet is up to 47 MB)
-                loaded.Add(id);
+                set.loaded.Add(id);
             }
             return m;
         }
 
-        /// <summary>The pose shown `t` frames into animation `kind` (0 standing, a loop; 1 and 2 the
-        /// attacks): for an attack lasting `end` frames whose hit the original shows at `hitAt`,
-        /// gen2's animation stretched to the same length, its hit at the same moment.</summary>
-        public static int Pose(int id, int kind, int t, int end = -1, int hitAt = -1)
+        static int PoseIn(Set set, int id, int kind, int t, int end, int hitAt)
         {
-            Index();
-            if (!monsters.TryGetValue(id, out var m)) return 0;
-            if (kind > 0 && (m.anims[kind] == null || m.anims[kind].Count == 0)) kind = kind == 2 && m.anims[1] != null && m.anims[1].Count > 0 ? 1 : 0;
+            Index(set);
+            if (!set.figures.TryGetValue(id, out var m)) return 0;
+            if (kind > 0 && (m.anims[kind] == null || m.anims[kind].Count == 0))
+                kind = kind == 2 && m.anims[1] != null && m.anims[1].Count > 0 ? 1 : 0;
             var seq = m.anims[kind];
             if (seq == null || seq.Count == 0) return 0;
             int total = 0;
@@ -132,16 +155,27 @@ namespace PhantasyStar2
             return seq[seq.Count - 1].cell;
         }
 
-        /// <summary>Where pose `cell` of the monster goes on the screen (engine pixels), standing at
-        /// x on the floor line y; and its picture and part of it. False if it cannot be drawn.</summary>
-        public static bool Place(int id, int cell, int x, int y, out Rect at, out Texture2D tex, out Rect uv)
+        /// <summary>The pose shown `t` frames into animation `kind` (0 standing, a loop; 1 and 2 the
+        /// attacks): for an attack lasting `end` frames whose hit the original shows at `hitAt`,
+        /// gen2's animation stretched to the same length, its hit at the same moment.</summary>
+        public static int Pose(int id, int kind, int t, int end = -1, int hitAt = -1) => PoseIn(Enemies, id, kind, t, end, hitAt);
+
+        /// <summary>The same for a party member (kinds: 0 standing, 1 attack, 2 casting, 3 gun).</summary>
+        public static int MemberPose(int ch, int kind, int t, int end = -1, int hitAt = -1) => PoseIn(Party, ch, kind, t, end, hitAt);
+
+        /// <summary>Animation `kind` of the party, for the original's party animation (act.anim:
+        /// 0-7 attacks, 8 gun, 9 slasher, 10 technique, 11 guns, 12 item, 13 lost turn).</summary>
+        public static int MemberKind(int anim) =>
+            anim < 8 || anim == 9 ? 1 : anim == 8 || anim == 11 ? 3 : anim == 10 || anim == 12 ? 2 : 0;
+
+        static bool PlaceIn(Set set, int id, int cell, int kind, int x, int y, out Rect at, out Texture2D tex, out Rect uv)
         {
             at = default; uv = default; tex = null;
-            var m = Get(id);
+            var m = Get(set, id);
             if (m == null || m.tex == null || cell < 0 || cell >= m.poses.Count) return false;
             var r = m.poses[cell];
             var c = m.corners[cell];
-            float midX = x, midY = y - m.foot / 2f;
+            float midX = x, midY = y - m.footOf[Math.Max(0, Math.Min(Kinds - 1, kind))] / 2f;
             at = new Rect(midX + c.x / 2f, midY + c.y / 2f, r.width / 2f, r.height / 2f);
             tex = m.tex;
             float tw = tex.width, th = tex.height;
@@ -149,5 +183,13 @@ namespace PhantasyStar2
             return true;
         }
 
+        /// <summary>Where pose `cell` of the monster goes on the screen (engine pixels), standing at
+        /// x on the floor line y; and its picture and part of it. False if it cannot be drawn.</summary>
+        public static bool Place(int id, int cell, int x, int y, out Rect at, out Texture2D tex, out Rect uv) =>
+            PlaceIn(Enemies, id, cell, 0, x, y, out at, out tex, out uv);
+
+        /// <summary>The same for a party member standing at (x, y), in animation `kind`.</summary>
+        public static bool PlaceMember(int ch, int cell, int kind, int x, int y, out Rect at, out Texture2D tex, out Rect uv) =>
+            PlaceIn(Party, ch, cell, kind, x, y, out at, out tex, out uv);
     }
 }
