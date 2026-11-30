@@ -43,7 +43,7 @@ namespace PhantasyStar2
         }
 
         /* asm: loc_9258 (end of the map loading). The story changes some maps' layouts:
-         * on Motavia after Climatrol (Event_flag_Neifirst $C735) the lake is gone and each
+         * on Motavia after Climatrol (Event_flag_Neifirst $C735) the dry lake bed fills with water and each
          * opened dam floods its valleys; on Dezolis the Prism shows four hidden dungeon
          * entrances; in Noah the way on opens once Mother Brain is beaten. */
         static readonly byte[] mota_dam_c72f = {
