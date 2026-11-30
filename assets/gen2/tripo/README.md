@@ -14,3 +14,10 @@ One folder per figure: `front.png`, `left.png` (figure faces image-left), `right
 
 - Head (face, hair, ears) from the original game portrait `assets/portraits/party/p-n-portrait.png`; body and outfit from gen2 `EVENT/0036` + `EVENT/0037`. Front made with Tripo Studio *Generate Image*, ears then shortened by an edit ("keep the steep upward angle, only move the tips down").
 - Left, right and back: Tripo's multiview from that front (Tripo's image tool refused back views of her). The back was checked against `BTLDAT/0213`; its hair is a little fuller than the battle figure's.
+
+## Models
+
+Each figure folder has `model.glb`: the Tripo multiview model (HD v3.1, ~1M triangles, 8K PBR textures, lighting removed), made from that folder's four views after Tripo upscaled them. It is Tripo's raw output with meshopt compression (`EXT_meshopt_compression`); most engines read it directly, and `npx @gltf-transform/cli copy model.glb plain.glb` decompresses it for Blender. No matte pass (it dulled the anime look).
+
+- `party/01_rolf/model.glb`: Tripo model 01a22a92-aa8f-7a9c-8710-ad7521840b9b
+- `party/02_nei/model.glb`: Tripo model 01a22caa-0376-78d3-816f-8d076000c872
