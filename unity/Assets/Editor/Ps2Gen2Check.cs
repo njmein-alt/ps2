@@ -66,6 +66,9 @@ namespace PhantasyStar2.EditorTools
         static readonly int[][] PartyFights = { new[] { 0, 1, 2, 3 }, new[] { 4, 5, 6, 7 }, new[] { 2, 0, 5, 3 } };
         static readonly int[] Weapons = { Ids.ITEM_SWORD, Ids.ITEM_KNIFE, Ids.ITEM_SHOTGUN, Ids.ITEM_DAGGER, Ids.ITEM_SCALPEL, Ids.ITEM_SLASHER, Ids.ITEM_SWORD, Ids.ITEM_DAGGER };
         static int[] fighting;
+        // -ps2techs: the same fights, each member casting a technique (Ids.TECH_*)
+        static readonly int[][] TechFights = { new[] { 0x01, 0x04, 0x07, 0x0A }, new[] { 0x12, 0x15, 0x18, 0x27 }, new[] { 0x34, 0x0D, 0x03, 0x28 } };
+        static bool castTechs;
         static int battleAt, battleShots;
         static double battleSince;
         static int nativeAt;
@@ -187,6 +190,7 @@ namespace PhantasyStar2.EditorTools
             else if (phase == 0 && t > 3 && Array.IndexOf(Environment.GetCommandLineArgs(), "-ps2story") >= 0) { phase = 300; until = t; }
             else if (phase == 0 && t > 3 && Array.IndexOf(Environment.GetCommandLineArgs(), "-ps2battle") >= 0) { phase = 400; battleAt = 0; until = t; }
             else if (phase == 0 && t > 3 && Array.IndexOf(Environment.GetCommandLineArgs(), "-ps2party") >= 0) { phase = 400; battleAt = 0; fighting = PartyFights[0]; until = t; }
+            else if (phase == 0 && t > 3 && Array.IndexOf(Environment.GetCommandLineArgs(), "-ps2techs") >= 0) { phase = 400; battleAt = 0; fighting = PartyFights[0]; castTechs = true; until = t; }
             // a fight with each: from the map, as a random encounter starts one; the party strong
             // enough to last (shots: the enemies standing, then while they act)
             else if (phase == 400 && t > until)
@@ -231,6 +235,15 @@ namespace PhantasyStar2.EditorTools
                 {
                     Note($"enemy {BattleEnemies[battleAt]}: battle {s.Battle != null}, gen2 {Ps2Gen2Battle.Has(BattleEnemies[battleAt])}");
                     Shot(dir, $"b-{BattleEnemies[battleAt]}-stand.png"); phase = 402; until = t + 1; battleSince = t;
+                    if (castTechs)
+                        for (int k = 0; k < fighting.Length; k++)
+                        {
+                            var st = s.Session.Game.chars[fighting[k]];
+                            int tech = TechFights[battleAt][k];
+                            st.tp = st.max_tp = 999; st.battle_techs = 8;
+                            bool heal = tech >= 0x27 && tech <= 0x2C || tech == 0x0D;
+                            Ps2.ps2_battle_set_command(s.Session.Game, (uint)fighting[k], (ushort)Consts.CMD_TECH, (ushort)tech, (ushort)(heal ? fighting[k] : 0));
+                        }
                 }
             }
             else if (phase == 402 && t > until)

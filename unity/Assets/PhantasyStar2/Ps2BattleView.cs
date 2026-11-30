@@ -1,3 +1,4 @@
+using System;
 // Ps2BattleView.cs - the battle picture: who stands where, and the animation of each action,
 // played from the original's animation scripts (BattleAnims.cs, from ps2.asm) over the repo's
 // battle art (Ps2Art sheets "bparty_N", "ebody_ID", "efx_ID", "fx_NAME").
@@ -29,6 +30,7 @@ namespace PhantasyStar2
         public int next, tween;     // on the way to cell `next`: step `tween` of Ps2Art.TweenSteps (0: not)
         public int enemy;           // an enemy's body: its slot + 1 (0: anything else)
         public int member;          // a party member's body: the character + 1 (0: anything else)
+        public bool techFx;         // part of a technique's effect
     }
 
     public enum BattleAnchor { PartyOrigin, Feet, Middle, TopLeft }
@@ -58,6 +60,16 @@ namespace PhantasyStar2
         public bool ActorTechnique { get; private set; }
         /// <summary>The actor's animation (the party's act.anim; -1 none).</summary>
         public int ActorAnim { get; private set; } = -1;
+        /// <summary>The technique of the page (0 none), when its effect starts and the effects end,
+        /// and the fighters it lands on (0-7 the party's characters, 8-15 the enemies).</summary>
+        public int Tech { get; private set; }
+        public int TechStart { get; private set; } = -1;
+        public int EffectsEnd { get; private set; }
+        public readonly List<int> TechTargets = new List<int>();
+        /// <summary>Where a party slot stands (the bottom middle of its sprite).</summary>
+        public static (int x, int y) PartySpot(int slot) => (slotX[slot & 3], slotY[slot & 3]);
+        // techniques that help the party (Shift, Brose, Conte, Shu, Sashu, Ner, Saner, Res ... Nasar, Anti, Rever)
+        static readonly int[] SupportTechs = { 0x0D, 0x10, 0x11, 0x22, 0x23, 0x25, 0x26, 0x27, 0x28, 0x29, 0x2A, 0x2B, 0x2C, 0x2F, 0x30 };
 
         /// <summary>Screen x of each enemy slot (asm: EnemyXPosArray by the formation's layout).</summary>
         public static int EnemyX(Ps2Game g, int slot)
@@ -87,6 +99,7 @@ namespace PhantasyStar2
             int actorTick = 4;
             int enemyAnim = 0;
             var effects = new List<(string sheet, byte[] script, int start, int tick, int x, int y, int mapBase)>();
+            Tech = 0; TechStart = -1; TechTargets.Clear();
 
             int partySlotOf(int ch)
             {
@@ -135,7 +148,28 @@ namespace PhantasyStar2
                     int v = actorScript[i], at = i * actorTick;
                     if (v == 0xFF) { actorEnd = at; break; }
                     if (v == 0xFD && hitAt < 0) hitAt = at;
-                    if (v == 0xF3 || v == 0xF4 || v == 0xF5) AddCast(g, shot, v, at, actorX, effects, ref hitAt);
+                    if (v == 0xF3 || v == 0xF4 || v == 0xF5)
+                    {
+                        int before = effects.Count;
+                        AddCast(g, shot, v, at, actorX, effects, ref hitAt);
+                        if (v == 0xF3 && shot.tech >= 1 && TechStart < 0)
+                        {   // a technique: its effects marked (the Gen 2 mode draws gen2's in their place)
+                            Tech = shot.tech; TechStart = at;
+                            for (int e = before; e < effects.Count; e++) { var x = effects[e]; x.mapBase = -2; effects[e] = x; }
+                            for (int f = 0; f < 16; f++) if (((shot.hurt | shot.healed) & (1 << f)) != 0) TechTargets.Add(f);
+                            if (TechTargets.Count == 0)
+                            {   // missed, or nothing to change (full health, a guard): where it was aimed,
+                                // the party for the techniques that help, else the enemies on show
+                                if (Array.IndexOf(SupportTechs, shot.tech) >= 0)
+                                {
+                                    for (int p = 0; p <= System.Math.Min((int)g.party_count_m1, 3); p++)
+                                        if ((shot.party & (1 << p)) != 0) TechTargets.Add(g.party[p]);
+                                }
+                                else
+                                    for (int e = 0; e < 8; e++) if ((shot.enemies & (1 << e)) != 0) TechTargets.Add(8 + e);
+                            }
+                        }
+                    }
                     if (v == 0xF0 || v == 0xEF) AddEnemyEffect(g, shot, actor - 8, enemyAnim, v == 0xEF, at, actorX, effects, ref hitAt);
                     actorEnd = at + actorTick;
                 }
@@ -144,6 +178,7 @@ namespace PhantasyStar2
             int end = System.Math.Max(actorEnd, hitAt + HitFrames);
             foreach (var fx in effects) end = System.Math.Max(end, fx.start + fx.script.Length * fx.tick);
             Finished = !shot.hasAction || t >= end;
+            EffectsEnd = end;
             HitLanded = shot.hasAction && hitAt >= 0 && t >= hitAt;
             Actor = actor; ActorEnd = actorEnd; HitAt = hitAt;
             ActorTechnique = shot.hasAction && shot.action.Kind == ActionKind.EnemyTechnique;
@@ -225,6 +260,7 @@ namespace PhantasyStar2
                 if (v <= 0) continue;
                 var sp = FxSprite(fx.sheet, v - 1, fx.x, fx.y, fx.mapBase);
                 if (sp.sheet == null) continue;
+                sp.techFx = fx.mapBase == -2;
                 var step = ScriptStep(fx.script, t - fx.start, fx.tick, false);
                 if (step.next >= 0) sp = Toward(sp, FxSprite(fx.sheet, step.next, fx.x, fx.y, fx.mapBase), step.k);
                 sprites.Add(sp);

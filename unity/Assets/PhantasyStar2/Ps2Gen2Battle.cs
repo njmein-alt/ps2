@@ -24,6 +24,7 @@ namespace PhantasyStar2
         sealed class Figure
         {
             public int foot;                                    // gen2 pixels below its middle that it stands on
+            public int scale = 1;                               // the sheet is at 1/scale of gen2's size
             public readonly int[] footOf = new int[Kinds];      // the same for each animation (the party)
             public readonly List<RectInt> poses = new List<RectInt>();      // on the sheet (gen2 pixels)
             public readonly List<Vector2Int> corners = new List<Vector2Int>();  // each pose's corner from the middle
@@ -41,7 +42,8 @@ namespace PhantasyStar2
             public Set(string index, string sheet, int kept) { this.index = index; this.sheet = sheet; this.kept = kept; }
         }
 
-        static readonly Set Enemies = new Set("enemies", "enemy_", 2), Party = new Set("party", "party_", 4);
+        static readonly Set Enemies = new Set("enemies", "enemy_", 2), Party = new Set("party", "party_", 4),
+                            Effects = new Set("effects", "fx_", 2);
 
         static void Index(Set set)
         {
@@ -63,6 +65,7 @@ namespace PhantasyStar2
                         break;
                     }
                     case "foot": if (I(2) >= 0 && I(2) < Kinds) figures[I(1)].footOf[I(2)] = I(3); break;
+                    case "scale": figures[I(1)].scale = Math.Max(1, I(2)); break;
                     case "pose":
                     {
                         var m = figures[I(1)];
@@ -175,8 +178,8 @@ namespace PhantasyStar2
             if (m == null || m.tex == null || cell < 0 || cell >= m.poses.Count) return false;
             var r = m.poses[cell];
             var c = m.corners[cell];
-            float midX = x, midY = y - m.footOf[Math.Max(0, Math.Min(Kinds - 1, kind))] / 2f;
-            at = new Rect(midX + c.x / 2f, midY + c.y / 2f, r.width / 2f, r.height / 2f);
+            float midX = x, midY = y - m.footOf[Math.Max(0, Math.Min(Kinds - 1, kind))] / 2f, k = m.scale / 2f;
+            at = new Rect(midX + c.x * k, midY + c.y * k, r.width * k, r.height * k);
             tex = m.tex;
             float tw = tex.width, th = tex.height;
             uv = new Rect(r.x / tw, 1f - (r.y + r.height) / th, r.width / tw, r.height / th);
@@ -187,6 +190,16 @@ namespace PhantasyStar2
         /// x on the floor line y; and its picture and part of it. False if it cannot be drawn.</summary>
         public static bool Place(int id, int cell, int x, int y, out Rect at, out Texture2D tex, out Rect uv) =>
             PlaceIn(Enemies, id, cell, 0, x, y, out at, out tex, out uv);
+
+        /// <summary>The Gen 2 mode shows this technique (Ids.TECH_*) with gen2's effect.</summary>
+        public static bool HasTech(int tech) => HasIn(Effects, tech);
+
+        /// <summary>The effect's pose `t` frames into an effect lasting `end`, the hit at `hitAt`.</summary>
+        public static int TechPose(int tech, int t, int end, int hitAt) => PoseIn(Effects, tech, 1, t, end, hitAt);
+
+        /// <summary>Where the effect's pose goes, its middle at (x, y).</summary>
+        public static bool PlaceTech(int tech, int cell, int x, int y, out Rect at, out Texture2D tex, out Rect uv) =>
+            PlaceIn(Effects, tech, cell, 0, x, y, out at, out tex, out uv);
 
         /// <summary>The same for a party member standing at (x, y), in animation `kind`.</summary>
         public static bool PlaceMember(int ch, int cell, int kind, int x, int y, out Rect at, out Texture2D tex, out Rect uv) =>

@@ -1368,6 +1368,11 @@ namespace PhantasyStar2
                         continue;
                     }
                 }
+                if (hi && sp.techFx && Ps2Gen2Battle.HasTech(battleView.Tech))
+                {
+                    Ps2Art.DrawBattleSprite(sp, screenTop, W, H);          // (the original's, for a fade from here)
+                    continue;
+                }
                 int ch = sp.member - 1;
                 if (hi && ch >= 0 && Ps2Gen2Battle.HasMember(ch))
                 {
@@ -1386,6 +1391,26 @@ namespace PhantasyStar2
                 }
                 Ps2Art.DrawBattleSprite(sp, screenTop, W, H);
                 if (hi) Ps2Art.DrawBattleSprite(sp, actorsLayer, W, H);
+            }
+            // a technique's effect as gen2 draws it, on each fighter it lands on, played over the
+            // time the original's effects take, its hit where theirs is
+            if (hi && battleView.TechStart >= 0 && Ps2Gen2Battle.HasTech(battleView.Tech) && t >= battleView.TechStart && t < battleView.EffectsEnd)
+            {
+                int tech = battleView.Tech, len = battleView.EffectsEnd - battleView.TechStart;
+                int fcell = Ps2Gen2Battle.TechPose(tech, t - battleView.TechStart, len, battleView.HitAt - battleView.TechStart);
+                foreach (int f in battleView.TechTargets)
+                {
+                    int fx, fy;
+                    if (f >= 8) { fx = Ps2BattleView.EnemyX(game.Game, f - 8); fy = EnemyFloor - 28; }
+                    else
+                    {
+                        int slot = 0;
+                        for (int p = 0; p <= Math.Min((int)game.Game.party_count_m1, 3); p++) if (game.Game.party[p] == f) slot = p;
+                        (fx, fy) = Ps2BattleView.PartySpot(slot);
+                        fy -= 40;
+                    }
+                    if (Ps2Gen2Battle.PlaceTech(tech, fcell, fx, fy, out var fat, out var ftex, out var fuv)) battleHi.Add((ftex, fuv, fat));
+                }
             }
             Present();
             if (hi && fadeStage == Fade.None)
