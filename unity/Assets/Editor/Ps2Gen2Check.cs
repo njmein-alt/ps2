@@ -66,7 +66,46 @@ namespace PhantasyStar2.EditorTools
             double t = EditorApplication.timeSinceStartup - t0;
             Buttons press = Buttons.None;
 
-            if (phase == 0 && t > 3) { s.PlayMap(Ids.MAP_PASEO, 0x120, 0x2D0); phase = 1; until = t + 2; }           // a new game's place
+            // -ps2dungeon: only Shure - a stair, the pit, a chest
+            if (phase == 0 && t > 3 && Array.IndexOf(Environment.GetCommandLineArgs(), "-ps2dungeon") >= 0) { phase = 50; until = t; }
+            else if (phase == 50 && t > until) { s.PlayMap(Ids.MAP_SHURE_GROUND_F, 624, 784); phase = 51; until = t + 2; }
+            else if (phase == 51 && t > until) { Note("Shure in: " + Where(s)); Shot(dir, "d1-shure-in.png"); phase = 52; until = t + 1; }
+            // beside the first stair, then walking into it
+            else if (phase == 52 && t > until) { s.PlayMap(Ids.MAP_SHURE_GROUND_F, 256, 352); phase = 53; until = t + 1.5; }
+            else if (phase == 53 && t > until) { Note("by the stair: " + Where(s)); Shot(dir, "d2-stair.png"); phase = 54; until = t + 5; }
+            else if (phase == 54)
+            {
+                held = t < until - 4.75 ? Buttons.Up : Buttons.Right;
+                if (s.Session.Game.map != Ids.MAP_SHURE_GROUND_F || t > until) { held = 0; phase = 55; until = t + 1.5; }
+            }
+            else if (phase == 55 && t > until) { Note("up the stair: " + Where(s)); Shot(dir, "d3-floor1.png"); phase = 56; until = t + 0.5; }
+            // the pit on floor 2: from beside it, walking in drops to floor 1
+            else if (phase == 56 && t > until)
+            {
+                s.PlayMap(Ids.MAP_SHURE_F2, 416, 768);
+                var g = s.Session.Game;
+                var f = g.gen2;
+                bool placed = false;
+                for (int y = 0; y < f.h - 16 && !placed; y += 16)
+                    for (int x = 16; x < f.w - 16 && !placed; x += 16)
+                        if (!f.CellSolid(y, x) && !f.CellSolid(y, x + 16) && f.TriggerAt(y, x, id => f.falls.Contains(id) || f.steps.ContainsKey(id)) < 0 &&
+                            f.TriggerAt(y, x + 16, id => f.falls.Contains(id)) >= 0)
+                        {
+                            g.map_y = (ushort)y; g.map_x = (ushort)x; g.gen2_pos_map = g.map; g.game_mode = (byte)GameMode.Map;
+                            s.Session.BeginMap(); Ps2Art.MapLoaded(); placed = true;
+                        }
+                phase = 57; until = t + 1.5;
+            }
+            else if (phase == 57 && t > until) { Note("by the pit: " + Where(s)); Shot(dir, "d4-pit.png"); phase = 58; until = t + 4; }
+            else if (phase == 58) { held = Buttons.Right; if (s.Session.Game.map != Ids.MAP_SHURE_F2 || t > until) { held = 0; phase = 59; until = t + 1.5; } }
+            else if (phase == 59 && t > until) { Note("fell: " + Where(s)); Shot(dir, "d5-fell.png"); phase = 60; until = t + 0.5; }
+            // a chest on the ground floor: standing under it, facing it, and the button
+            else if (phase == 60 && t > until) { s.PlayMap(Ids.MAP_SHURE_GROUND_F, 256, 352); var g = s.Session.Game; g.map_y = 256; g.map_x = 272; g.gen2_pos_map = g.map; s.Session.BeginMap(); Ps2Art.MapLoaded(); phase = 61; until = t + 1.5; }
+            else if (phase == 61 && t > until) { Note("under the chest: " + Where(s)); Shot(dir, "d6-chest.png"); phase = 62; until = t + 0.6; }
+            else if (phase == 62) { held = Buttons.Up; if (t > until) { held = 0; phase = 63; until = t + 1; } }
+            else if (phase == 63 && t > until) { press = Buttons.A; if (t > until + 0.3) { phase = 64; until = t + 2; } }
+            else if (phase == 64 && t > until) { Note($"after the button: {Where(s)}, message '{s.MessageNow?.Replace((char)10, ' ')}'"); Shot(dir, "d7-opened.png"); phase = 12; town = 13; until = t + 1; }
+            else if (phase == 0 && t > 3) { s.PlayMap(Ids.MAP_PASEO, 0x120, 0x2D0); phase = 1; until = t + 2; }           // a new game's place
             else if (phase == 1 && t > until) { Note("start: " + Where(s)); Shot(dir, "g2-1-start.png"); phase = 2; until = t + 3; }
             else if (phase == 2) { held = t < until - 1.5 ? Buttons.Down : Buttons.Left; if (t > until) { held = 0; Note("walked: " + Where(s)); Shot(dir, "g2-2-walk.png"); phase = 3; until = t + 1; } }
             else if (phase == 3 && t > until) { s.PlayMap(Ids.MAP_PASEO, 96, 928); phase = 4; until = t + 1.5; }     // before the weapon store

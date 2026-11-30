@@ -42,6 +42,7 @@ namespace PhantasyStar2
                     case "trigger": triggers.Add(new Ps2Gen2Field.Box { id = I(1), y = I(2), x = I(3), h = I(4), w = I(5) }); break;
                     case "door": f.doors[I(1)] = ((ushort)I(2), (ushort)I(3)); break;
                     case "exit": f.exits.Add(I(1)); break;
+                    case "fall": f.falls.Add(I(1)); break;
                     case "step": f.steps[I(1)] = ((ushort)I(2), (ushort)I(3)); break;
                     case "md": f.mdh = I(1); f.mdw = I(2); break;
                     case "prism": f.prism.Add(((ushort)I(1), (ushort)I(2))); break;
@@ -74,9 +75,13 @@ namespace PhantasyStar2
             return f;
         }
 
+        // maps whose pictures stay loaded (a floor is up to 20 MB of texture, an overworld 88)
+        const int Kept = 2;
+
         static (Ps2Image back, Ps2Image top) Pictures(int map)
         {
             if (pictures.TryGetValue(map, out var p)) return p;
+            if (pictures.Count >= Kept) pictures.Clear();
             pictures[map] = p = (Ps2Art.HalfImage($"Ps2Gen2/field_{map:D2}.png"), Ps2Art.HalfImage($"Ps2Gen2/field_{map:D2}_top.png"));
             return p;
         }
@@ -88,6 +93,15 @@ namespace PhantasyStar2
         {
             if (!textures.TryGetValue(map, out var p))
             {
+                if (textures.Count >= Kept)
+                {
+                    foreach (var old in textures.Values)
+                    {
+                        if (old.back != null) UnityEngine.Object.Destroy(old.back);
+                        if (old.top != null) UnityEngine.Object.Destroy(old.top);
+                    }
+                    textures.Clear();
+                }
                 textures[map] = p = (Texture($"Ps2Gen2/field_{map:D2}.png"), Texture($"Ps2Gen2/field_{map:D2}_top.png"));
             }
             back = p.back; top = p.top;

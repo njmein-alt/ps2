@@ -33,6 +33,7 @@ namespace PhantasyStar2
         public Box[] triggers = Array.Empty<Box>();       // engine pixels
         public Dictionary<int, (ushort y, ushort x)> doors = new Dictionary<int, (ushort, ushort)>();  // trigger -> the original's door tile
         public HashSet<int> exits = new HashSet<int>();   // triggers that lead out of the map
+        public HashSet<int> falls = new HashSet<int>();   // triggers that are a pit: down a floor, same place
         public Dictionary<int, (ushort y, ushort x)> steps = new Dictionary<int, (ushort, ushort)>();  // trigger stepped on -> the original's exit tile
         public int mdh, mdw;                  // the original map's size (for what depends on where on it)
         public HashSet<(ushort, ushort)> prism = new HashSet<(ushort, ushort)>();  // exits only the Prism shows (Dezolis)
@@ -50,6 +51,21 @@ namespace PhantasyStar2
                 for (int dx = 1; dx < 16; dx += 2)
                     if (solid[(y0 + dy) * w + x0 + dx]) n++;
             return n * 10 > 64 * 4;                       /* more than 40% */
+        }
+
+        /// <summary>The nearest cell to (y, x) that can be stood on, out of any pit or stair (landing).</summary>
+        public (ushort y, ushort x) NearestFree(int y, int x)
+        {
+            for (int r = 0; r < 20; r++)
+                for (int dy = -r; dy <= r; dy++)
+                    for (int dx = -r; dx <= r; dx++)
+                    {
+                        if (Math.Max(Math.Abs(dy), Math.Abs(dx)) != r) continue;
+                        int cy = ((y >> 4) + dy) << 4, cx = ((x >> 4) + dx) << 4;
+                        if (!CellSolid(cy, cx) && TriggerAt(cy, cx, id => falls.Contains(id) || steps.ContainsKey(id)) < 0)
+                            return ((ushort)cy, (ushort)cx);
+                    }
+            return ((ushort)y, (ushort)x);
         }
 
         /// <summary>The 16 x 16 cell holding (y, x) is mostly sea.</summary>
@@ -126,8 +142,11 @@ namespace PhantasyStar2
             var f = ps2_gen2_field?.Invoke(g, g.map);
             bool ours = g.gen2_pos_map == g.map && g.gen2 == f && f != null;   /* already gen2 coordinates */
             g.gen2 = f;
+            bool fell = g.gen2_falling;
             g.gen2_pos_map = -1;
-            if (f == null || ours) return;
+            g.gen2_falling = false;
+            if (f != null && fell) (g.map_y, g.map_x) = f.NearestFree(g.map_y, g.map_x);   /* land clear of walls */
+            if (f == null || ours || fell) return;
             var (y, x) = f.ToGen2(g.map_y, g.map_x);
             g.map_y = y; g.map_x = x;
         }
@@ -221,6 +240,15 @@ namespace PhantasyStar2
         static bool gen2_step(Ps2Game g, ushort y, ushort x)
         {
             var f = g.gen2;
+            if (f.falls.Count > 0 && f.TriggerAt(y, x, id => f.falls.Contains(id)) >= 0)
+            {   /* a pit: the floor below, at the same place (asm: the ladder tiles, ladder_table[0]) */
+                g.map--;
+                g.map_y = (ushort)(y & 0xFFF0); g.map_x = (ushort)(x & 0xFFF0);
+                g.gen2_falling = true;
+                g.screen_changed = 1;
+                ps2_hook_sound(g, SFX_FELL_IN_HOLE);
+                return true;
+            }
             int s = f.TriggerAt(y, x, id => f.steps.ContainsKey(id) && gen2_open(g, f.steps[id]));
             if (s >= 0)
             {

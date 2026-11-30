@@ -14,6 +14,7 @@ field_NN.txt lines:
     step ID Y X                 trigger ID, stepped on, runs the original's exit at tile (Y, X)
                                 (the overworlds' entrances)
     md H W                      the original map's size
+    fall ID                     boxes numbered ID are a pit: stepping in drops a floor
     prism Y X                   the original's exit at tile (Y, X) needs the Prism (Dezolis)
     anchor MY MX GY GX          the original's position (MY, MX) is gen2's (GY, GX)
     object SLOT Y X             the original's map object SLOT stands at (Y, X)
@@ -50,6 +51,143 @@ PRISM_ENTRANCES = [(80, 720), (112, 1424), (976, 1840), (1904, 528)]
 
 # the overworlds: the original's map -> (gen2 map, its picture)
 OVERWORLDS = {0: (75, 'overworld/0075-motavia.png'), 3: (114, 'overworld/0114-dezolis.png')}
+
+# the dungeons whose floors gen2 kept as they were (the same floors, the same stairs between each
+# pair of them): the original's map -> gen2's. 'pits': floors whose pit tiles (asm: the ladder
+# blocks) drop the party a floor down; gen2 marks the pit with trigger boxes numbered 50.
+DUNGEONS = {
+    'shure': {'maps': {23: 138, 24: 139, 25: 140, 26: 141}, 'pits': {25}},
+}
+# gen2's map numbers for the original's overworlds
+G2_OVERWORLD = {0: 75, 3: 114}
+CHESTS = {0x39, 0x3A}              # Ids.OBJ_DEZO_TREASURE_CHEST, OBJ_MOTA_TREASURE_CHEST
+
+
+def gen2_exits():
+    """gen2's exits, from the game program's table (assets/gen2/maps/exits.json,
+    ps2cs/tools/gen2_map_exits.py): map -> {trigger id: gen2 map it leads to}."""
+    raw = json.load(open(os.path.join(G2, 'exits.json'), encoding='utf-8'))
+    return {int(m): {int(t): d for t, d in v.items()} for m, v in raw.items()}
+
+
+def md_transitions(n):
+    """((y, x) of the exit tile, destination map, (y, x) of the arrival)."""
+    out, p = [], MAPS[n][7]
+    while p < len(TRANS) and TRANS[p] != 0xFF:
+        if TRANS[p + 2] == 0:
+            out.append(((TRANS[p] * 16, TRANS[p + 1] * 16), TRANS[p + 3], (TRANS[p + 4] * 16, TRANS[p + 5] * 16)))
+        p += 6
+    return out
+
+
+def next_to(mask, box, dy, dx, avoid):
+    """The free cell (engine pixels, its corner) right against the trigger box (gen2 pixels) that
+    lies most nearly the way (dy, dx) from it, where the original puts the party; clear of the
+    boxes in `avoid`. Further rings only if the box has nothing free against it."""
+    h, w = mask.shape
+    cy, cx = (box['y'] + box['h'] / 2) / 2, (box['x'] + box['w'] / 2) / 2
+    n = (dy * dy + dx * dx) ** 0.5 or 1
+    best = None
+    for gy in range(0, h - 15, 16):
+        for gx in range(0, w - 15, 16):
+            # how far the cell is from the box: 0 touching, in whole cells
+            ay = max(box['y'] / 2 - (gy + 16), gy - (box['y'] + box['h']) / 2, 0)
+            ax = max(box['x'] / 2 - (gx + 16), gx - (box['x'] + box['w']) / 2, 0)
+            ring = int(max(ay, ax) // 16)
+            if ring > 4 or mask[gy + 1:gy + 16:2, gx + 1:gx + 16:2].sum() * 10 > 64 * 4:
+                continue
+            if any(t['x'] < 2 * gx + 32 and t['x'] + t['w'] > 2 * gx and t['y'] < 2 * gy + 32 and t['y'] + t['h'] > 2 * gy
+                   for t in avoid):
+                continue
+            vy, vx = gy + 8 - cy, gx + 8 - cx
+            d = (vy * vy + vx * vx) ** 0.5 or 1
+            score = (ring, -(vy * dy + vx * dx) / (d * n), d)
+            if best is None or score < best[0]:
+                best = (score, gy, gx)
+    return (best[1], best[2]) if best else snap_free(mask, int(cy), int(cx), avoid)
+
+
+def dungeon(spec, objects):
+    """The fields of one dungeon, all floors at once: a stair is paired at both its ends together
+    (gen2 numbers it the same on both floors)."""
+    exits = gen2_exits()
+    maps = spec['maps']
+    size = {n: md_size(n) for n in maps}
+    gsize = {n: (objects[f'{m:04d}']['height'] * 32, objects[f'{m:04d}']['width'] * 32) for n, m in maps.items()}
+    boxes = {n: {t['id']: t for t in objects[f'{m:04d}']['triggers'] if t['id'] != 50} for n, m in maps.items()}
+    out = {n: {'gen2': m, 'picture': f'other/{m:04d}.png', 'steps': {}, 'exits': [], 'arrive': [], 'objects': {},
+               'falls': [], 'jpeg': True} for n, m in maps.items()}
+
+    def far(n, md, t):
+        """How far the original's (y, x) on floor n is from gen2's box t, both maps as one size."""
+        return (((t['y'] + t['h'] / 2) / gsize[n][0] - md[0] / size[n][0]) ** 2 +
+                ((t['x'] + t['w'] / 2) / gsize[n][1] - md[1] / size[n][1]) ** 2) ** 0.5
+
+    for a in maps:
+        for b in maps:
+            if b <= a:
+                continue
+            there = [t for t in md_transitions(a) if t[1] == b]
+            back = [t for t in md_transitions(b) if t[1] == a]
+            ids = [i for i, d in exits[maps[a]].items() if d == maps[b]]
+            if not there and not ids:
+                continue
+            assert len(there) == len(back) == len(ids), (a, b, len(there), len(back), len(ids))
+            # each stair's two ends: the way back that starts nearest where the way there arrives
+            pairs = []
+            left = list(back)
+            for t in there:
+                r = min(left, key=lambda r: (r[0][0] - t[2][0]) ** 2 + (r[0][1] - t[2][1]) ** 2)
+                left.remove(r)
+                pairs.append((t, r))
+            best = min(itertools.permutations(ids), key=lambda p: sum(
+                far(a, s[0][0], boxes[a][i]) + far(b, s[1][0], boxes[b][i]) for s, i in zip(pairs, p)))
+            print(f'  floors {a}-{b}: stairs {list(best)}, off by ' +
+                  ' '.join(f'{max(far(a, s[0][0], boxes[a][i]), far(b, s[1][0], boxes[b][i])):.2f}' for s, i in zip(pairs, best)))
+            for (t, r), i in zip(pairs, best):
+                out[a]['steps'][i] = t[0]
+                out[b]['steps'][i] = r[0]
+                # arriving: beside the stair, on the side the original puts the party
+                out[b]['arrive'].append((t[2][0], t[2][1], boxes[b][i], t[2][0] - r[0][0], t[2][1] - r[0][1]))
+                out[a]['arrive'].append((r[2][0], r[2][1], boxes[a][i], r[2][0] - t[0][0], r[2][1] - t[0][1]))
+    for n, m in maps.items():
+        # the ways out to the overworld
+        outward = [i for i, d in exits[m].items() if d in G2_OVERWORLD.values()]
+        named = [t for t in md_transitions(n) if t[1] in G2_OVERWORLD]
+        if named:
+            best = min(itertools.permutations(outward, len(named)),
+                       key=lambda p: sum(far(n, t[0], boxes[n][i]) for t, i in zip(named, p)))
+            for t, i in zip(named, best):
+                out[n]['steps'][i] = t[0]
+        else:
+            out[n]['exits'] = outward                    # walking off the floor's edge
+        for o in G2_OVERWORLD:                           # coming in from the overworld
+            for tile, to, (ay, ax) in md_transitions(o):
+                if to == n and outward:
+                    i = min(outward, key=lambda i: far(n, (ay, ax), boxes[n][i]))
+                    t = boxes[n][i]
+                    gh, gw = gsize[n]
+                    # from the way out, towards the floor's middle
+                    out[n]['arrive'].append((ay, ax, t, gh / 2 - t['y'], gw / 2 - t['x']))
+        if n in spec.get('pits', ()):
+            out[n]['falls'] = sorted({t['id'] for t in objects[f'{m:04d}']['triggers'] if t['id'] == 50})
+        # chests with gen2's chests (type 8), the rest with its other things, by place
+        npcs = objects[f'{m:04d}']['npcs']
+        mine = md_objects(n)
+        for chest in (True, False):
+            ours = [o for o in mine if (o[1] in CHESTS) == chest]
+            theirs = [q for q in npcs if (q['type'] == 8) == chest]
+            if ours and theirs:
+                pa = [(o[3] / size[n][0], o[4] / size[n][1]) for o in ours]
+                pb = [(q['y'] / gsize[n][0], q['x'] / gsize[n][1]) for q in theirs]
+                for i, j in best_pairs(pa, pb):
+                    out[n]['objects'][ours[i][0]] = (theirs[j]['y'] + 16, theirs[j]['x'])
+            for o in ours:
+                if o[0] not in out[n]['objects']:
+                    print(f'  floor {n}: object {o[0]} (id {o[1]:#x}) has no gen2 counterpart')
+                    out[n]['objects'][o[0]] = (o[3] / size[n][0] * gsize[n][0], o[4] / size[n][1] * gsize[n][1])
+    return out
+
 
 FIELDS = {
     # Paseo: the original's map 4, gen2's 81
@@ -318,6 +456,8 @@ def main():
         fields[n] = auto(n, m, picture, objects[f'{m:04d}'])
     for n, (m, picture) in OVERWORLDS.items():
         fields[n] = auto_overworld(n, m, picture, objects[f'{m:04d}'])
+    for spec in DUNGEONS.values():
+        fields.update(dungeon(spec, objects))
     for n, f in fields.items():
         m = f['gen2']
         info = objects[f'{m:04d}']
@@ -325,7 +465,11 @@ def main():
         H, W = full.shape[0] // 2, full.shape[1] // 2
         mask = full.reshape(H, 2, W, 2).mean(axis=(1, 3)) >= 0.5
         Image.fromarray((mask * 255).astype(np.uint8)).save(os.path.join(OUT, f'field_{n:02d}_mask.png.bytes'), 'PNG', optimize=True)
-        Image.open(os.path.join(G2, f['picture'])).convert('RGB').save(os.path.join(OUT, f'field_{n:02d}.png.bytes'), 'PNG', optimize=True)
+        picture = Image.open(os.path.join(G2, f['picture'])).convert('RGB')
+        if f.get('jpeg'):       # the dungeons as JPEG, a fifth of the size (Unity reads either)
+            picture.save(os.path.join(OUT, f'field_{n:02d}.png.bytes'), 'JPEG', quality=92)
+        else:
+            picture.save(os.path.join(OUT, f'field_{n:02d}.png.bytes'), 'PNG', optimize=True)
         Image.open(os.path.join(G2, 'layers', f'{m:04d}-top.png')).save(os.path.join(OUT, f'field_{n:02d}_top.png.bytes'), 'PNG', optimize=True)
 
         trig = {t['id']: t for t in info['triggers']}
@@ -341,9 +485,15 @@ def main():
             lines.append(f'step {tid} {ty} {tx}')
         for ty, tx in f.get('prism', []):
             lines.append(f'prism {ty} {tx}')
-        steps = [trig[t] for t in f.get('steps', {})]
-        for ay, ax, gy, gx in f.get('arrive', []):
-            y, x = snap_free(mask, int(gy) // 2, int(gx) // 2, steps)
+        for tid in f.get('falls', []):
+            lines.append(f'fall {tid}')
+        steps = [trig[t] for t in f.get('steps', {})] + \
+            [t for t in info['triggers'] if t['id'] in f.get('falls', []) or f.get('jpeg') and t['id'] in f.get('exits', [])]
+        for ay, ax, *spot in f.get('arrive', []):
+            if f.get('jpeg'):
+                y, x = next_to(mask, *spot, steps)
+            else:
+                y, x = snap_free(mask, int(spot[0]) // 2, int(spot[1]) // 2, steps)
             lines.append(f'anchor {ay} {ax} {y} {x}')
         for tid, (dy, dx) in f.get('doors', {}).items():
             lines.append(f'door {tid} {dy} {dx}')
@@ -377,7 +527,10 @@ def main():
             for k, p in enumerate(towers):
                 lines.append(f"object {first + k} {(p['y'] // 2 // 16) * 16 + 8} {(p['x'] // 2 // 16) * 16 + 8}")
         for slot, (y, x) in f.get('objects', {}).items():
-            y, x = snap_free(mask, int(y) // 2, int(x) // 2)
+            if f.get('jpeg'):       # a dungeon's things stand where gen2 draws them
+                y, x = (int(y) // 2) // 16 * 16, (int(x) // 2) // 16 * 16
+            else:
+                y, x = snap_free(mask, int(y) // 2, int(x) // 2)
             lines.append(f'object {slot} {y + 8} {x + 8}')
         with open(os.path.join(OUT, f'field_{n:02d}.txt'), 'w', encoding='utf-8', newline='\n') as fo:
             fo.write('\n'.join(lines) + '\n')

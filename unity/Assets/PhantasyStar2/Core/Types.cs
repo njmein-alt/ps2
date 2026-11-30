@@ -289,6 +289,7 @@ namespace PhantasyStar2
         public Ps2Gen2Field gen2;                // not in the original: the map is played on gen2's (Ps2.Gen2.cs)
         public int gen2_pos_map = -1;            // map_y / map_x were taken on gen2's version of this map
         public bool dungeon_gen2;                // dungeon_y / dungeon_x were taken on gen2's version of dungeon_map
+        public bool gen2_falling;                // down a pit onto the next gen2 floor: map_y / map_x are gen2's
         public bool scooter_gen2;                // scooter_y / scooter_x are on gen2's Motavia
         public readonly Ps2MapObj[] objects = NewArray<Ps2MapObj>(32);     // map objects ($E800)
         public readonly Ps2MapObj[] party_objs = NewArray<Ps2MapObj>(16);  // party sprites ($E400, 4 used)
@@ -380,7 +381,7 @@ namespace PhantasyStar2
             camera_max_x = o.camera_max_x;
             collision_table = o.collision_table;
             collide_bg = o.collide_bg;
-            gen2 = o.gen2; gen2_pos_map = o.gen2_pos_map; dungeon_gen2 = o.dungeon_gen2; scooter_gen2 = o.scooter_gen2;
+            gen2 = o.gen2; gen2_pos_map = o.gen2_pos_map; dungeon_gen2 = o.dungeon_gen2; scooter_gen2 = o.scooter_gen2; gen2_falling = o.gen2_falling;
             for (int i = 0; i < objects.Length; i++) objects[i].CopyFrom(o.objects[i]);
             for (int i = 0; i < party_objs.Length; i++) party_objs[i].CopyFrom(o.party_objs[i]);
             for (int i = 0; i < pos_table.Length; i++) Array.Copy(o.pos_table[i], pos_table[i], pos_table[i].Length);
@@ -443,7 +444,7 @@ namespace PhantasyStar2
             Array.Clear(scene_param, 0, 2);
             map_type = 0; camera_max_y = 0; camera_max_x = 0;
             collision_table = 0; collide_bg = false;
-            gen2 = null; gen2_pos_map = -1; dungeon_gen2 = false; scooter_gen2 = false;
+            gen2 = null; gen2_pos_map = -1; dungeon_gen2 = false; scooter_gen2 = false; gen2_falling = false;
             foreach (var o in objects) o.Clear();
             foreach (var o in party_objs) o.Clear();
             foreach (var p in pos_table) Array.Clear(p, 0, p.Length);

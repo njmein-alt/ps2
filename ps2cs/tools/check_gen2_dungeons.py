@@ -1,0 +1,136 @@
+"""check_gen2_dungeons.py - walks each gen2 dungeon (gen_gen2_fields.py DUNGEONS) by the engine's
+rules (Core/Ps2.Gen2.cs): from where the overworld puts the party, on 16 x 16 cells that are not
+mostly solid, through the stairs and down the pits; every stair, way out and object must be
+reachable, here and in the original's own terms.
+
+    python ps2cs/tools/check_gen2_dungeons.py
+"""
+import os
+import sys
+
+import numpy as np
+from PIL import Image
+
+sys.dont_write_bytecode = True
+import gen_gen2_fields as F      # noqa: E402
+
+
+def load(n):
+    f = {'triggers': [], 'steps': {}, 'exits': set(), 'falls': set(), 'anchors': [], 'objects': {}}
+    for line in open(os.path.join(F.OUT, f'field_{n:02d}.txt'), encoding='utf-8'):
+        p = line.split()
+        v = [int(x) for x in p[1:]]
+        if p[0] == 'trigger':
+            f['triggers'].append(v)
+        elif p[0] == 'step':
+            f['steps'][v[0]] = (v[1], v[2])
+        elif p[0] == 'exit':
+            f['exits'].add(v[0])
+        elif p[0] == 'fall':
+            f['falls'].add(v[0])
+        elif p[0] == 'anchor':
+            f['anchors'].append(v)
+        elif p[0] == 'object':
+            f['objects'][v[0]] = (v[1], v[2])
+    m = np.array(Image.open(os.path.join(F.OUT, f'field_{n:02d}_mask.png.bytes'))) > 127
+    h, w = m.shape
+    f['free'] = np.zeros((h // 16, w // 16), bool)
+    for y in range(h // 16):
+        for x in range(w // 16):
+            f['free'][y, x] = m[y * 16 + 1:y * 16 + 16:2, x * 16 + 1:x * 16 + 16:2].sum() * 10 <= 64 * 4
+    return f
+
+
+def trigger_at(f, cy, cx, ids):
+    y0, x0 = cy * 16, cx * 16
+    for i, y, x, h, w in f['triggers']:
+        if i in ids and x < x0 + 16 and x + w > x0 and y < y0 + 16 and y + h > y0:
+            return i
+    return None
+
+
+def nearest_free(f, cy, cx):
+    for r in range(20):
+        for dy in range(-r, r + 1):
+            for dx in range(-r, r + 1):
+                if max(abs(dy), abs(dx)) != r:
+                    continue
+                y, x = cy + dy, cx + dx
+                if 0 <= y < f['free'].shape[0] and 0 <= x < f['free'].shape[1] and f['free'][y, x] and \
+                        trigger_at(f, y, x, f['falls'] | set(f['steps'])) is None:
+                    return y, x
+    return cy, cx
+
+
+def arrive(f, ay, ax):
+    a = min(f['anchors'], key=lambda a: (a[0] - ay) ** 2 + (a[1] - ax) ** 2)
+    return a[2] // 16, a[3] // 16
+
+
+def check(name, spec):
+    fields = {n: load(n) for n in spec['maps']}
+    first = min(spec['maps'])
+    starts = [(to, ay, ax) for o in F.G2_OVERWORLD for _, to, (ay, ax) in F.md_transitions(o) if to in fields]
+    problems = []
+    for n, f in fields.items():
+        for a in f['anchors']:
+            cy, cx = a[2] // 16, a[3] // 16
+            if not f['free'][cy, cx]:
+                problems.append(f'map {n}: arrival {a[:2]} is on a wall')
+            if trigger_at(f, cy, cx, f['falls'] | set(f['steps']) | f['exits']) is not None:
+                problems.append(f'map {n}: arrival {a[:2]} is on a stair, pit or way out')
+    seen, used, reached = set(), set(), set()
+    queue = [(to, *arrive(fields[to], ay, ax)) for to, ay, ax in starts[:1]] or [(first, 0, 0)]
+    while queue:
+        n, y, x = queue.pop()
+        if (n, y, x) in seen:
+            continue
+        seen.add((n, y, x))
+        f = fields[n]
+        blocked = {(oy // 16, ox // 16) for oy, ox in f['objects'].values()}
+        for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            ny, nx = y + dy, x + dx
+            if not (0 <= ny < f['free'].shape[0] and 0 <= nx < f['free'].shape[1]):
+                continue
+            for slot, (oy, ox) in f['objects'].items():
+                if (oy // 16, ox // 16) == (ny, nx):
+                    reached.add((n, 'object', slot))
+            out = trigger_at(f, ny, nx, f['exits'])
+            if out is not None:
+                reached.add((n, 'exit', out))
+            s = trigger_at(f, ny, nx, set(f['steps']))
+            if s is not None:                                   # walking into a stair takes it
+                reached.add((n, 'stair', s))
+                if (n, s) not in used:
+                    used.add((n, s))
+                    ty, tx = f['steps'][s]
+                    for (tile, to, (ay, ax)) in F.md_transitions(n):
+                        if tile == (ty, tx) and to in fields:
+                            queue.append((to, *arrive(fields[to], ay, ax)))
+                continue
+            if not f['free'][ny, nx] or (ny, nx) in blocked:
+                continue
+            if trigger_at(f, ny, nx, f['falls']) is not None:   # down the pit
+                if n - 1 in fields:
+                    reached.add((n, 'pit', 0))
+                    queue.append((n - 1, *nearest_free(fields[n - 1], ny, nx)))
+                continue
+            queue.append((n, ny, nx))
+    total = 0
+    for n, f in fields.items():
+        want = [(n, 'stair', s) for s in f['steps']] + [(n, 'object', s) for s in f['objects']] + \
+               [(n, 'exit', e) for e in f['exits']] + ([(n, 'pit', 0)] if f['falls'] else [])
+        total += len(want)
+        for w in want:
+            if w not in reached:
+                problems.append(f'map {n}: {w[1]} {w[2]} cannot be reached')
+    print(f'{name}: {total - sum("cannot be reached" in p for p in problems)} of {total} stairs, objects, '
+          f'exits and pits reached on {len(fields)} floors')
+    for p in problems:
+        print('  ' + p)
+    return not problems
+
+
+if __name__ == '__main__':
+    ok = all([check(k, v) for k, v in F.DUNGEONS.items()])
+    sys.exit(0 if ok else 1)

@@ -49,8 +49,10 @@ def layer(ents, sets, m, l):
 
 
 def main():
-    dat, elf = sys.argv[1:3]
-    want = [int(x) for x in sys.argv[3:]]
+    args = [a for a in sys.argv[1:] if a != '--top-only']
+    top_only = '--top-only' in sys.argv
+    dat, elf = args[:2]
+    want = [int(x) for x in args[2:]]
     ents = G.archive(dat)
     maps = [i for i, d in enumerate(ents) if G.is_map(d)]
     table = G.layer_table(elf, maps, ents)
@@ -58,13 +60,14 @@ def main():
     for m in want:
         P = struct.unpack_from('<I', ents[m], 0)[0]
         objects = None
-        for l in reversed(range(P - 1)):            # every layer but the last (the ground)
+        for l in ([] if top_only else reversed(range(P - 1))):   # every layer but the last (the ground)
             im = layer(ents, table[m], m, l)
             if objects is None:
                 objects = im
             else:
                 objects.alpha_composite(im)
-        objects.save(os.path.join(OUT, f'{m:04d}-objects.png'), optimize=True)
+        if objects is not None:
+            objects.save(os.path.join(OUT, f'{m:04d}-objects.png'), optimize=True)
         layer(ents, table[m], m, 0).save(os.path.join(OUT, f'{m:04d}-top.png'), optimize=True)
         print(f'map {m}: {P} layers')
 
