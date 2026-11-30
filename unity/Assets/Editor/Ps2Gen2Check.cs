@@ -19,7 +19,12 @@ namespace PhantasyStar2.EditorTools
     {
         const string KeyDir = "ps2gen2check.dir";
         static double t0 = -1, until;
-        static int phase, town = 5, dirIndex;
+        static int phase, town = 5, dirIndex, floorAt;
+        static readonly int[] DungeonFloors =
+        {
+            13, 14, 64, 23, 24, 25, 26, 48, 49, 43, 44, 45, 46, 47, 40, 41, 42, 36, 37, 38, 39,
+            51, 50, 52, 53, 76, 77, 78, 79, 80, 81, 82, 72, 73, 74, 75,
+        };
         static Buttons held;
         static readonly StringBuilder log = new StringBuilder();
 
@@ -88,8 +93,8 @@ namespace PhantasyStar2.EditorTools
                 bool placed = false;
                 for (int y = 0; y < f.h - 16 && !placed; y += 16)
                     for (int x = 16; x < f.w - 16 && !placed; x += 16)
-                        if (!f.CellSolid(y, x) && !f.CellSolid(y, x + 16) && f.TriggerAt(y, x, id => f.falls.Contains(id) || f.steps.ContainsKey(id)) < 0 &&
-                            f.TriggerAt(y, x + 16, id => f.falls.Contains(id)) >= 0)
+                        if (!f.CellSolid(y, x) && !f.CellSolid(y, x + 16) && !f.CellPit(y, x) && f.TriggerAt(y, x, id => f.steps.ContainsKey(id)) < 0 &&
+                            f.CellPit(y, x + 16))
                         {
                             g.map_y = (ushort)y; g.map_x = (ushort)x; g.gen2_pos_map = g.map; g.game_mode = (byte)GameMode.Map;
                             s.Session.BeginMap(); Ps2Art.MapLoaded(); placed = true;
@@ -104,7 +109,19 @@ namespace PhantasyStar2.EditorTools
             else if (phase == 61 && t > until) { Note("under the chest: " + Where(s)); Shot(dir, "d6-chest.png"); phase = 62; until = t + 0.6; }
             else if (phase == 62) { held = Buttons.Up; if (t > until) { held = 0; phase = 63; until = t + 1; } }
             else if (phase == 63 && t > until) { press = Buttons.A; if (t > until + 0.3) { phase = 64; until = t + 2; } }
-            else if (phase == 64 && t > until) { Note($"after the button: {Where(s)}, message '{s.MessageNow?.Replace((char)10, ' ')}'"); Shot(dir, "d7-opened.png"); phase = 12; town = 13; until = t + 1; }
+            else if (phase == 64 && t > until) { Note($"after the button: {Where(s)}, message '{s.MessageNow?.Replace((char)10, ' ')}'"); Shot(dir, "d7-opened.png"); phase = 70; floorAt = 0; until = t + 1; }
+            // every dungeon floor loaded where one of its arrivals puts the party
+            else if (phase == 70 && t > until)
+            {
+                if (floorAt >= DungeonFloors.Length) { phase = 12; town = 13; until = t + 0.5; }
+                else
+                {
+                    var f = Ps2Gen2Fields.For(DungeonFloors[floorAt]);
+                    if (f == null) { Note($"floor {DungeonFloors[floorAt]}: no field"); floorAt++; }
+                    else { s.PlayMap(f.map, f.anchors[0].my, f.anchors[0].mx); phase = 71; until = t + 4; }
+                }
+            }
+            else if (phase == 71 && t > until) { Note($"floor {DungeonFloors[floorAt]}: " + Where(s)); Shot(dir, $"f-{DungeonFloors[floorAt]}.png"); floorAt++; phase = 70; until = t + 0.4; }
             else if (phase == 0 && t > 3) { s.PlayMap(Ids.MAP_PASEO, 0x120, 0x2D0); phase = 1; until = t + 2; }           // a new game's place
             else if (phase == 1 && t > until) { Note("start: " + Where(s)); Shot(dir, "g2-1-start.png"); phase = 2; until = t + 3; }
             else if (phase == 2) { held = t < until - 1.5 ? Buttons.Down : Buttons.Left; if (t > until) { held = 0; Note("walked: " + Where(s)); Shot(dir, "g2-2-walk.png"); phase = 3; until = t + 1; } }

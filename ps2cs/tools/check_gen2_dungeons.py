@@ -49,6 +49,12 @@ def trigger_at(f, cy, cx, ids):
     return None
 
 
+def pit(f, cy, cx):
+    """The cell's middle is in a pit box (Ps2Gen2Field.CellPit)."""
+    y, x = cy * 16 + 8, cx * 16 + 8
+    return any(i in f['falls'] and bx <= x < bx + w and by <= y < by + h for i, by, bx, h, w in f['triggers'])
+
+
 def nearest_free(f, cy, cx):
     for r in range(20):
         for dy in range(-r, r + 1):
@@ -57,7 +63,7 @@ def nearest_free(f, cy, cx):
                     continue
                 y, x = cy + dy, cx + dx
                 if 0 <= y < f['free'].shape[0] and 0 <= x < f['free'].shape[1] and f['free'][y, x] and \
-                        trigger_at(f, y, x, f['falls'] | set(f['steps'])) is None:
+                        not pit(f, y, x) and trigger_at(f, y, x, set(f['steps'])) is None:
                     return y, x
     return cy, cx
 
@@ -77,7 +83,7 @@ def check(name, spec):
             cy, cx = a[2] // 16, a[3] // 16
             if not f['free'][cy, cx]:
                 problems.append(f'map {n}: arrival {a[:2]} is on a wall')
-            if trigger_at(f, cy, cx, f['falls'] | set(f['steps']) | f['exits']) is not None:
+            if pit(f, cy, cx) or trigger_at(f, cy, cx, set(f['steps']) | f['exits']) is not None:
                 problems.append(f'map {n}: arrival {a[:2]} is on a stair, pit or way out')
     seen, used, reached = set(), set(), set()
     queue = [(to, *arrive(fields[to], ay, ax)) for to, ay, ax in starts[:1]] or [(first, 0, 0)]
@@ -110,7 +116,7 @@ def check(name, spec):
                 continue
             if not f['free'][ny, nx] or (ny, nx) in blocked:
                 continue
-            if trigger_at(f, ny, nx, f['falls']) is not None:   # down the pit
+            if pit(f, ny, nx):                                  # down the pit
                 if n - 1 in fields:
                     reached.add((n, 'pit', 0))
                     queue.append((n - 1, *nearest_free(fields[n - 1], ny, nx)))

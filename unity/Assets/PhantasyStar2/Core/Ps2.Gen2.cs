@@ -53,6 +53,17 @@ namespace PhantasyStar2
             return n * 10 > 64 * 4;                       /* more than 40% */
         }
 
+        /// <summary>The 16 x 16 cell holding (y, x) is a pit: its middle is in one of the pit's boxes
+        /// (a box merely touching a ledge's edge does not drop anyone).</summary>
+        public bool CellPit(int y, int x)
+        {
+            if (falls.Count == 0) return false;
+            int cy = (y & ~15) + 8, cx = (x & ~15) + 8;
+            foreach (var t in triggers)
+                if (falls.Contains(t.id) && t.x <= cx && cx < t.x + t.w && t.y <= cy && cy < t.y + t.h) return true;
+            return false;
+        }
+
         /// <summary>The nearest cell to (y, x) that can be stood on, out of any pit or stair (landing).</summary>
         public (ushort y, ushort x) NearestFree(int y, int x)
         {
@@ -62,7 +73,7 @@ namespace PhantasyStar2
                     {
                         if (Math.Max(Math.Abs(dy), Math.Abs(dx)) != r) continue;
                         int cy = ((y >> 4) + dy) << 4, cx = ((x >> 4) + dx) << 4;
-                        if (!CellSolid(cy, cx) && TriggerAt(cy, cx, id => falls.Contains(id) || steps.ContainsKey(id)) < 0)
+                        if (!CellSolid(cy, cx) && !CellPit(cy, cx) && TriggerAt(cy, cx, id => steps.ContainsKey(id)) < 0)
                             return ((ushort)cy, (ushort)cx);
                     }
             return ((ushort)y, (ushort)x);
@@ -240,7 +251,7 @@ namespace PhantasyStar2
         static bool gen2_step(Ps2Game g, ushort y, ushort x)
         {
             var f = g.gen2;
-            if (f.falls.Count > 0 && f.TriggerAt(y, x, id => f.falls.Contains(id)) >= 0)
+            if (f.CellPit(y, x))
             {   /* a pit: the floor below, at the same place (asm: the ladder tiles, ladder_table[0]) */
                 g.map--;
                 g.map_y = (ushort)(y & 0xFFF0); g.map_x = (ushort)(x & 0xFFF0);
