@@ -18,8 +18,13 @@ namespace PhantasyStar2.EditorTools
     public static class Ps2Gen2Check
     {
         const string KeyDir = "ps2gen2check.dir";
-        static double t0 = -1, until;
-        static int phase, town = 5, dirIndex, floorAt;
+        static double t0 = -1, until, giveUp;
+        static int phase, town = 5, dirIndex, floorAt, thingAt;
+        // (map, object slot): the dams' control panels (0x38), doors (0x3B, 0x3C) and the lab's 0x37
+        static readonly (int, int)[] Things =
+        {
+            (49, 2), (42, 2), (46, 2), (38, 3), (48, 0), (43, 0), (41, 0), (36, 0), (51, 0), (53, 0), (50, 3),
+        };
         static readonly int[] DungeonFloors =
         {
             13, 14, 64, 23, 24, 25, 26, 48, 49, 43, 44, 45, 46, 47, 40, 41, 42, 36, 37, 38, 39,
@@ -39,7 +44,8 @@ namespace PhantasyStar2.EditorTools
             string dir = Path.GetFullPath("Gen2Check");
             string[] a = Environment.GetCommandLineArgs();
             for (int i = 0; i + 1 < a.Length; i++) if (a[i] == "-ps2shots") dir = a[i + 1];
-            Ps2Art.Gen2 = true;
+            // -ps2original: the same steps with the original's graphics, to compare
+            Ps2Art.Gen2 = Array.IndexOf(a, "-ps2original") < 0;
             Directory.CreateDirectory(dir);
             SessionState.SetString(KeyDir, dir);
             EditorSceneManager.OpenScene("Assets/Scenes/Ps2Test.unity");
@@ -59,6 +65,14 @@ namespace PhantasyStar2.EditorTools
             return $"mode {s.Session.Mode}, map {g.map}, gen2 {(g.gen2 != null ? g.gen2.gen2 : -1)}, leader ({lead.x},{lead.y}){scene}";
         }
 
+        static void Done(string dir)
+        {
+            File.WriteAllText(Path.Combine(dir, "gen2check.txt"), log.ToString());
+            SessionState.EraseString(KeyDir);
+            EditorApplication.update -= Tick;
+            EditorApplication.Exit(0);
+        }
+
         static void Shot(string dir, string name) => ScreenCapture.CaptureScreenshot(Path.Combine(dir, name));
 
         static void Tick()
@@ -72,7 +86,9 @@ namespace PhantasyStar2.EditorTools
             Buttons press = Buttons.None;
 
             // -ps2dungeon: only Shure - a stair, the pit, a chest
-            if (phase == 0 && t > 3 && Array.IndexOf(Environment.GetCommandLineArgs(), "-ps2dungeon") >= 0) { phase = 50; until = t; }
+            if (phase == 0 && t > 3 && !Ps2Art.Gen2) { phase = 90; until = t; }
+            else if (phase == 0 && t > 3 && Array.IndexOf(Environment.GetCommandLineArgs(), "-ps2panels") >= 0) { phase = 90; until = t; }
+            else if (phase == 0 && t > 3 && Array.IndexOf(Environment.GetCommandLineArgs(), "-ps2dungeon") >= 0) { phase = 50; until = t; }
             else if (phase == 50 && t > until) { s.PlayMap(Ids.MAP_SHURE_GROUND_F, 624, 784); phase = 51; until = t + 2; }
             else if (phase == 51 && t > until) { Note("Shure in: " + Where(s)); Shot(dir, "d1-shure-in.png"); phase = 52; until = t + 1; }
             // beside the first stair, then walking into it
@@ -113,7 +129,7 @@ namespace PhantasyStar2.EditorTools
             // every dungeon floor loaded where one of its arrivals puts the party
             else if (phase == 70 && t > until)
             {
-                if (floorAt >= DungeonFloors.Length) { phase = 12; town = 13; until = t + 0.5; }
+                if (floorAt >= DungeonFloors.Length) { phase = 90; thingAt = 0; until = t + 0.5; }
                 else
                 {
                     var f = Ps2Gen2Fields.For(DungeonFloors[floorAt]);
@@ -122,6 +138,47 @@ namespace PhantasyStar2.EditorTools
                 }
             }
             else if (phase == 71 && t > until) { Note($"floor {DungeonFloors[floorAt]}: " + Where(s)); Shot(dir, $"f-{DungeonFloors[floorAt]}.png"); floorAt++; phase = 70; until = t + 0.4; }
+            // the dams' control panels and doors: standing below each, facing it, pressing A
+            else if (phase == 90 && t > until)
+            {
+                if (thingAt >= Things.Length) { phase = 12; town = 13; until = t + 0.5; if (!Ps2Art.Gen2 || Array.IndexOf(Environment.GetCommandLineArgs(), "-ps2panels") >= 0) phase = 99; }
+                else
+                {
+                    var (map, slot) = Things[thingAt];
+                    var f = Ps2Gen2Fields.For(map);
+                    s.PlayMap(map, f.anchors[0].my, f.anchors[0].mx);
+                    var g = s.Session.Game;
+                    if (g.gen2 == null) { s.PlayMap(map, 0x100, 0x100); g = s.Session.Game; }
+                    // where the object stands in the game now (gen2's place in the Gen 2 mode)
+                    int oy = g.objects[slot].y, ox = g.objects[slot].x;
+                    g.map_y = (ushort)(oy + 8); g.map_x = (ushort)(ox - 8); g.gen2_pos_map = g.gen2 != null ? map : -1;
+                    s.Session.BeginMap(); Ps2Art.MapLoaded();
+                    phase = 96; until = t + 3;
+                }
+            }
+            else if (phase == 96 && t > until) { phase = 91; until = t + 0.6; }
+            else if (phase == 91) { held = Buttons.Up; if (t > until) { held = 0; phase = 92; until = t + 0.4; } }
+            else if (phase == 92) { press = Buttons.A; if (t > until) { phase = 93; until = t + 1.5; } }
+            else if (phase == 93 && t > until)
+            {
+                var (map, slot) = Things[thingAt];
+                Note($"map {map} object {slot}: {Where(s)}, message '{s.MessageNow?.Replace((char)10, ' ')}'");
+                {
+                    var o = s.Session.Game.objects[slot]; var L = s.Session.Game.party_objs[0];
+                    Note($"   object id {o.id:X} at ({o.x},{o.y}) sprite ({o.sprite_x},{o.sprite_y}) hitbox {o.hitbox} render {o.render:X} routine {o.routine}; leader sprite ({L.sprite_x},{L.sprite_y}) facing {L.facing}");
+                }
+                Shot(dir, $"p-{map}-{slot}.png");
+                thingAt++; phase = 94; until = t + 0.3;
+            }
+            else if (phase == 99 && t > until) { Done(dir); return; }
+            // the message away: A and B in turn, for at most 6 s
+            else if (phase == 94) { phase = 95; giveUp = t + 6; }
+            else if (phase == 95)
+            {
+                bool busy = s.SceneMenu != null || s.PendingMessages > 0 || s.Choosing;
+                if (busy && t < giveUp) { if (t > until) { press = (int)(t * 2) % 2 == 0 ? Buttons.A : Buttons.B; until = t + 0.35; } }
+                else { if (busy) Note("  (the message stayed up)"); phase = 90; until = t + 0.3; }
+            }
             else if (phase == 0 && t > 3) { s.PlayMap(Ids.MAP_PASEO, 0x120, 0x2D0); phase = 1; until = t + 2; }           // a new game's place
             else if (phase == 1 && t > until) { Note("start: " + Where(s)); Shot(dir, "g2-1-start.png"); phase = 2; until = t + 3; }
             else if (phase == 2) { held = t < until - 1.5 ? Buttons.Down : Buttons.Left; if (t > until) { held = 0; Note("walked: " + Where(s)); Shot(dir, "g2-2-walk.png"); phase = 80; until = t + 1; } }
