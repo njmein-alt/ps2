@@ -1355,15 +1355,18 @@ namespace PhantasyStar2
             foreach (var sp in battleView.Sprites)
             {
                 int slot = sp.enemy - 1, id = slot >= 0 ? battle.EnemyId(slot) : 0;
-                if (slot >= 0 && Ps2Gen2Battle.Has(id))
+                if (hi && slot >= 0 && Ps2Gen2Battle.Has(id))
                 {
                     int x = Ps2BattleView.EnemyX(game.Game, slot), cell;
                     if (battleView.Actor == 8 + slot && t < battleView.ActorEnd)
                         cell = Ps2Gen2Battle.Pose(id, battleView.ActorTechnique ? 2 : 1, t, battleView.ActorEnd, battleView.HitAt);
                     else cell = Ps2Gen2Battle.Pose(id, 0, clock + slot * 7);
-                    Ps2Gen2Battle.Blit(id, cell, x, EnemyFloor, screenTop, W, H);
-                    if (hi && Ps2Gen2Battle.Place(id, cell, x, EnemyFloor, out var at, out var tex, out var uv)) battleHi.Add((tex, uv, at));
-                    continue;
+                    if (Ps2Gen2Battle.Place(id, cell, x, EnemyFloor, out var at, out var tex, out var uv))
+                    {
+                        battleHi.Add((tex, uv, at));
+                        Ps2Art.DrawBattleSprite(sp, screenTop, W, H);      // (the original's, for a fade from here)
+                        continue;
+                    }
                 }
                 Ps2Art.DrawBattleSprite(sp, screenTop, W, H);
                 if (hi) Ps2Art.DrawBattleSprite(sp, actorsLayer, W, H);

@@ -5,7 +5,8 @@
 // An enemy with a gen2 monster is drawn as it, at gen2's resolution: standing, its standing
 // loop; while it acts, its attack (the other attack for a technique, where it has one), stretched
 // so that gen2's moment of the hit falls where the original's does. It stands where the original's
-// enemy stands, its feet on the original's floor line.
+// enemy stands, its feet on the original's floor line. While the screen fades, the original's
+// enemy is drawn (gen2's sheets stay on the graphics card).
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -22,12 +23,11 @@ namespace PhantasyStar2
             public readonly List<(int cell, int frames)>[] anims = new List<(int, int)>[3];
             public readonly int[] hit = { -1, -1, -1 };
             public Texture2D tex;
-            public Color32[] px;                                // the sheet's pixels, top row first (the fades)
         }
 
         static Dictionary<int, Monster> monsters;
         static readonly List<int> loaded = new List<int>();
-        const int Kept = 3;                                     // sheets kept loaded (a battle has 2 kinds at most)
+        const int Kept = 2;                                     // sheets kept loaded (a battle has 2 kinds at most)
 
         static void Index()
         {
@@ -88,17 +88,13 @@ namespace PhantasyStar2
                 {
                     var old = monsters[loaded[0]];
                     if (old.tex != null) UnityEngine.Object.Destroy(old.tex);
-                    old.tex = null; old.px = null;
+                    old.tex = null;
                     loaded.RemoveAt(0);
                 }
                 var bytes = Resources.Load<TextAsset>($"Ps2Gen2/enemy_{id}.png");
                 if (bytes == null) return null;
                 m.tex = new Texture2D(2, 2, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
-                m.tex.LoadImage(bytes.bytes);
-                var up = m.tex.GetPixels32();                   // bottom row first
-                int w = m.tex.width, h = m.tex.height;
-                m.px = new Color32[w * h];
-                for (int y = 0; y < h; y++) Array.Copy(up, (h - 1 - y) * w, m.px, y * w, w);
+                m.tex.LoadImage(bytes.bytes, true);             // on the graphics card only (a sheet is up to 47 MB)
                 loaded.Add(id);
             }
             return m;
@@ -153,27 +149,5 @@ namespace PhantasyStar2
             return true;
         }
 
-        /// <summary>The pose drawn at the screen's size (for the fades): every other gen2 pixel.</summary>
-        public static void Blit(int id, int cell, int x, int y, Color32[] dst, int dw, int dh)
-        {
-            var m = Get(id);
-            if (m == null || m.px == null || !Place(id, cell, x, y, out var at, out _, out _)) return;
-            var r = m.poses[cell];
-            int w = m.tex.width;
-            int left = Mathf.RoundToInt(at.x), top = Mathf.RoundToInt(at.y);
-            for (int yy = 0; yy < r.height / 2; yy++)
-            {
-                int dy = top + yy;
-                if (dy < 0 || dy >= dh) continue;
-                int src = (r.y + yy * 2) * w + r.x;
-                for (int xx = 0; xx < r.width / 2; xx++)
-                {
-                    int dx = left + xx;
-                    if (dx < 0 || dx >= dw) continue;
-                    var c = m.px[src + xx * 2];
-                    if (c.a > 127) dst[dy * dw + dx] = c;
-                }
-            }
-        }
     }
 }
