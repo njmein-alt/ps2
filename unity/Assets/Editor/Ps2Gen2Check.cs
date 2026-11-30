@@ -124,7 +124,9 @@ namespace PhantasyStar2.EditorTools
             else if (phase == 71 && t > until) { Note($"floor {DungeonFloors[floorAt]}: " + Where(s)); Shot(dir, $"f-{DungeonFloors[floorAt]}.png"); floorAt++; phase = 70; until = t + 0.4; }
             else if (phase == 0 && t > 3) { s.PlayMap(Ids.MAP_PASEO, 0x120, 0x2D0); phase = 1; until = t + 2; }           // a new game's place
             else if (phase == 1 && t > until) { Note("start: " + Where(s)); Shot(dir, "g2-1-start.png"); phase = 2; until = t + 3; }
-            else if (phase == 2) { held = t < until - 1.5 ? Buttons.Down : Buttons.Left; if (t > until) { held = 0; Note("walked: " + Where(s)); Shot(dir, "g2-2-walk.png"); phase = 3; until = t + 1; } }
+            else if (phase == 2) { held = t < until - 1.5 ? Buttons.Down : Buttons.Left; if (t > until) { held = 0; Note("walked: " + Where(s)); Shot(dir, "g2-2-walk.png"); phase = 80; until = t + 1; } }
+            else if (phase == 80 && t > until) { phase = 81; until = t + 0.35; }
+            else if (phase == 81) { held = Buttons.Right; if (t > until) { held = 0; Shot(dir, "g2-2-right.png"); phase = 3; until = t + 1; } }
             else if (phase == 3 && t > until) { s.PlayMap(Ids.MAP_PASEO, 96, 928); phase = 4; until = t + 1.5; }     // before the weapon store
             else if (phase == 4 && t > until) { Note("before the store: " + Where(s)); Shot(dir, "g2-3-door.png"); phase = 5; until = t + 4; }
             else if (phase == 5) { held = Buttons.Up; if (s.SceneMenu != null || t > until) { held = 0; Note("walked up: " + Where(s)); phase = 6; until = t + 1.5; } }
