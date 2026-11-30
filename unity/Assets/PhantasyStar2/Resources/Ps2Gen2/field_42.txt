@@ -29,4 +29,4 @@ anchor 352 624 688 880
 anchor 432 400 800 656
 object 0 744 632
 object 1 600 1448
-object 2 680 1112
+object 2 656 1104

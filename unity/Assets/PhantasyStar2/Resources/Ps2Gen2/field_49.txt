@@ -134,4 +134,4 @@ exit 45
 exit 46
 object 0 600 3352
 object 1 520 1464
-object 2 792 2360
+object 2 768 2352

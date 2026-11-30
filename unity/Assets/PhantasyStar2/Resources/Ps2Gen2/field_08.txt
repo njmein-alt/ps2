@@ -51,5 +51,5 @@ object 12 280 328
 object 13 536 72
 object 14 680 72
 object 15 568 248
-object 16 280 280
-object 17 280 424
+object 16 256 272
+object 17 256 416

@@ -5,7 +5,7 @@ trigger 99 680 472 24 240
 link 13 63 0 400 576
 anchor 208 800 400 576
 things 1
-thing 2 63 2 696 504
-thing 3 63 3 696 568
-thing 4 63 4 696 632
-thing 5 63 5 696 696
+thing 2 63 2 672 496
+thing 3 63 3 672 560
+thing 4 63 4 672 624
+thing 5 63 5 672 688

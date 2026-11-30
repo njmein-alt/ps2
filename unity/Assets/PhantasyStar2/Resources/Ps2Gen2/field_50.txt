@@ -6,4 +6,4 @@ anchor 960 144 976 192
 object 0 216 264
 object 1 1144 72
 object 2 1096 1144
-object 3 408 1160
+object 3 400 1160

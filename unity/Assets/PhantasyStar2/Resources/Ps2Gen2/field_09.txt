@@ -41,9 +41,9 @@ exit 101
 exit 102
 exit 103
 anchor 400 976 512 1152
-object 0 536 120
-object 1 536 216
-object 2 536 312
+object 0 512 112
+object 1 512 208
+object 2 512 304
 object 3 584 664
 object 4 120 792
 object 5 792 1176
@@ -60,7 +60,7 @@ object 15 424 584
 object 16 712 568
 object 17 536 424
 object 18 632 88
-object 19 840 904
-object 20 264 1064
-object 21 136 1064
-object 22 216 1000
+object 19 816 904
+object 20 240 1056
+object 21 112 1056
+object 22 216 1024

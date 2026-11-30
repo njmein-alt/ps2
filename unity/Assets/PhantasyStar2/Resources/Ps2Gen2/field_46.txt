@@ -50,4 +50,4 @@ anchor 784 368 1024 496
 anchor 944 112 1200 144
 object 0 648 1048
 object 1 1032 344
-object 2 712 456
+object 2 688 448

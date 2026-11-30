@@ -1096,6 +1096,103 @@ def snap_free(mask, y, x, avoid=()):
     return (best[1], best[2]) if best else ((y // 16) * 16, (x // 16) * 16)
 
 
+# ---- the original's invisible blocks ------------------------------------------------------------
+# OBJ_INVISIBLE_BLOCK / _BLOCK2 (0x37, 0x38) are what one talks to on a wall: the control towers,
+# Arima's blown-up building, the dungeons' consoles and switches. In the original their box (32 x 16
+# and the like, asm Obj hitboxes) lies on wall. Placed by gen2's picture they can stand on open
+# ground, an invisible wall in the street (Paseo's walkway under the cone towers, every town's
+# street). Each is moved to the nearest place where its box is all wall, next to open ground one can
+# face it from. Uzo's Maruera trees, whose blocks stand on the ground in the original, are wall in
+# gen2's picture: theirs go onto the trunks.
+
+BLOCKS = (0x37, 0x38)
+_BOXES = {}
+
+
+def block_box(oid):
+    """The object's box (dy, dx, h, w) from its position (Ps2.Motion.cs map_object, default)."""
+    if not _BOXES:
+        hb = _arr('ps2_object_hitbox')
+        st = _data.index('ps2_interact_boxes = new')
+        rows = [[int(v, 16) for v in r.split(',') if v.strip()]
+                for r in re.findall(r'\{(0x[^}]*)\}', _data[st:_data.index('};', st)])]
+        sb = lambda v: v - 256 if v > 127 else v
+        for o in BLOCKS:
+            b = rows[hb[o - 1] + 1]
+            _BOXES[o] = (sb(b[2]), sb(b[0]), b[3], b[1])
+    return _BOXES[oid]
+
+
+def box_cells(oid, y, x):
+    """The 16 x 16 cells (cy, cx) the box of object oid at (y, x) touches (as Map_ChkTargetInteract)."""
+    dy, dx, h, w = block_box(oid)
+    y0, x0 = y + dy, x + dx
+    return [(cy, cx) for cy in range(y0 // 16, (y0 + h) // 16 + 1) for cx in range(x0 // 16, (x0 + w) // 16 + 1)]
+
+
+def settle_blocks(n, name, lines, mask):
+    h, w = mask.shape
+    solid = np.ones((h // 16, w // 16), bool)
+    for cy in range(h // 16):
+        for cx in range(w // 16):           # Ps2.Gen2.cs MaskSolid: more than 40% of the samples
+            solid[cy, cx] = mask[cy * 16 + 1:cy * 16 + 16:2, cx * 16 + 1:cx * 16 + 16:2].sum() * 10 > 256
+    lab = regions(~solid)
+    sizes = np.bincount(lab[lab >= 0]) if (lab >= 0).any() else np.zeros(1, int)
+    own = {}
+    if not any(l.startswith('things') for l in lines):
+        try:
+            own = {o[0]: (o[1], n, o) for o in md_objects(n)}
+        except Exception:
+            own = {}
+
+    def wall(cy, cx):
+        return not (0 <= cy < solid.shape[0] and 0 <= cx < solid.shape[1]) or solid[cy, cx]
+
+    def good(oid, y, x):
+        cells = box_cells(oid, y, x)
+        if not all(wall(cy, cx) for cy, cx in cells):
+            return False
+        return any(0 <= ny < solid.shape[0] and 0 <= nx < solid.shape[1] and not solid[ny, nx] and sizes[lab[ny, nx]] >= 8
+                   for cy, cx in cells for ny, nx in ((cy + 1, cx), (cy - 1, cx), (cy, cx + 1), (cy, cx - 1)))
+
+    out = []
+    for line in lines:
+        t = line.split()
+        if t and t[0] in ('object', 'thing'):
+            slot = int(t[1])
+            if t[0] == 'thing':
+                om, o = int(t[2]), md_objects(int(t[2]))[int(t[3])]
+                y, x = int(t[4]), int(t[5])
+            elif slot in own:
+                _, om, o = own[slot]
+                y, x = int(t[2]), int(t[3])
+            else:
+                o = None
+            if o is not None and o[1] in BLOCKS and not all(wall(cy, cx) for cy, cx in box_cells(o[1], y, x)):
+                try:
+                    free = md_regions(om) >= 0
+                    meant = any(0 <= cy < free.shape[0] and 0 <= cx < free.shape[1] and free[cy, cx]
+                                for cy, cx in box_cells(o[1], o[3], o[4]))
+                except Exception:
+                    meant = False
+                if meant:
+                    # on the ground in the original (Uzo's Maruera trees): gen2 draws the thing as wall
+                    # just above where it was put (the trunk); the box goes on that, and the cell beside
+                    best = next(((cy * 16, cx * 16 + 16) for k in range(1, 6) for cx in (x // 16, x // 16 - 1, x // 16 + 1)
+                                 for cy in (y // 16 - k,) if wall(cy, cx) and not wall(cy + 1, cx)), None)
+                else:
+                    spots = sorted(((dy * dy + dx * dx, y + dy, x + dx) for dy in range(-128, 129, 8)
+                                    for dx in range(-128, 129, 8)), key=lambda s: s[0])
+                    best = next(((ny, nx) for _, ny, nx in spots if good(o[1], ny, nx)), None)
+                if best is None:
+                    print(f'  field {name}: block {slot} at ({y}, {x}) has no wall to stand in nearby')
+                else:
+                    y, x = best
+                    line = (f'thing {slot} {t[2]} {t[3]} {y} {x}' if t[0] == 'thing' else f'object {slot} {y} {x}')
+        out.append(line)
+    return out
+
+
 def main():
     objects = json.load(open(os.path.join(G2, 'collision', 'objects.json'), encoding='utf-8'))
     os.makedirs(OUT, exist_ok=True)
@@ -1217,10 +1314,8 @@ def main():
                 lines.append(f'object {slot} {y + 8} {x + 8}')
             first, event = f['tower_objects']
             towers = sorted([p for p in info['npcs'] if p['event'] == event], key=lambda p: (p['y'], p['x']))
-            # the original's invisible blocks: their box reaches 16 px down from where they stand, so
-            # one step up keeps it inside the tower's base, off the walkway below it
-            for k, p in enumerate(towers):
-                lines.append(f"object {first + k} {(p['y'] // 2 // 16) * 16 + 8 - 16} {(p['x'] // 2 // 16) * 16 + 8}")
+            for k, p in enumerate(towers):      # (moved into the towers' walls by settle_blocks)
+                lines.append(f"object {first + k} {(p['y'] // 2 // 16) * 16 + 8} {(p['x'] // 2 // 16) * 16 + 8}")
         for slot, (y, x) in f.get('objects', {}).items():
             if slot in f.get('exact', {}):
                 lines.append('object %d %d %d' % (slot, *f['exact'][slot]))
@@ -1234,6 +1329,7 @@ def main():
                 for k, (dy, dx) in f['kept'][1].items():
                     lines.append(f'object {k} {y + 8 + dy} {x + 8 + dx}')
         lines += f.get('lines', [])
+        lines = settle_blocks(n, name, lines, mask)
         with open(os.path.join(OUT, f'field_{name}.txt'), 'w', encoding='utf-8', newline='\n') as fo:
             fo.write('\n'.join(lines) + '\n')
         print(f'field {name}: gen2 {m}, {W}x{H}, {len(f.get("doors", {}))} doors, {len(f.get("steps", {}))} entrances, '

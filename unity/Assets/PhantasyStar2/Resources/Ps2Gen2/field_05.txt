@@ -35,10 +35,10 @@ object 8 168 232
 object 9 376 200
 object 10 504 136
 object 11 216 152
-object 12 136 200
-object 13 216 456
-object 14 328 328
-object 15 520 248
-object 16 536 424
-object 17 520 440
-object 18 328 328
+object 12 112 192
+object 13 192 448
+object 14 304 320
+object 15 496 248
+object 16 512 416
+object 17 512 416
+object 18 304 320

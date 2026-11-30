@@ -64,7 +64,7 @@ object 12 536 424
 object 13 376 248
 object 14 424 184
 object 15 536 88
-object 16 104 344
-object 17 104 520
-object 18 520 344
-object 19 520 520
+object 16 112 336
+object 17 112 512
+object 18 528 336
+object 19 528 512
