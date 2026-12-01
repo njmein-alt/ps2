@@ -1167,8 +1167,16 @@ namespace PhantasyStar2
                     }
                 screen.SetPixels32(pixels);
                 screen.Apply(false);
-                if ((front.Fade == 0 || front.Fade > 0 && shown >= 1f) && Ps2Art.Gen2Texture(front.Picture) is Texture2D big)
+                if ((front.Fade == 0 || front.Fade > 0 && shown >= 1f) && (Ps2Art.TitleHi(front.Picture) ?? Ps2Art.Gen2Texture(front.Picture)) is Texture2D big)
+                {
                     hiRes.Add((big, 0, 0, W, H));
+                    // the title's blinking words over it, at their place (gen_title_hi.py)
+                    if (front.Picture.EndsWith("_push") && Ps2Art.TitleHi(front.Picture) != null && Ps2Art.TitlePush() is Texture2D words)
+                    {
+                        if (Ps2Art.Gen2) hiRes.Add((words, 7, 135, 138, 10));
+                        else hiRes.Add((words, 89, 192, 136, 8));
+                    }
+                }
                 if (front.Kind == FrontKind.Title && art != null)
                     SetAround(Around.Solid, EdgeColour(art));      // the title's words would show mirrored
                 else if (front.Fade == 0 || front.Fade > 0 && shown >= 1f)

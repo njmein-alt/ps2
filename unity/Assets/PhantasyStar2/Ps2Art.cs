@@ -274,6 +274,32 @@ namespace PhantasyStar2
             return img;
         }
 
+        // ---- the title at high resolution (not in the original) ------------------------------------
+        // Both titles enlarged by an image upscaler (ps2cs/tools/gen_title_hi.py, Resources/Ps2Hi),
+        // drawn over the 320 x 224 picture; PUSH START BUTTON as a picture of its own over that.
+        static readonly Dictionary<string, Texture2D> hiTextures = new Dictionary<string, Texture2D>();
+
+        static Texture2D HiTexture(string name, FilterMode filter)
+        {
+            if (hiTextures.TryGetValue(name, out var t)) return t;
+            var bytes = Resources.Load<TextAsset>("Ps2Hi/" + name);
+            if (bytes != null)
+            {
+                t = new Texture2D(2, 2, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = filter };
+                t.LoadImage(bytes.bytes, true);
+            }
+            hiTextures[name] = t;
+            return t;
+        }
+
+        /// <summary>The high-resolution title for the title's picture key ("title_full", or its
+        /// "_push" one), in the graphics mode on show; null for any other picture.</summary>
+        public static Texture2D TitleHi(string key) =>
+            key == "title_full" || key == "title_full_push" ? HiTexture((Gen2 ? "g2_" : "") + "title_full.jpg", FilterMode.Bilinear) : null;
+
+        /// <summary>PUSH START BUTTON, to lay over the high-resolution title.</summary>
+        public static Texture2D TitlePush() => HiTexture((Gen2 ? "g2_" : "") + "push.png", FilterMode.Bilinear);
+
         /// <summary>The Gen 2 mode's full-size picture for a key, or null (mode off, or none).</summary>
         public static Texture2D Gen2Texture(string key) =>
             key != null && Gen2 && Gen2Picture(key) is Gen2Art art ? art.full : null;
