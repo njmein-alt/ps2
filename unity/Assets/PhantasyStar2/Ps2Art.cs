@@ -573,8 +573,16 @@ namespace PhantasyStar2
             return true;
         }
 
-        /// <summary>Draws a cell with its bottom centre on the tile under (sx, sy): the
-        /// engine's screen position is the middle of the actor's 16x16 tile.</summary>
+        /// <summary>Where a map figure's picture ends below its place: the original's sprite mappings
+        /// end at the object's y (asm: loc_12B58, Map_MotaYoungMan ... the people, chests, doors: their
+        /// pieces from -32 or -24 to 0), the musk cat's 9 above it (loc_5A394), the jet scooter and the
+        /// pouring water centred on it (16 below). (Drawn 8 lower before: the feet of anyone walking
+        /// behind a building showed under its front.)</summary>
+        static int SpriteBottom(string key) =>
+            key == "musk_cat" ? -9 : key == "jet_scooter" || key == "pouring_water" ? 16 : 0;
+
+        /// <summary>Draws a cell with its bottom centre where the original's sprite ends (SpriteBottom
+        /// below the engine's screen position, the middle of the actor's 16x16 tile).</summary>
         public static void Blit(Ps2Sheet s, int cell, Color32[] dst, int dw, int dh, int sx, int sy) =>
             Blit(s, cell, -1, 0, dst, dw, dh, sx, sy);
 
@@ -582,7 +590,7 @@ namespace PhantasyStar2
         public static void Blit(Ps2Sheet s, int cell, int next, int k, Color32[] dst, int dw, int dh, int sx, int sy)
         {
             int cx = (cell % s.cols) * s.cellW, cy = (cell / s.cols) * s.cellH;
-            int left = sx - s.cellW / 2, top = sy + 8 - (s.cellH - s.padBottom);
+            int left = sx - s.cellW / 2, top = sy + SpriteBottom(s.key) - (s.cellH - s.padBottom);
             if (k > 0 && DrawTween(s.key, cell, next, k, dst, dw, dh, left, top)) return;
             for (int y = 0; y < s.cellH; y++)
             {
