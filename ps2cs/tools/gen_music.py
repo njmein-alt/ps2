@@ -25,10 +25,11 @@ def t(s):
 
 
 # (start, end, music numbers) - from the video's description; "Improv" (22:34-22:53) is left out
-# Two of the description's names are swapped: the reference play-through's dream music (the game's
-# $8F, asm: Intro_EventStartGame) matches the section labelled "Violation" (pitch profile 0.84,
-# and 0.77 at a second point) and not "A Prologue"; checked 2026-11-29. The title's $81 matches
-# "Phantasy" (0.98).
+# The game's $8F is MusicID_Dream (asm: Intro_EventStartGame, the hero's nightmare) and $89
+# MusicID_Violation (the Esper Mansion's basement, Gaira). The remix has no "Dream": its "A Prologue"
+# is taken for it, "Violation" for $89, as labelled. (On 2026-11-29 the two were swapped by a pitch
+# match against a play-through; the owner heard the dream's music as wrong, so they follow the
+# labels again, 2026-12-01.) The title's $81 matches "Phantasy" (0.98).
 TRACKS = [
     ('0:00', '2:12', [0x81]),            # Phantasy
     ('2:12', '4:04', [0x82]),            # Restoration
@@ -44,10 +45,10 @@ TRACKS = [
     ('17:22', '18:51', [0x85]),          # Excite Town
     ('18:51', '20:18', [0x83]),          # Silent Zone
     ('20:18', '21:17', [0x8A]),          # Under
-    ('21:17', '22:34', [0x8F]),          # labelled "Violation": the game's Dream (see below)
+    ('21:17', '22:34', [0x89]),          # Violation
     ('22:53', '23:35', [0x90]),          # Power
     ('23:35', '24:54', [0x95]),          # Over
-    ('24:54', '26:13', [0x89]),          # labelled "A Prologue": the game's Violation
+    ('24:54', '26:13', [0x8F]),          # A Prologue: the game's Dream (see above)
     ('26:13', '27:32', [0x91]),          # Exclaim
     ('27:32', '29:43', [0x93]),          # Death Place
     ('29:43', None, [0x97]),             # Never Dream
