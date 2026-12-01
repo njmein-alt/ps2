@@ -1198,6 +1198,10 @@ namespace PhantasyStar2
                     }
                 screen.SetPixels32(pixels);
                 screen.Apply(false);
+                // what was last shown, for the fade into what comes next (the title fades out onto
+                // the demo's map, as the original's palette fade does: asm MoveToOpeningScreen)
+                for (int y = 0; y < H; y++) Array.Copy(pixels, (H - 1 - y) * W, lastShown, y * W, W);
+                shownKey = "front";
                 if ((front.Fade == 0 || front.Fade > 0 && shown >= 1f) && (Ps2Art.TitleHi(front.Picture) ?? Ps2Art.Gen2Texture(front.Picture)) is Texture2D big)
                 {
                     hiRes.Add((big, 0, 0, W, H));
