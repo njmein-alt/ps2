@@ -373,11 +373,28 @@ namespace PhantasyStar2.EditorTools
             report.Append($"random presses: {opened} menus\n");
         }
 
+        // pointing at a letter of the name grid: the presses found reach it, by the grid's own moves
+        static void GridPointing()
+        {
+            const int n = 30, w = 9;
+            for (int from = 0; from < n; from++)
+                for (int to = 0; to < n; to++)
+                {
+                    int c = from;
+                    var path = Ps2TestScene.GridPath(from, to, n, w);
+                    foreach (var b in path)
+                        c = b == Buttons.Left ? (c + n - 1) % n : b == Buttons.Right ? (c + 1) % n
+                          : b == Buttons.Up ? (c >= w ? c - w : Math.Min(n - 1, c + (n - 1) / w * w))
+                          : c + w < n ? c + w : c % w;
+                    Expect(c == to && path.Count <= 8, $"grid pointing {from} -> {to}: reached {c} in {path.Count}");
+                }
+        }
+
         public static string RunAll()
         {
             problems.Clear();
             var report = new StringBuilder();
-            foreach (var test in new Action[] { Items, BuildingExit, SaveAnywhere, Equipment, TechniqueAndOrder, Telepipe, FrontEnd })
+            foreach (var test in new Action[] { Items, BuildingExit, SaveAnywhere, Equipment, TechniqueAndOrder, Telepipe, FrontEnd, GridPointing })
             {
                 try { test(); }
                 catch (Exception e) { problems.Add($"{test.Method.Name}: {e}"); }

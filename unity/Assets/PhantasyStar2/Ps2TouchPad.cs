@@ -91,6 +91,9 @@ namespace PhantasyStar2
             return b;
         }
 
+        /// <summary>A point (GUI coordinates, top left origin) is on one of the controls.</summary>
+        public static bool OnControls(Vector2 p) => Shown && At(p) != Buttons.None;
+
         static Buttons At(Vector2 p)
         {
             Vector2 d = p - Pad;

@@ -93,7 +93,8 @@ namespace PhantasyStar2
             NewGame();
             ShowTitle();
             // for checking a build (not in the original): -ps2gen2 0|1, -ps2fill 0|1, -ps2touch (the touch controls), -ps2zoom Z, -ps2play MAP Y X
-            // starts on that map (decimal), -ps2walk DIR SECONDS holds a direction, -ps2shot FILE SECONDS saves the screen then quits
+            // starts on that map (decimal), -ps2walk DIR SECONDS holds a direction, -ps2shot FILE SECONDS saves the screen then quits,
+            // -ps2tap "SECONDS:LINE;..." points at menu lines (Taps)
             var a = Application.isEditor ? new string[0] : Environment.GetCommandLineArgs();   // (the editor's checks have their own)
             for (int i = 0; i < a.Length; i++)
             {
@@ -106,6 +107,7 @@ namespace PhantasyStar2
             {
                 if (a[i] == "-ps2play" && i + 3 < a.Length) PlayMap(int.Parse(a[i + 1]), int.Parse(a[i + 2]), int.Parse(a[i + 3]));
                 if (a[i] == "-ps2shot" && i + 2 < a.Length) StartCoroutine(ShotAndQuit(a[i + 1], float.Parse(a[i + 2])));
+                if (a[i] == "-ps2tap" && i + 1 < a.Length) StartCoroutine(Taps(a[i + 1]));
                 if (a[i] == "-ps2walk" && i + 2 < a.Length)
                 {   // holds a direction (up, down, left, right) for that many seconds from the start
                     var dir = (Buttons)Enum.Parse(typeof(Buttons), a[i + 1], true);
@@ -123,6 +125,26 @@ namespace PhantasyStar2
                         return t >= 0 && k < keys.Length && t - k * 0.4f < 0.2f ? keys[k] : Buttons.None;
                     };
                 }
+            }
+        }
+
+        /// <summary>-ps2tap "SECONDS:WHAT;...": points at the screen at those times (from the start):
+        /// WHAT a number is that line of the menu being chosen from, "c" the middle of the screen, "X,Y" a point.</summary>
+        System.Collections.IEnumerator Taps(string list)
+        {
+            float t0 = Time.unscaledTime;
+            foreach (var tap in list.Split(';'))
+            {
+                var p = tap.Split(':');
+                float at = t0 + float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture);
+                while (Time.unscaledTime < at) yield return null;
+                Vector2 where = new Vector2(Screen.width / 2f, Screen.height / 2f);
+                if (p[1].Contains(","))                      // "X,Y": that point (screen pixels, top left origin)
+                    where = new Vector2(float.Parse(p[1].Split(',')[0]), float.Parse(p[1].Split(',')[1]));
+                else if (p[1] != "c")
+                    foreach (var (lines, chosen) in MenuLinesShown)
+                        if (chosen >= 0 && int.Parse(p[1]) < lines.Count) where = lines[int.Parse(p[1])].center;
+                Log($"tap {p[1]} at {where}: " + (PointAt(where) ? "pressed" : "nothing there"));
             }
         }
 
@@ -544,6 +566,7 @@ namespace PhantasyStar2
             ZoomInput();
 
             Buttons held = scriptedInput != null ? scriptedInput() : ReadHeld();
+            if (scriptedInput == null) PointerInput();
             int n;
             if (paused) { n = stepOnce ? 1 : 0; stepOnce = false; acc = 0; }
             else
@@ -576,6 +599,7 @@ namespace PhantasyStar2
         {
             if (text == null) return null;
             typedFrame = Time.frameCount;
+            messageNext = true;                 // the window it goes in is a page: pointing at it turns it
             if (text != typedText) { typedText = text; typedAt = Time.unscaledTime; typedAll = false; }
             if (typedAll) return text;
             float budget = (Time.unscaledTime - typedAt) * 60 * (FastHeld ? 4 : 1) / framesPerChar;
@@ -597,6 +621,7 @@ namespace PhantasyStar2
         {
             Buttons pressed = held & ~prevHeld;
             prevHeld = held;
+            pressed |= NextPointed();
             if (Typing && (pressed & (Buttons.A | Buttons.B | Buttons.C)) != 0)
             {
                 typedAll = true;
@@ -1511,7 +1536,7 @@ namespace PhantasyStar2
         /// <summary>A window at (x, y) on the 320x224 screen.</summary>
         void Window(Rect r, float scale, float x, float y, float w, float h, string text)
         {
-            if (measuring) { measured.Add(new Rect(x, y, w, h)); windowPad = 8; return; }
+            if (measuring) { measured.Add(new Rect(x, y, w, h)); windowPad = 8; messageNext = false; return; }
             if (placed != null && placedAt < placed.Count)
             {   // a scene filling the screen: this window where DrawSceneFilled put it, at its size
                 var t = placed[placedAt++];
@@ -1548,6 +1573,8 @@ namespace PhantasyStar2
                 GUI.DrawTexture(new Rect(wr.xMax - (5 - i) * scale, wr.y + scale, scale, wr.height - scale), Texture2D.whiteTexture);
             }
             GUI.color = old;
+            if (messageNext && Event.current.type == EventType.Repaint) messageRects.Add(ToScreen(wr));
+            messageNext = false;
             if (text.IndexOf(Chosen) >= 0 || text.IndexOf(Choice) >= 0) MenuLines(wr, scale, text);
             else if (!Columns(wr, scale, w, text)) GUI.Label(wr, text, boxStyle);
             windowPad = 8;
@@ -1635,10 +1662,16 @@ namespace PhantasyStar2
             float x0 = wr.x + boxStyle.padding.left, y = wr.y + (tight ? 5 * scale : boxStyle.padding.top), lineH = cellStyle.lineHeight;
             float step = tight ? 8 * scale : lineH;
             var old = GUI.color;
+            var hits = Event.current.type == EventType.Repaint ? new MenuHit() : null;
             foreach (var line in text.Split('\n'))
             {
                 if (line.Length > 0 && (line[0] == Chosen || line[0] == Choice))
                 {
+                    if (hits != null)
+                    {   // the whole line (a box alone on its line: its label under it too) can be pointed at
+                        if (line[0] == Chosen) hits.chosen = hits.lines.Count;
+                        hits.lines.Add(ToScreen(new Rect(wr.x, y, wr.width, line.Length == 1 ? 2 * step : step)));
+                    }
                     float bw = 14 * scale, bh = 8 * scale, by = y + Mathf.Max(0f, (lineH - bh) / 2);
                     float bx = line.Length == 1 ? wr.center.x - bw / 2 : x0;     // a box alone on its line: centred
                     GUI.DrawTexture(new Rect(bx, by, bw, bh), ChoiceBox(line[0] == Chosen));
@@ -1662,6 +1695,123 @@ namespace PhantasyStar2
                 y += step;
             }
             GUI.color = old;
+            if (hits != null && hits.lines.Count > 0) menuHits.Add(hits);
+        }
+
+        // ---- pointing at menus (not in the original) ---------------------------------------
+        // A finger on the screen (or the mouse's left button) on a menu line moves the cursor
+        // there and chooses it: the presses the pad would make, one a frame (Up / Down to the line,
+        // then A). On a message window it turns the page (A); on the title waiting for Start, Start.
+        // Where the lines are is recorded as the windows are drawn (screen pixels, top left origin).
+
+        sealed class MenuHit { public readonly List<Rect> lines = new List<Rect>(); public int chosen = -1; }
+        readonly List<MenuHit> menuHits = new List<MenuHit>();
+        readonly List<Rect> messageRects = new List<Rect>();
+        bool messageNext;                       // the next window is a message page (Typed was asked)
+        // the name grid: each letter's place, and the grid's moves (Ps2DialogueMenu.Press)
+        readonly List<Rect> gridCells = new List<Rect>();
+        int gridColumns, gridCursor;
+        readonly Queue<Buttons> pointed = new Queue<Buttons>();
+        float pointedAt;
+
+        static Rect ToScreen(Rect g)
+        {
+            var a = GUIUtility.GUIToScreenPoint(g.position);
+            var b = GUIUtility.GUIToScreenPoint(g.max);
+            return Rect.MinMaxRect(a.x, a.y, b.x, b.y);
+        }
+
+        void ClearPointing()
+        {
+            menuHits.Clear(); messageRects.Clear(); gridCells.Clear();
+        }
+
+        Buttons NextPointed()
+        {
+            if (pointed.Count == 0) return Buttons.None;
+            if (Time.unscaledTime - pointedAt > 1.5f) { pointed.Clear(); return Buttons.None; }   // stale: the game moved on
+            return pointed.Dequeue();
+        }
+
+        void PointerInput()
+        {
+            Vector2? at = null;
+            for (int i = 0; i < Input.touchCount; i++)
+            {
+                var t = Input.GetTouch(i);
+                if (t.phase == TouchPhase.Began) { at = new Vector2(t.position.x, Screen.height - t.position.y); break; }
+            }
+            if (at == null && Input.touchCount == 0 && Input.GetMouseButtonDown(0))
+                at = new Vector2(Input.mousePosition.x, Screen.height - Input.mousePosition.y);
+            if (at != null) PointAt(at.Value);
+        }
+
+        /// <summary>What pointing at p (screen pixels, top left origin) presses; false: nothing there.</summary>
+        public bool PointAt(Vector2 p)
+        {
+            if (Ps2TouchPad.OnControls(p)) return false;        // the pad's own buttons
+            var presses = new List<Buttons>();
+            if (front != null && front.Waiting) presses.Add(Buttons.Start);
+            for (int m = menuHits.Count - 1; m >= 0 && presses.Count == 0; m--)
+            {
+                var hit = menuHits[m];
+                if (hit.chosen < 0) continue;                    // a menu behind the one being chosen from
+                for (int i = 0; i < hit.lines.Count; i++)
+                {
+                    if (!hit.lines[i].Contains(p)) continue;
+                    int d = i - hit.chosen;
+                    for (int k = 0; k < Math.Abs(d); k++) presses.Add(d < 0 ? Buttons.Up : Buttons.Down);
+                    presses.Add(Buttons.A);
+                    break;
+                }
+            }
+            if (presses.Count == 0)
+                for (int i = 0; i < gridCells.Count; i++)
+                    if (gridCells[i].Contains(p)) { presses.AddRange(GridPath(gridCursor, i, gridCells.Count, gridColumns)); presses.Add(Buttons.A); break; }
+            bool choosing = gridCells.Count > 0;
+            foreach (var hit in menuHits) choosing |= hit.chosen >= 0;
+            if (presses.Count == 0 && !choosing)                 // A on a page would also pick from a menu
+                foreach (var m in messageRects)
+                    if (m.Contains(p)) { presses.Add(Buttons.A); break; }
+            if (presses.Count == 0) return false;
+            pointed.Clear();
+            foreach (var b in presses) { pointed.Enqueue(b); pointed.Enqueue(Buttons.None); }
+            pointedAt = Time.unscaledTime;
+            return true;
+        }
+
+        /// <summary>The menu lines drawn last (screen pixels), the chosen one's number (-1: none),
+        /// for the checks.</summary>
+        public IReadOnlyList<(IReadOnlyList<Rect> lines, int chosen)> MenuLinesShown
+        {
+            get
+            {
+                var l = new List<(IReadOnlyList<Rect>, int)>();
+                foreach (var h in menuHits) l.Add((h.lines, h.chosen));
+                return l;
+            }
+        }
+
+        /// <summary>The fewest pad presses moving the name grid's cursor from `from` to `to`, by
+        /// the grid's own moves (Ps2DialogueMenu.Press).</summary>
+        public static List<Buttons> GridPath(int from, int to, int n, int w)
+        {
+            var came = new (int from, Buttons by)[n];
+            for (int i = 0; i < n; i++) came[i] = (-1, Buttons.None);
+            var q = new Queue<int>();
+            q.Enqueue(from); came[from] = (from, Buttons.None);
+            while (q.Count > 0 && came[to].from < 0)
+            {
+                int c = q.Dequeue();
+                foreach (var (b, next) in new[] {
+                    (Buttons.Left, (c + n - 1) % n), (Buttons.Right, (c + 1) % n),
+                    (Buttons.Up, c >= w ? c - w : Math.Min(n - 1, c + (n - 1) / w * w)),
+                    (Buttons.Down, c + w < n ? c + w : c % w) })
+                    if (came[next].from < 0) { came[next] = (c, b); q.Enqueue(next); }
+            }
+            var path = new List<Buttons>();
+            for (int c = to; c != from && came[c].from >= 0; c = came[c].from) path.Insert(0, came[c].by);
+            return path;
         }
 
         /// <summary>Menus line up their columns with spaces, as the game does with its fixed-width
@@ -2188,6 +2338,7 @@ namespace PhantasyStar2
                 GUI.Label(new Rect(r.x + (X + 8 + col * 8) * scale, r.y + (Y + 8 + row * 8) * scale, 64 * scale, 10 * scale), s, cellStyle);
             At(7, 1, menu.Title);
             int w = menu.Columns, letters = Ps2DialogueMenu.NameLetters.Length;
+            gridColumns = w; gridCursor = menu.Cursor;
             for (int i = 0; i < menu.Options.Count; i++)
             {
                 int col, row;
@@ -2195,6 +2346,9 @@ namespace PhantasyStar2
                 else { col = 3 + (i - letters) * 5; row = 13; }
                 At(col, row, menu.Options[i]);
                 if (i == menu.Cursor) At(col - 1, row, ">");
+                if (Event.current.type == EventType.Repaint)   // pointing: the letter and the space before it
+                    gridCells.Add(ToScreen(new Rect(r.x + (X + 8 + (col - 1) * 8) * scale, r.y + (Y + 8 + row * 8 - 4) * scale,
+                                                    (8 + 8 * menu.Options[i].Length) * scale, 16 * scale)));
             }
         }
 
@@ -2203,6 +2357,7 @@ namespace PhantasyStar2
             if (menu.Columns > 0) DrawNameGrid(r, scale, menu);
             else if (menu.Options.Count > 0)
                 Window(r, scale, 104, 8, 208, 128, MenuText(menu.Title, menu.Options, menu.Cursor, 8));
+            messageNext = menu.Message != null && !menu.Choosing;
             if (menu.Message != null)
                 Window(r, scale, 16, 142, 288, 74, menu.Message + (menu.Choosing ? "" :
                     "\n<size=" + (int)(7 * scale) + "><color=#aaaaaa>Z / Space: next</color></size>"));
@@ -2313,6 +2468,7 @@ namespace PhantasyStar2
         void OnGUI()
         {
             if (game == null || screen == null) return;
+            if (Event.current.type == EventType.Repaint) ClearPointing();
             Layout(out var r, out float scale, out int fmx, out int fmy, out var ext);
             bool fill = Ps2Art.FillScreen;
             if (fill) DrawAround(r, scale, fmx, fmy, ext);
