@@ -1,0 +1,26 @@
+# Motavia town buildings (Tripo models)
+
+3D models of the original Mega Drive Motavia town buildings, cut from `assets/maps/towns/motavia_paseo.png`.
+One folder per building type: `tile.png` (the game tile), `render.png` (the target 3D render), the four views the model was made from, and `model.glb`.
+
+How each was made:
+
+1. Tripo Studio *Generate Image* (Nano Banana 2, free) from the game tile, using the finished red or blue shop render as the style guide so the set matches (realistic, lightly weathered, chunky rounded box).
+2. Tripo multiview images (free) from that render; tilted or invented side views were fixed by mirroring the good side or redrawing it.
+3. Tripo upscale of each view, then a Tripo multiview model: HD v3.1, detailed geometry, ~1M triangles, 8K PBR textures, lighting removed.
+
+`model.glb` is Tripo's raw output with meshopt compression (`EXT_meshopt_compression`); most engines read it directly, and `npx @gltf-transform/cli copy model.glb plain.glb` decompresses it for Blender. In Blender the front faces +X.
+
+## Buildings
+
+| Folder | Building | Tripo model | Notes |
+|---|---|---|---|
+| `01_red_shop` | Red shop (weapon / armour / item) | 01a22839-a904-7398-80e0-03090864dd56 | Has glass sliding doors; the game tile shows a dark open doorway. |
+| `02_blue_shop` | Blue shop | 01a22f2d-5237-7227-b608-0df476810e07 | Side views redrawn level; right = left mirrored. |
+| `03_blue_house` | Blue house | 01a22f7d-6120-72ec-bedd-241efdfb2136 | Right view = left mirrored. |
+| `04_clinic` | Clinic | 01a22f7c-b399-776a-942a-5ad1983551ab | Right view = left mirrored; the cross sign sits a little back on the roof. |
+| `09_unit` | Small blue unit | 01a22f92-a679-7878-aedf-3e8eb1999135 | No door; the front view was used for all four sides, so every wall has the vent hatch. |
+
+## Shop signs
+
+`signs/sign_weapon.glb`, `sign_item.glb`, `sign_armor.glb`: separate sign boards made in Blender, so one shop model serves every shop type. Hang them beside the door as in the game.
