@@ -113,6 +113,13 @@ namespace PhantasyStar2
                     if (front != null || demo) PlayMap(game.Game.map, game.Game.map_y, game.Game.map_x);
                     var g = game.Game;
                     g.party[0] = Ids.CHAR_ROLF; g.party[1] = Ids.CHAR_NEI; g.party_count_m1 = 1;
+                    int n = Array.IndexOf(a, "-ps2party");      // -ps2party N: the first N characters (1-4)
+                    if (n >= 0 && n + 1 < a.Length)
+                    {
+                        int count = Mathf.Clamp(int.Parse(a[n + 1]), 1, 4);
+                        for (int c = 0; c < count; c++) g.party[c] = (byte)c;
+                        g.party_count_m1 = (byte)(count - 1);
+                    }
                     g.battle.formation = (ushort)int.Parse(a[i + 1]);
                     g.game_mode = (byte)GameMode.Battle;
                 }
