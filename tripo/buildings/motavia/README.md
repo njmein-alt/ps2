@@ -20,6 +20,7 @@ How each was made:
 | `03_blue_house` | Blue house | 01a22f7d-6120-72ec-bedd-241efdfb2136 | Right view = left mirrored. |
 | `04_clinic` | Clinic | 01a22f7c-b399-776a-942a-5ad1983551ab | Right view = left mirrored; the cross sign sits a little back on the roof. |
 | `05_twin_tower` | Twin tower | 01a231c4-6b14-7871-a625-3b296aa35934 | Made from front + back views only; Tripo filled in plain banded sides. Texture darkened in Blender to match the shops, so this `model.glb` is a Blender export (no meshopt). |
+| `06_cone_tower` | Stepped cone tower | 01a23264-6185-7b22-bbab-5157744b0f66 | Made from front + back views only; door on the front only. Texture darkened and bands deepened in Blender, so this `model.glb` is a Blender export (no meshopt). |
 | `09_unit` | Small blue unit | 01a22f92-a679-7878-aedf-3e8eb1999135 | No door; the front view was used for all four sides, so every wall has the vent hatch. |
 
 ## Shop signs
