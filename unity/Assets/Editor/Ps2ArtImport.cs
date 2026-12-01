@@ -55,6 +55,8 @@ namespace PhantasyStar2.EditorTools
             ("lutz", "cutscenes/c-l"),
             ("tyler", "cutscenes/c-t-spaceship-1"),
             ("title", "title/t-background-only"),
+            ("title_full", "title/t-title"),            // the whole title (ps2cs/tools/gen_title.py)
+            ("title_full_push", "title/t-title-push"),  // ... with PUSH START BUTTON
             ("gameover", "title/t-game-over-background"),
             ("ending", "ending/e-background"),
             ("ending_0", "ending/e-r"),     // by character id: Rolf

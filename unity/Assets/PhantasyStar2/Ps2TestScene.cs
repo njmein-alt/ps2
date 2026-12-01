@@ -888,6 +888,23 @@ namespace PhantasyStar2
             return t;
         }
 
+        /// <summary>The mean colour of a picture's left and right edges (a plain fill beside it).</summary>
+        static Color32 EdgeColour(Ps2Image art)
+        {
+            if (edgeColours.TryGetValue(art, out var c)) return c;
+            long r = 0, gr = 0, b = 0, n = 0;
+            for (int y = 0; y < art.h; y++)
+                foreach (int x in new[] { 0, 1, 2, art.w - 3, art.w - 2, art.w - 1 })
+                {
+                    var p = art.px[y * art.w + x];
+                    r += p.r; gr += p.g; b += p.b; n++;
+                }
+            c = new Color32((byte)(r / n), (byte)(gr / n), (byte)(b / n), 255);
+            edgeColours[art] = c;
+            return c;
+        }
+        static readonly Dictionary<Ps2Image, Color32> edgeColours = new Dictionary<Ps2Image, Color32>();
+
         void SetAroundBack(Texture2D tex, Color tint)
         {
             if (AroundFrozen) return;
@@ -1049,7 +1066,9 @@ namespace PhantasyStar2
                 screen.Apply(false);
                 if ((front.Fade == 0 || front.Fade > 0 && shown >= 1f) && Ps2Art.Gen2Texture(front.Picture) is Texture2D big)
                     hiRes.Add((big, 0, 0, W, H));
-                if (front.Fade == 0 || front.Fade > 0 && shown >= 1f)
+                if (front.Kind == FrontKind.Title && art != null)
+                    SetAround(Around.Solid, EdgeColour(art));      // the title's words would show mirrored
+                else if (front.Fade == 0 || front.Fade > 0 && shown >= 1f)
                     SetAroundBack(Ps2Art.Gen2Texture(front.Picture) ?? BackTexture(Ps2Art.Screen(front.Picture) != null ? front.Picture : null), Color.white);
                 else SetAround(Around.Black);
                 return;

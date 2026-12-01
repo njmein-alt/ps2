@@ -2,7 +2,9 @@
 // narration, the ending and the game over screen. No drawing: a view shows the
 // Picture (a Ps2Art screen), the Message and the Options.
 //
-// The title menu has no logo or name; the narration is the game's own script. The
+// The title is the original's (asm GameMode_Title: the logo, "(C)SEGA 1989" and the blinking
+// "PUSH START BUTTON"; generation:2's in the Gen 2 mode, ps2cs/tools/gen_title.py); Start or A
+// then opens the menu over it. The narration is the game's own script. The
 // engine does not run these parts of the original, so they are staged here: the
 // narration plays before a new game, and the ending shows each companion's picture.
 using System;
@@ -27,13 +29,21 @@ namespace PhantasyStar2
         readonly List<string> options = new List<string>();
         readonly List<FrontChoice> choices = new List<FrontChoice>();
         int at;
-        string picture = "title";
+        string picture = "title_full";
+        // the title before Start: "PUSH START BUTTON" blinking (asm Obj_PushStartButton: shown
+        // while its 40-frame timer is above 16). Not in the original: the words show from the
+        // start (there they appear once a button other than Start is pressed), and A opens the
+        // menu as Start does, A being the phone's main button
+        bool waiting;
+        int blink;
 
         public FrontKind Kind { get; private set; }
         /// <summary>Set once this screen is finished: what the game should do next.</summary>
         public FrontChoice Choice { get; private set; }
         public string Message => at < pages.Count ? pages[at].text : null;
-        public string Picture => at < pages.Count ? pages[at].picture : picture;
+        public string Picture => at < pages.Count ? pages[at].picture : waiting && blink % 41 < 24 ? picture + "_push" : picture;
+        /// <summary>The title waits for Start (or A) before its menu.</summary>
+        public bool Waiting => waiting;
         /// <summary>Where the page's text is written on the picture, with no window (0: in a window).</summary>
         public int TextX => at < pages.Count ? pages[at].x : 0;
         public int TextY => at < pages.Count ? pages[at].y : 0;
@@ -44,13 +54,13 @@ namespace PhantasyStar2
         public int Fade => at < pages.Count ? pages[at].fade : 0;
         /// <summary>Which page is on show, to time a build-up or dissolve from its start.</summary>
         public int PageIndex => at;
-        public IReadOnlyList<string> Options => options;
+        public IReadOnlyList<string> Options => waiting ? (IReadOnlyList<string>)Array.Empty<string>() : options;
         public int Cursor { get; private set; }
 
         /// <summary>The title menu. CONTINUE is offered when there is a save to load.</summary>
         public static Ps2FrontEnd Title(bool canContinue)
         {
-            var f = new Ps2FrontEnd { Kind = FrontKind.Title };
+            var f = new Ps2FrontEnd { Kind = FrontKind.Title, waiting = true };
             f.Add("NEW GAME", FrontChoice.NewGame);
             if (canContinue)
             {
@@ -117,6 +127,12 @@ namespace PhantasyStar2
         public void Press(Buttons pressed)
         {
             if (Choice != FrontChoice.None) return;
+            if (Kind == FrontKind.Title && waiting)
+            {
+                blink++;
+                if ((pressed & (Buttons.A | Buttons.Start)) != 0) waiting = false;
+                return;
+            }
             if (Kind == FrontKind.Title)
             {
                 if ((pressed & Buttons.Up) != 0) Cursor = (Cursor + options.Count - 1) % options.Count;

@@ -110,7 +110,8 @@ namespace PhantasyStar2.EditorTools
                 else if (introPhase == 1 && t > nextPress)
                 {
                     // choose NEW GAME (CONTINUE is highlighted when a save exists)
-                    if (s.Front != null && s.Front.Options.Count > 1 && s.Front.Cursor == 1) { Press(Buttons.Down, t); nextPress = t + 0.8; }
+                    if (s.Front != null && s.Front.Waiting) { Press(Buttons.Start, t); nextPress = t + 0.8; }
+                    else if (s.Front != null && s.Front.Options.Count > 1 && s.Front.Cursor == 1) { Press(Buttons.Down, t); nextPress = t + 0.8; }
                     else { Press(Buttons.A, t); introPhase = 2; nextPress = t + 1.5; }
                 }
                 // the hero's name: B leaves the name window with the name kept

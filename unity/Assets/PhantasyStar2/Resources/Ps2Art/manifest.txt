@@ -25,6 +25,8 @@ screen battle screen_battle 1 1 320 224 1 0
 screen lutz screen_lutz 1 1 320 224 1 0
 screen tyler screen_tyler 1 1 320 224 1 0
 screen title screen_title 1 1 320 224 1 0
+screen title_full screen_title_full 1 1 320 224 1 0
+screen title_full_push screen_title_full_push 1 1 320 224 1 0
 screen gameover screen_gameover 1 1 320 224 1 0
 screen ending screen_ending 1 1 320 224 1 0
 screen ending_0 screen_ending_0 1 1 320 224 1 0

@@ -242,11 +242,15 @@ namespace PhantasyStar2.EditorTools
         static void FrontEnd()
         {
             var title = Ps2FrontEnd.Title(false);
+            Expect(title.Waiting && title.Options.Count == 0 && title.Picture.StartsWith("title_full"), "title: waits for Start, no menu yet");
+            title.Press(Buttons.Start);
+            Expect(!title.Waiting && title.Options.Count > 0 && title.Choice == FrontChoice.None, "title: Start opens the menu");
             title.Press(Buttons.A);
             Expect(title.Choice == FrontChoice.NewGame, $"title: {title.Choice}");
             // the smooth animation option: last on the menu, switched in place
             bool was = Ps2Art.Tweening;
             title = Ps2FrontEnd.Title(false);
+            title.Press(Buttons.A);
             title.Press(Buttons.Down); title.Press(Buttons.A);
             Expect(title.Choice == FrontChoice.None && Ps2Art.Tweening != was && title.Options[1] == (was ? "SMOOTH ANIM OFF" : "SMOOTH ANIM ON"),
                    $"title smooth option: {title.Choice} {Ps2Art.Tweening} {title.Options[1]}");
@@ -269,6 +273,7 @@ namespace PhantasyStar2.EditorTools
             title.Press(Buttons.Down); title.Press(Buttons.A);
             Expect(title.Choice == FrontChoice.NewGame, $"title: Down from the last line: {title.Choice}");
             title = Ps2FrontEnd.Title(true);
+            title.Press(Buttons.Start);
             title.Press(Buttons.A);
             Expect(title.Choice == FrontChoice.Continue, $"title with a save: {title.Choice}");
 
@@ -305,7 +310,7 @@ namespace PhantasyStar2.EditorTools
             Expect(string.Join(",", shown).StartsWith("ending_2,ending_3,ending_6,ending_7,ending_4,ending_5,ending_0,ending,ending")
                    && credits > 5 && first.Contains("We shall make") && ending.Choice == FrontChoice.ToTitle,
                    $"ending: {string.Join(",", shown)}; credits {credits}; first '{first}'");
-            foreach (var key in new[] { "title", "gameover", "ending", "ending_0", "ending_2", "ending_3", "ending_4", "ending_5", "ending_6", "ending_7" })
+            foreach (var key in new[] { "title", "title_full", "title_full_push", "gameover", "ending", "ending_0", "ending_2", "ending_3", "ending_4", "ending_5", "ending_6", "ending_7" })
             {
                 var art = Ps2Art.Screen(key);
                 Expect(art != null && art.w == 320 && art.h == 224, "screen art: " + key);
