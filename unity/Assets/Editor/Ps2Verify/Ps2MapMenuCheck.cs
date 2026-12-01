@@ -270,6 +270,13 @@ namespace PhantasyStar2.EditorTools
                    $"title fill option: {title.Choice} {Ps2Art.FillScreen} {title.Options[3]}");
             title.Press(Buttons.A);
             Expect(Ps2Art.FillScreen == fill, "title fill option: switched back");
+            // the speed walk option, last on the menu, switched in place too
+            bool walk = Ps2Art.SpeedWalk;
+            title.Press(Buttons.Down); title.Press(Buttons.A);
+            Expect(title.Choice == FrontChoice.None && Ps2Art.SpeedWalk != walk && title.Options[4] == (walk ? "WALK NORMAL" : "WALK FAST"),
+                   $"title walk option: {title.Choice} {Ps2Art.SpeedWalk} {title.Options[4]}");
+            title.Press(Buttons.A);
+            Expect(Ps2Art.SpeedWalk == walk, "title walk option: switched back");
             title.Press(Buttons.Down); title.Press(Buttons.A);
             Expect(title.Choice == FrontChoice.NewGame, $"title: Down from the last line: {title.Choice}");
             title = Ps2FrontEnd.Title(true);

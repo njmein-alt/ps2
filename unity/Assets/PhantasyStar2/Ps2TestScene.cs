@@ -537,7 +537,10 @@ namespace PhantasyStar2
             if (paused) { n = stepOnce ? 1 : 0; stepOnce = false; acc = 0; }
             else
             {
-                acc += Time.unscaledDeltaTime * (FastHeld ? 4 : 1);
+                // speed walk (not in the original): the map twice as fast while a direction is held
+                bool walking = Ps2Art.SpeedWalk && MapView && mapMenu == null && messages.Count == 0 && overlay == null &&
+                               (held & (Buttons.Up | Buttons.Down | Buttons.Left | Buttons.Right)) != 0;
+                acc += Time.unscaledDeltaTime * (FastHeld ? 4 : walking ? 2 : 1);
                 n = 0;
                 while (acc >= FrameTime && n < 8) { acc -= FrameTime; n++; }
                 if (n == 8) acc = 0;              // too far behind: drop time
@@ -1685,7 +1688,7 @@ namespace PhantasyStar2
         void DrawFront(Rect r, float scale)
         {
             if (front.Options.Count > 0)
-                Window(r, scale, 88, 140, 144, 16 + 12 * front.Options.Count, MenuText("", front.Options, front.Cursor, front.Options.Count));
+                Window(r, scale, 76, Math.Min(140, 216 - (16 + 12 * front.Options.Count)), 168, 16 + 12 * front.Options.Count, MenuText("", front.Options, front.Cursor, front.Options.Count));   // raised to fit every line
             if (front.Message != null && (front.TextX > 0 || front.Credits))
             {
                 // the ending writes on the picture itself: the last words beside each companion,

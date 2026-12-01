@@ -445,6 +445,25 @@ namespace PhantasyStar2
 
         static int fill = -1;
 
+        /// <summary>Speed walk (a title menu option, kept: PlayerPrefs "ps2.walk"; off at first):
+        /// on the map, while a direction is held, the game runs twice as fast.</summary>
+        public static bool SpeedWalk
+        {
+            get
+            {
+                if (walk < 0) walk = PlayerPrefs.GetInt("ps2.walk", 0);
+                return walk != 0;
+            }
+            set
+            {
+                walk = value ? 1 : 0;
+                PlayerPrefs.SetInt("ps2.walk", walk);
+                PlayerPrefs.Save();
+            }
+        }
+
+        static int walk = -1;
+
         public static bool Tweening
         {
             get

@@ -13,7 +13,7 @@ using System.Collections.Generic;
 namespace PhantasyStar2
 {
     public enum FrontKind { Title, Intro, Ending, GameOver }
-    public enum FrontChoice { None, NewGame, Continue, ToTitle, Smooth, Graphics, Fill }
+    public enum FrontChoice { None, NewGame, Continue, ToTitle, Smooth, Graphics, Fill, Walk }
 
     public sealed class Ps2FrontEnd
     {
@@ -73,6 +73,8 @@ namespace PhantasyStar2
             f.Add(GraphicsLabel, FrontChoice.Graphics);
             // not in the original: the whole screen filled (Ps2Art.FillScreen)
             f.Add(FillLabel, FrontChoice.Fill);
+            // not in the original: walking twice as fast (Ps2Art.SpeedWalk)
+            f.Add(WalkLabel, FrontChoice.Walk);
             return f;
         }
 
@@ -154,6 +156,11 @@ namespace PhantasyStar2
                         Ps2Art.FillScreen = !Ps2Art.FillScreen;
                         options[Cursor] = FillLabel;
                     }
+                    else if (choices[Cursor] == FrontChoice.Walk)
+                    {
+                        Ps2Art.SpeedWalk = !Ps2Art.SpeedWalk;
+                        options[Cursor] = WalkLabel;
+                    }
                     else Choice = choices[Cursor];
                 }
                 return;
@@ -167,6 +174,8 @@ namespace PhantasyStar2
         static string GraphicsLabel => Ps2Art.Gen2 ? "GRAPHICS GEN 2" : "GRAPHICS ORIGINAL";
 
         static string FillLabel => Ps2Art.FillScreen ? "SCREEN FILL" : "SCREEN FIT";
+
+        static string WalkLabel => Ps2Art.SpeedWalk ? "WALK FAST" : "WALK NORMAL";
 
         static string SmoothLabel => Ps2Art.Tweening ? "SMOOTH ANIM ON" : "SMOOTH ANIM OFF";
 
