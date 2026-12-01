@@ -957,6 +957,7 @@ namespace PhantasyStar2
         int aw, ah, amx, amy;
         Texture2D aroundBack;
         Color aroundTint = Color.white;
+        bool aroundGround;                      // the margin above is the picture's sky, below its ground (DrawSkyGround)
         Color32 aroundSolid;
         bool aroundHi;                            // the map margins on a gen2 field at its full size
         int fieldCamX, fieldCamY;                 // the camera of the gen2 field drawn (with the shake)
@@ -1012,7 +1013,10 @@ namespace PhantasyStar2
                 scale *= Zoom;
                 top = cy - H * scale / 2;
             }
-            r = new Rect((Screen.width - W * scale) / 2, top, W * scale, H * scale);
+            if (fill) top = Mathf.Round(top);       // whole pixels: no row left between the picture and the margins
+            float left = (Screen.width - W * scale) / 2;
+            if (fill) left = Mathf.Round(left);
+            r = new Rect(left, top, W * scale, H * scale);
             mx = my = 0;
             if (fill)
             {
@@ -1073,12 +1077,13 @@ namespace PhantasyStar2
         }
         static readonly Dictionary<Ps2Image, Color32> edgeColours = new Dictionary<Ps2Image, Color32>();
 
-        void SetAroundBack(Texture2D tex, Color tint)
+        void SetAroundBack(Texture2D tex, Color tint, bool ground = false)
         {
             if (AroundFrozen) return;
             aroundMode = tex != null ? Around.Back : Around.Black;
             aroundBack = tex;
             aroundTint = tint;
+            aroundGround = ground;
         }
 
         void SetAround(Around mode, Color32 solid = default)
@@ -1160,6 +1165,35 @@ namespace PhantasyStar2
                 }
         }
 
+        /// <summary>A fight's background picture `tex` (drawn at `core`) carried out to `ext`: above
+        /// it, its top edge stretched up (the sky, or the ceiling, going on); below it, its bottom
+        /// strip (the ground) again and again, every other one upside down so they meet; at the
+        /// sides, mirrored as DrawMirrored does. Not in the original.</summary>
+        static void DrawSkyGround(Texture2D tex, Rect core, Rect ext)
+        {
+            const float Sky = 2f / 448, Ground = 1f / 6;               // of the picture's height
+            float L = core.x - ext.x, R = ext.xMax - core.xMax, T = core.y - ext.y, B = ext.yMax - core.yMax;
+            float swL = Mathf.Min(1, L / core.width), swR = Mathf.Min(1, R / core.width);
+            var xs = new[] { (ext.x, L, swL, -swL), (core.x, core.width, 0f, 1f), (core.xMax, R, 1f, -swR) };
+            foreach (var (dx, dw, ux, uw) in xs)
+            {
+                if (dw <= 0) continue;
+                if (ux != 0 || uw != 1)                                // the side, beside the picture
+                    GUI.DrawTextureWithTexCoords(new Rect(dx, core.y, dw, core.height), tex, new Rect(ux, 0, uw, 1), false);
+                // (each a pixel under the picture, so no row is left between them)
+                if (T > 0) GUI.DrawTextureWithTexCoords(new Rect(dx, ext.y, dw, T + 1), tex, new Rect(ux, 1, uw, -Sky), false);
+                float band = core.height * Ground;
+                bool flip = true;                                      // the first one mirrors the picture's own bottom
+                for (float y = core.yMax - 1; y < ext.yMax; y += band, flip = !flip)
+                {
+                    float h = Mathf.Min(band, ext.yMax - y), part = Ground * h / band;
+                    // flipped: from the picture's bottom edge up; else from the strip's top edge down
+                    var uv = flip ? new Rect(ux, part, uw, -part) : new Rect(ux, Ground - part, uw, part);
+                    GUI.DrawTextureWithTexCoords(new Rect(dx, y, dw, h), tex, uv, false);
+                }
+            }
+        }
+
         /// <summary>The margins, drawn under the game's picture.</summary>
         void DrawAround(Rect r, float scale, int mx, int my, Rect ext)
         {
@@ -1189,7 +1223,8 @@ namespace PhantasyStar2
                 case Around.Back:
                     if (aroundBack == null) break;
                     GUI.color = aroundTint;
-                    DrawMirrored(aroundBack, new Rect(0, 0, 1, 1), r, ext);
+                    if (aroundGround) DrawSkyGround(aroundBack, r, ext);
+                    else DrawMirrored(aroundBack, new Rect(0, 0, 1, 1), r, ext);
                     GUI.color = was;
                     break;
                 case Around.Solid:
@@ -2063,7 +2098,7 @@ namespace PhantasyStar2
             {
                 if (motherBrain != null) SetAround(Around.Black);
                 else SetAroundBack(Ps2Art.Gen2 && g2back != null ? g2back : BackTexture("battle"),
-                                   battleView.RedFlash ? new Color(1f, 0.3f, 0.3f, 1f) : Color.white);
+                                   battleView.RedFlash ? new Color(1f, 0.3f, 0.3f, 1f) : Color.white, Ps2Art.Gen2 && g2back != null);
             }
             Present();
             if (hi && fadeStage == Fade.None)
