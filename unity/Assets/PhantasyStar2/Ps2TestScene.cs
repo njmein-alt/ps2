@@ -158,9 +158,48 @@ namespace PhantasyStar2
 
         void StopMusic() { if (music != null) music.Stop(); musicNow = -1; }
 
+        // ---- sound effects (generation:2's samples for the original's $A0-$D6, gen_gen2_sfx.py) ----
+        AudioSource sfx;
+        readonly Dictionary<int, AudioClip> sfxClips = new Dictionary<int, AudioClip>();
+
+        void PlaySfx(int id)
+        {
+            if (id < Ids.SFX_SELECTION || id > Ids.SFX_UNPAUSE || demo) return;
+            if (!sfxClips.TryGetValue(id, out var clip)) sfxClips[id] = clip = Resources.Load<AudioClip>($"Ps2Sfx/sfx_{id:X2}");
+            if (clip == null) return;
+            if (sfx == null)
+            {
+                sfx = gameObject.AddComponent<AudioSource>();
+                sfx.volume = 0.8f;
+                if (FindObjectOfType<AudioListener>() == null) gameObject.AddComponent<AudioListener>();
+            }
+            sfx.PlayOneShot(clip);
+        }
+
+        // a battle's sounds come with its pictures: the action's own sound as its page comes up,
+        // the party's hurt and the enemies' end where the hit lands (the engine works the round
+        // out at once, so the ones it signals then are left to these)
+        int sfxShot = -1;
+        bool sfxHit;
+
+        void BattleSounds(int t)
+        {
+            var shot = battle.Shot;
+            if (battle.ShotNumber != sfxShot)
+            {
+                sfxShot = battle.ShotNumber; sfxHit = false;
+                if (shot != null && shot.hasAction) PlaySfx(shot.action.sound);
+            }
+            if (shot == null || sfxHit || battleView.HitAt < 0 || t < battleView.HitAt) return;
+            sfxHit = true;
+            if ((shot.hurt & 0xFF) != 0) PlaySfx(Ids.SFX_DAMAGE_RED_SCREEN);
+            if ((shot.killed & 0xFF00) != 0) PlaySfx(Ids.SFX_ENEMY_KILLED);
+        }
+
         void OnSound(int id)
         {
             lastSound = id;
+            if (!(battle != null && (id == Ids.SFX_ENEMY_KILLED || id == Ids.SFX_DAMAGE_RED_SCREEN))) PlaySfx(id);
             if (id >= Ids.MUSIC_PHANTASY && id <= Ids.MUSIC_NEVER_DREAM && !demo) PlayMusic(id);
             else if (id == 0xE0 || id == 0xE1) StopMusic();              // the sound driver's fade / stop
         }
@@ -1655,6 +1694,7 @@ namespace PhantasyStar2
             if (battle.ShotNumber != shownShot) { shownShot = battle.ShotNumber; shotStart = Time.unscaledTime; }
             int t = (int)((Time.unscaledTime - shotStart) * 60 * (FastHeld ? 4 : 1));
             battleView.Update(game.Game, battle.Shot, t);
+            BattleSounds(t);
             // the damage boxes change when the hit lands (asm: a $FD hit queues WinID_*EnemyInfo)
             if (battleView.HitLanded && damageShot != battle.ShotNumber && battle.Shot.damage != null)
             {

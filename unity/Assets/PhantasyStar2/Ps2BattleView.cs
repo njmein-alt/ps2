@@ -107,7 +107,9 @@ namespace PhantasyStar2
                 return -1;
             }
             int firstTargetEnemy = -1, targetEnemies = 0;
-            for (int f = 8; f < 16; f++) if (((shot.hurt | shot.healed) & (1 << f)) != 0) { targetEnemies++; if (firstTargetEnemy < 0) firstTargetEnemy = f - 8; }
+            // the enemies the action aims at, hit or missed (a miss still leaps at its target)
+            int aimed = shot.hurt | shot.healed | (shot.hasAction ? shot.action.targets : 0);
+            for (int f = 8; f < 16; f++) if ((aimed & (1 << f)) != 0) { targetEnemies++; if (firstTargetEnemy < 0) firstTargetEnemy = f - 8; }
             int actorX = 0, actorY = 0;
 
             if (actor >= 0 && actor < 8)
@@ -126,7 +128,7 @@ namespace PhantasyStar2
                 {
                     actorX = int.MaxValue;
                     for (int f = 8; f < 16; f++)
-                        if (((shot.hurt | shot.healed) & (1 << f)) != 0) actorX = System.Math.Min(actorX, EnemyX(g, f - 8));
+                        if ((aimed & (1 << f)) != 0) actorX = System.Math.Min(actorX, EnemyX(g, f - 8));
                 }
                 else if (targetEnemies > 1) actorX = 160;
                 if (melee) actorY = 128;
