@@ -10,7 +10,10 @@
 // a scene (session.Mode, as with the Visiphone).
 //
 // Given the save slots, the menu also offers SAVE (not in the original, where only a town's
-// Data Memory saves): the game is saved where the party stands, in the same slots.
+// Data Memory saves): the game is saved where the party stands, in the same slots. And OPTION
+// (not in the original): the title menu's switches - smooth animation, the graphics, fill screen,
+// speed walk - during the game; the graphics switch closes the menu (GraphicsSwitched: the host
+// then plays on in the other graphics, Ps2TestScene.SwitchGraphics).
 using System.Collections.Generic;
 using static PhantasyStar2.Consts;
 using static PhantasyStar2.Ids;
@@ -20,6 +23,9 @@ namespace PhantasyStar2
     public sealed class Ps2MapMenu : Ps2DialogueMenu
     {
         bool close;       // something happened that ends the menu
+
+        /// <summary>OPTION switched the graphics: the host should reload the map in them.</summary>
+        public bool GraphicsSwitched { get; private set; }
         readonly IPs2SaveSlots saves;
 
         public Ps2MapMenu(Ps2Session session, IPs2SaveSlots saves = null) : base(session)
@@ -46,10 +52,11 @@ namespace PhantasyStar2
                 var top = Menu($"MESETA {g.money}").Add("ITEM", 0).Add("STATE", 4).Add("TECH", 1)
                                                    .Add("STRNG", 3).Add("EQP", 2);
                 if (saves != null) top.Add("SAVE", 5);
+                top.Add("OPTION", 6);
                 yield return top;
                 if (picked < 0) yield break;
                 IEnumerable<Prompt> part = picked == 0 ? ItemMenu() : picked == 1 ? TechMenu() : picked == 2 ? EquipMenu()
-                                         : picked == 3 ? Status() : picked == 5 ? SaveMenu() : Order();
+                                         : picked == 3 ? Status() : picked == 5 ? SaveMenu() : picked == 6 ? OptionMenu() : Order();
                 foreach (var p in part) yield return p;
             }
         }
@@ -96,6 +103,29 @@ namespace PhantasyStar2
             Ps2.ps2_save_here(g, out var saved);
             saves.Write(slot, saved);
             Say(0x0308);                                         // saved
+        }
+
+        // ---- options (not in the original) ------------------------------------------------------
+
+        IEnumerable<Prompt> OptionMenu()
+        {
+            int at = 0;
+            while (!close)
+            {
+                var m = Menu("OPTION").Add(Ps2FrontEnd.SmoothLabel, 0).Add(Ps2FrontEnd.GraphicsLabel, 1)
+                                      .Add(Ps2FrontEnd.FillLabel, 2).Add(Ps2FrontEnd.WalkLabel, 3);
+                m.start = at;                          // the cursor stays on the line switched
+                yield return m;
+                if (picked < 0) yield break;
+                at = picked;
+                switch (picked)
+                {
+                    case 0: Ps2Art.Tweening = !Ps2Art.Tweening; break;
+                    case 1: Ps2Art.Gen2 = !Ps2Art.Gen2; GraphicsSwitched = true; close = true; break;
+                    case 2: Ps2Art.FillScreen = !Ps2Art.FillScreen; break;
+                    case 3: Ps2Art.SpeedWalk = !Ps2Art.SpeedWalk; break;
+                }
+            }
         }
 
         // ---- items -------------------------------------------------------------------------

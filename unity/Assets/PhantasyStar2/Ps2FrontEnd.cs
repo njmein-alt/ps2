@@ -171,13 +171,13 @@ namespace PhantasyStar2
             if (at >= pages.Count) Choice = Kind == FrontKind.Intro ? FrontChoice.NewGame : FrontChoice.ToTitle;
         }
 
-        static string GraphicsLabel => Ps2Art.Gen2 ? "GRAPHICS GEN 2" : "GRAPHICS ORIGINAL";
+        internal static string GraphicsLabel => Ps2Art.Gen2 ? "GRAPHICS GEN 2" : "GRAPHICS ORIGINAL";
 
-        static string FillLabel => Ps2Art.FillScreen ? "SCREEN FILL" : "SCREEN FIT";
+        internal static string FillLabel => Ps2Art.FillScreen ? "SCREEN FILL" : "SCREEN FIT";
 
-        static string WalkLabel => Ps2Art.SpeedWalk ? "WALK FAST" : "WALK NORMAL";
+        internal static string WalkLabel => Ps2Art.SpeedWalk ? "WALK FAST" : "WALK NORMAL";
 
-        static string SmoothLabel => Ps2Art.Tweening ? "SMOOTH ANIM ON" : "SMOOTH ANIM OFF";
+        internal static string SmoothLabel => Ps2Art.Tweening ? "SMOOTH ANIM ON" : "SMOOTH ANIM OFF";
 
         void Add(string label, FrontChoice choice)
         {

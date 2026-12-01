@@ -112,6 +112,17 @@ namespace PhantasyStar2
                     float until = Time.unscaledTime + float.Parse(a[i + 2], System.Globalization.CultureInfo.InvariantCulture);
                     scriptedInput = () => Time.unscaledTime < until ? dir : Buttons.None;
                 }
+                if (a[i] == "-ps2keys" && i + 1 < a.Length)
+                {   // presses buttons in turn from 5 seconds on, one every 0.4 s (held 0.2 s): "start.down.a"
+                    var keys = Array.ConvertAll(a[i + 1].Split('.'), k => (Buttons)Enum.Parse(typeof(Buttons), k, true));
+                    float t0 = Time.unscaledTime + 5;
+                    scriptedInput = () =>
+                    {
+                        float t = Time.unscaledTime - t0;
+                        int k = (int)Math.Floor(t / 0.4f);
+                        return t >= 0 && k < keys.Length && t - k * 0.4f < 0.2f ? keys[k] : Buttons.None;
+                    };
+                }
             }
         }
 
@@ -689,7 +700,24 @@ namespace PhantasyStar2
         void MenuFrame(Buttons pressed)
         {
             mapMenu.Press(pressed);
-            if (mapMenu.Done) EndMapMenu();    // the next map frame picks up what changed
+            if (!mapMenu.Done) return;
+            bool graphics = mapMenu.GraphicsSwitched;
+            EndMapMenu();                      // the next map frame picks up what changed
+            if (graphics) SwitchGraphics();
+        }
+
+        /// <summary>The Start menu's OPTION switched the graphics: the game is saved where the party
+        /// stands (the place turned into the original's) and loaded again, so the map is played in the
+        /// other graphics (its own walls and places).</summary>
+        void SwitchGraphics()
+        {
+            Ps2.ps2_save_here(game.Game, out var image);
+            NewGame();
+            if (Ps2.ps2_load_from(game.Game, image) == 0) { Log("the graphics switch could not reload the game"); return; }
+            game.Game.game_mode = (byte)GameMode.Map;
+            tileMap = -1;
+            { game.BeginMap(); Ps2Art.MapLoaded(); }
+            Log("graphics switched: " + (Ps2Art.Gen2 ? "gen2" : "original"));
         }
 
         void EndMapMenu()
@@ -1940,10 +1968,10 @@ namespace PhantasyStar2
             var o = menu.Options;
             bool top = o.Count > 0 && o[0] == "ITEM";
             // SAVE (saving anywhere) is this remake's own sixth line
-            string[] labels = { "ITEM", "STATE", "TECH", "STRNG", "EQP", "SAVE" };
+            string[] labels = { "ITEM", "STATE", "TECH", "STRNG", "EQP", "SAVE", "OPTION" };   // OPTION: this remake's too
             int lines = top ? o.Count : labels.Length, height = 72 + 10 * (lines - 5);
-            if (top) Window(r, scale, 8, 8, 72, height, MenuText("", o, menu.Cursor, lines));
-            else Window(r, scale, 8, 8, 72, height, Choice + " " + string.Join("\n" + Choice + " ", labels));
+            if (top) Window(r, scale, 8, 8, 80, height, MenuText("", o, menu.Cursor, lines));
+            else Window(r, scale, 8, 8, 80, height, Choice + " " + string.Join("\n" + Choice + " ", labels));
             if (top) Window(r, scale, 16, 144, 104, 24, "MST " + Ps2.ps2_get_money(game.Game));   // WinID_MenuMeseta, with the menu itself only
             if (o.Count > 0 && !top)
             {
