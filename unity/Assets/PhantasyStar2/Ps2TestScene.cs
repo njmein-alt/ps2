@@ -94,7 +94,7 @@ namespace PhantasyStar2
             ShowTitle();
             // for checking a build (not in the original): -ps2gen2 0|1, -ps2fill 0|1, -ps2touch (the touch controls), -ps2zoom Z, -ps2play MAP Y X
             // starts on that map (decimal), -ps2walk DIR SECONDS holds a direction, -ps2shot FILE SECONDS saves the screen then quits,
-            // -ps2tap "SECONDS:LINE;..." points at menu lines (Taps)
+            // -ps2tap "SECONDS:LINE;..." points at menu lines (Taps), -ps2fight FORMATION starts a fight
             var a = Application.isEditor ? new string[0] : Environment.GetCommandLineArgs();   // (the editor's checks have their own)
             for (int i = 0; i < a.Length; i++)
             {
@@ -108,6 +108,14 @@ namespace PhantasyStar2
                 if (a[i] == "-ps2play" && i + 3 < a.Length) PlayMap(int.Parse(a[i + 1]), int.Parse(a[i + 2]), int.Parse(a[i + 3]));
                 if (a[i] == "-ps2shot" && i + 2 < a.Length) StartCoroutine(ShotAndQuit(a[i + 1], float.Parse(a[i + 2])));
                 if (a[i] == "-ps2tap" && i + 1 < a.Length) StartCoroutine(Taps(a[i + 1]));
+                if (a[i] == "-ps2fight" && i + 1 < a.Length)
+                {   // a fight with that formation (decimal), Rolf and Nei, on the map started (-ps2play) or the first
+                    if (front != null || demo) PlayMap(game.Game.map, game.Game.map_y, game.Game.map_x);
+                    var g = game.Game;
+                    g.party[0] = Ids.CHAR_ROLF; g.party[1] = Ids.CHAR_NEI; g.party_count_m1 = 1;
+                    g.battle.formation = (ushort)int.Parse(a[i + 1]);
+                    g.game_mode = (byte)GameMode.Battle;
+                }
                 if (a[i] == "-ps2walk" && i + 2 < a.Length)
                 {   // holds a direction (up, down, left, right) for that many seconds from the start
                     var dir = (Buttons)Enum.Parse(typeof(Buttons), a[i + 1], true);
@@ -129,7 +137,7 @@ namespace PhantasyStar2
         }
 
         /// <summary>-ps2tap "SECONDS:WHAT;...": points at the screen at those times (from the start):
-        /// WHAT a number is that line of the menu being chosen from, "c" the middle of the screen, "X,Y" a point.</summary>
+        /// WHAT a number is that line of the menu being chosen from, "c" the middle of the screen, "m" the message page, "X,Y" a point.</summary>
         System.Collections.IEnumerator Taps(string list)
         {
             float t0 = Time.unscaledTime;
@@ -141,6 +149,7 @@ namespace PhantasyStar2
                 Vector2 where = new Vector2(Screen.width / 2f, Screen.height / 2f);
                 if (p[1].Contains(","))                      // "X,Y": that point (screen pixels, top left origin)
                     where = new Vector2(float.Parse(p[1].Split(',')[0]), float.Parse(p[1].Split(',')[1]));
+                else if (p[1] == "m") { if (messageRects.Count > 0) where = messageRects[messageRects.Count - 1].center; }
                 else if (p[1] != "c")
                     foreach (var (lines, chosen) in MenuLinesShown)
                         if (chosen >= 0 && int.Parse(p[1]) < lines.Count) where = lines[int.Parse(p[1])].center;
@@ -2014,12 +2023,13 @@ namespace PhantasyStar2
                 if (hi && ch >= 0 && Ps2Gen2Battle.HasMember(ch))
                 {
                     // the member as gen2 draws them: seen from behind, the waist (the picture's foot)
-                    // just under the original's sprite's place; a leap at an enemy on its feet there
+                    // at the original's sprite's place (the front two then sit on the boxes along the
+                    // bottom, at 168, as gen2's do; the back two, at 176, go behind them); a leap at an enemy on its feet there
                     // (PartyOrigin: the 96-pixel cell from 72 above the point)
                     bool acting = battleView.Actor == ch && t < battleView.ActorEnd;
                     int kind = acting ? Ps2Gen2Battle.MemberKind(battleView.ActorAnim) : 0;
                     int cell = Ps2Gen2Battle.MemberPose(ch, kind, acting ? t : 0, acting ? battleView.ActorEnd : -1, battleView.HitAt);
-                    if (Ps2Gen2Battle.PlaceMember(ch, cell, kind, sp.x, kind == 1 ? sp.y + 22 : sp.y - 8, out var mat, out var mtex, out var muv))
+                    if (Ps2Gen2Battle.PlaceMember(ch, cell, kind, sp.x, kind == 1 ? sp.y + 22 : sp.y, out var mat, out var mtex, out var muv))
                     {
                         battleHi.Add((mtex, muv, mat));
                         Ps2Art.DrawBattleSprite(sp, screenTop, W, H);      // (the original's, for a fade from here)
@@ -2193,11 +2203,24 @@ namespace PhantasyStar2
         {
             string picture = sceneMenu.Picture;
             var faces = new List<Texture2D>();
-            if (fadeStage == Fade.None && picture != null && Ps2Art.Screen(picture) != null)
+            // the portraits' room is kept while the screen fades, so the windows keep one size from
+            // the start (they used to fill the screen while it faded in, then shrink)
+            if (picture != null && Ps2Art.Screen(picture) != null)
             {
                 faces.Add(Ps2Art.Gen2Texture(picture) ?? BackTexture(picture));
                 // a companion at Rolf's house: Rolf faces them, on the right
                 if (picture.StartsWith("face_") && picture != "face_0") faces.Add(Ps2Art.Gen2Texture("face_0") ?? BackTexture("face_0"));
+            }
+            var (fadeColour, fadeCover) = MarginFade();
+            void Portrait(Texture2D tex, float x, float y, float size)
+            {
+                if (AroundFrozen) return;                    // still fading out what was before: no picture yet
+                PortraitFrame(tex, x, y, size);
+                if (fadeCover <= 0) return;                  // fading in: covered as the screen is
+                var old = GUI.color;
+                GUI.color = new Color(fadeColour.r, fadeColour.g, fadeColour.b, fadeCover);
+                GUI.DrawTexture(new Rect(x, y, size, size), Texture2D.whiteTexture);
+                GUI.color = old;
             }
             float band = Ps2TouchPad.SideBand;
             var A = new Rect(band, 0, Screen.width - 2 * band, Screen.height - Ps2TouchPad.Height);
@@ -2259,7 +2282,7 @@ namespace PhantasyStar2
 
         /// <summary>A portrait in the original's window (asm: PtrWin_*Portrait: 96 x 96, the picture 80
         /// x 80 inside), `size` pixels on the screen.</summary>
-        static void Portrait(Texture2D tex, float x, float y, float size)
+        static void PortraitFrame(Texture2D tex, float x, float y, float size)
         {
             float k = size / 96f;
             var old = GUI.color;
