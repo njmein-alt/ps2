@@ -30,6 +30,7 @@ namespace PhantasyStar2
             public readonly List<Vector2Int> corners = new List<Vector2Int>();  // each pose's corner from the middle
             public readonly List<(int cell, int frames)>[] anims = new List<(int, int)>[Kinds];
             public readonly int[] hit = { -1, -1, -1, -1 };
+            public readonly List<(int step, int sample)>[] sounds = new List<(int, int)>[Kinds];   // gen2's own, by step
             public Texture2D tex;
         }
 
@@ -80,13 +81,19 @@ namespace PhantasyStar2
                         int kind = I(2);
                         if (kind < 0 || kind >= Kinds) break;
                         var seq = new List<(int, int)>();
+                        var snd = new List<(int, int)>();
+                        bool sounds = false;
                         for (int k = 3; k < p.Length; k++)
                         {
-                            if (p[k] == "hit" && k + 1 < p.Length) { m.hit[kind] = int.Parse(p[k + 1]); break; }
+                            if (p[k] == "hit" && k + 1 < p.Length) { m.hit[kind] = int.Parse(p[++k]); continue; }
+                            if (p[k] == "snd") { sounds = true; continue; }
                             var c = p[k].Split(':');
-                            if (c.Length == 2) seq.Add((int.Parse(c[0]), Math.Max(1, int.Parse(c[1]))));
+                            if (c.Length != 2) continue;
+                            if (sounds) snd.Add((int.Parse(c[0]), int.Parse(c[1])));
+                            else seq.Add((int.Parse(c[0]), Math.Max(1, int.Parse(c[1]))));
                         }
                         m.anims[kind] = seq;
+                        m.sounds[kind] = snd;
                         break;
                     }
                 }
@@ -157,6 +164,41 @@ namespace PhantasyStar2
             }
             return seq[seq.Count - 1].cell;
         }
+
+        /// <summary>gen2's sounds (its sample numbers, assets/gen2/sfx) that animation `kind` starts after
+        /// frame `from` up to frame `to`, timed as PoseIn shows its steps (an attack stretched to the
+        /// original's `end` frames, the hit at `hitAt`; a loop not at all).</summary>
+        static void SoundsIn(Set set, int id, int kind, int from, int to, int end, int hitAt, List<int> into)
+        {
+            Index(set);
+            if (!set.figures.TryGetValue(id, out var m) || kind <= 0 || end <= 0) return;
+            if (m.anims[kind] == null || m.anims[kind].Count == 0)
+                kind = kind == 2 && m.anims[1] != null && m.anims[1].Count > 0 ? 1 : 0;
+            var seq = m.anims[kind];
+            var snd = m.sounds[kind];
+            if (kind == 0 || seq == null || snd == null || snd.Count == 0) return;
+            int total = 0;
+            foreach (var st in seq) total += st.frames;
+            int hit = 0;
+            if (m.hit[kind] >= 0) for (int k = 0; k < m.hit[kind] && k < seq.Count; k++) hit += seq[k].frames;
+            bool lined = m.hit[kind] >= 0 && hitAt > 0 && hitAt < end && hit > 0;
+            foreach (var (step, sample) in snd)
+            {
+                int at = 0;
+                for (int k = 0; k < step && k < seq.Count; k++) at += seq[k].frames;
+                // the inverse of PoseIn's stretch: gen2's frame `at` on the original's clock
+                int t = !lined ? at * end / Math.Max(1, total)
+                      : at < hit ? at * hitAt / hit
+                      : hitAt + (at - hit) * (end - hitAt) / Math.Max(1, total - hit);
+                if (t > from && t <= to) into.Add(sample);
+            }
+        }
+
+        /// <summary>The sounds an enemy's attack (kind 1, 2), a member's action (kind 1-3) or a
+        /// technique's effect starts between two moments of it (see SoundsIn).</summary>
+        public static void EnemySounds(int id, int kind, int from, int to, int end, int hitAt, List<int> into) => SoundsIn(Enemies, id, kind, from, to, end, hitAt, into);
+        public static void MemberSounds(int ch, int kind, int from, int to, int end, int hitAt, List<int> into) => SoundsIn(Party, ch, kind, from, to, end, hitAt, into);
+        public static void TechSounds(int tech, int from, int to, int end, int hitAt, List<int> into) => SoundsIn(Effects, tech, 1, from, to, end, hitAt, into);
 
         /// <summary>The pose shown `t` frames into animation `kind` (0 standing, a loop; 1 and 2 the
         /// attacks): for an attack lasting `end` frames whose hit the original shows at `hitAt`,

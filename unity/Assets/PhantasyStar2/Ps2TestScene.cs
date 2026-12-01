@@ -158,14 +158,18 @@ namespace PhantasyStar2
 
         void StopMusic() { if (music != null) music.Stop(); musicNow = -1; }
 
-        // ---- sound effects (generation:2's samples for the original's $A0-$D6, gen_gen2_sfx.py) ----
+        // ---- sound effects (generation:2's samples, Resources/Ps2Sfx: gen_gen2_sfx.py) ------------
+        // The original's sounds ($A0-$D6) play the sample sfx.txt pairs with each. In the Gen 2 mode a
+        // battle plays what gen2's own animations play, on the step gen2 plays it (gen2 puts the
+        // sample in the animation's steps: gen_gen2_enemies.py), timed as the pictures are.
         AudioSource sfx;
-        readonly Dictionary<int, AudioClip> sfxClips = new Dictionary<int, AudioClip>();
+        readonly Dictionary<int, AudioClip> samples = new Dictionary<int, AudioClip>();
+        Dictionary<int, int> sfxSample;
 
-        void PlaySfx(int id)
+        void PlaySample(int n)
         {
-            if (id < Ids.SFX_SELECTION || id > Ids.SFX_UNPAUSE || demo) return;
-            if (!sfxClips.TryGetValue(id, out var clip)) sfxClips[id] = clip = Resources.Load<AudioClip>($"Ps2Sfx/sfx_{id:X2}");
+            if (demo || n < 0) return;
+            if (!samples.TryGetValue(n, out var clip)) samples[n] = clip = Resources.Load<AudioClip>($"Ps2Sfx/g2_{n:D3}");
             if (clip == null) return;
             if (sfx == null)
             {
@@ -176,21 +180,74 @@ namespace PhantasyStar2
             sfx.PlayOneShot(clip);
         }
 
-        // a battle's sounds come with its pictures: the action's own sound as its page comes up,
-        // the party's hurt and the enemies' end where the hit lands (the engine works the round
-        // out at once, so the ones it signals then are left to these)
-        int sfxShot = -1;
+        void PlaySfx(int id)
+        {
+            if (sfxSample == null)
+            {
+                sfxSample = new Dictionary<int, int>();
+                var txt = Resources.Load<TextAsset>("Ps2Sfx/sfx");
+                if (txt != null)
+                    foreach (var line in txt.text.Split((char)10))
+                    {
+                        var p = line.Trim().Split(' ');
+                        if (p.Length == 2) sfxSample[Convert.ToInt32(p[0], 16)] = int.Parse(p[1]);
+                    }
+            }
+            if (sfxSample.TryGetValue(id, out int n)) PlaySample(n);
+        }
+
+        // a battle's sounds come with its pictures: the action's sound as its page comes up (in the
+        // Gen 2 mode, gen2's own as its animations go), the party's hurt and the enemies' end where
+        // the hit lands (the engine works the round out at once, so the ones it signals then are
+        // left to these)
+        int sfxShot = -1, sfxT;
         bool sfxHit;
+        readonly List<int> due = new List<int>();
 
         void BattleSounds(int t)
         {
             var shot = battle.Shot;
-            if (battle.ShotNumber != sfxShot)
+            bool fresh = battle.ShotNumber != sfxShot;
+            if (fresh) { sfxShot = battle.ShotNumber; sfxHit = false; sfxT = -1; }
+            if (shot == null) return;
+            if (shot.hasAction && (fresh || t > sfxT))
             {
-                sfxShot = battle.ShotNumber; sfxHit = false;
-                if (shot != null && shot.hasAction) PlaySfx(shot.action.sound);
+                // the Gen 2 mode: gen2's sounds for the actor's animation and the technique's effect,
+                // when gen2 draws them and they have any; else the original's sound, at the start
+                bool gen2 = false;
+                int actor = battleView.Actor, from = fresh ? -1 : sfxT;
+                due.Clear();
+                if (Ps2Art.Gen2 && actor >= 0 && battleView.ActorEnd > 0)
+                {
+                    var all = new List<int>();
+                    if (actor >= 8)
+                    {
+                        int id = Ps2BattleView.EnemyIdOf(game.Game, actor - 8), kind = battleView.ActorTechnique ? 2 : 1;
+                        if (Ps2Gen2Battle.Has(id))
+                        {
+                            Ps2Gen2Battle.EnemySounds(id, kind, -1, int.MaxValue, battleView.ActorEnd, battleView.HitAt, all);
+                            Ps2Gen2Battle.EnemySounds(id, kind, from, t, battleView.ActorEnd, battleView.HitAt, due);
+                        }
+                    }
+                    else if (Ps2Gen2Battle.HasMember(actor))
+                    {
+                        int kind = Ps2Gen2Battle.MemberKind(battleView.ActorAnim);
+                        Ps2Gen2Battle.MemberSounds(actor, kind, -1, int.MaxValue, battleView.ActorEnd, battleView.HitAt, all);
+                        Ps2Gen2Battle.MemberSounds(actor, kind, from, t, battleView.ActorEnd, battleView.HitAt, due);
+                    }
+                    if (battleView.TechStart >= 0 && Ps2Gen2Battle.HasTech(battleView.Tech))
+                    {
+                        int s0 = battleView.TechStart, len = battleView.EffectsEnd - s0, hit = battleView.HitAt - s0;
+                        Ps2Gen2Battle.TechSounds(battleView.Tech, -1, int.MaxValue, len, hit, all);
+                        Ps2Gen2Battle.TechSounds(battleView.Tech, from - s0, t - s0, len, hit, due);
+                    }
+                    gen2 = all.Count > 0;
+                }
+                if (gen2) foreach (int n in due) PlaySample(n);
+                else if (fresh) PlaySfx(shot.action.sound);
             }
-            if (shot == null || sfxHit || battleView.HitAt < 0 || t < battleView.HitAt) return;
+            sfxT = t;
+            if (sfxHit || battleView.HitAt < 0 || t < battleView.HitAt) return;
             sfxHit = true;
             if ((shot.hurt & 0xFF) != 0) PlaySfx(Ids.SFX_DAMAGE_RED_SCREEN);
             if ((shot.killed & 0xFF00) != 0) PlaySfx(Ids.SFX_ENEMY_KILLED);

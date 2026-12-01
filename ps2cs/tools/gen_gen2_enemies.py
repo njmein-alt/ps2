@@ -23,7 +23,7 @@ animations show, and writes to unity/Assets/PhantasyStar2/Resources/Ps2Gen2/:
     enemies.txt         'enemy ID FOOT CONFIDENCE' (FOOT: how far below its middle the standing
                         monster reaches), 'pose ID K X Y W H DX DY' (pose K at X, Y on the sheet,
                         W x H, its corner DX, DY from the monster's middle), then its animations:
-                        'anim ID KIND CELL:FRAMES ... [hit STEP]' (KIND 0 standing, 1 attack,
+                        'anim ID KIND CELL:FRAMES ... [hit STEP] [snd STEP:SAMPLE ...]' (KIND 0 standing, 1 attack,
                         2 the other attack)
 
     python ps2cs/tools/gen_gen2_enemies.py MONDAT.DAT
@@ -309,8 +309,10 @@ def main():
         for kind, (off, _) in enumerate(bl[:3]):
             steps, poses, parts = alfar(d, off)
             index = {}
-            seq, hit = [], None
+            seq, hit, snd, due = [], None, [], []
             for s, (pose, frames, event) in enumerate(steps):
+                if event >> 16:                     # a sound starts on this step (gen2's sample number)
+                    due.append(event >> 16)
                 if pose >= len(poses):
                     continue
                 if pose not in index:
@@ -324,10 +326,12 @@ def main():
                         cells.append(got)
                     index[pose] = seen[key]
                 seq.append((index[pose], max(1, frames)))
+                snd += [(len(seq) - 1, c) for c in due]
+                due = []
                 if event & 0xFFFF == 2 and hit is None:
                     hit = len(seq) - 1
             if seq:
-                anims.append((kind, seq, hit))
+                anims.append((kind, seq, hit, snd))
         if not cells:
             missing.append((i, orig))
             continue
@@ -339,13 +343,14 @@ def main():
         # in 256 colours (as gen2's own sheets are), a fifth of the size
         Image.fromarray(np.clip(sheet, 0, 255).astype(np.uint8)).quantize(256, method=Image.Quantize.FASTOCTREE).save(
             os.path.join(OUT, f'enemy_{i}.png.bytes'), 'PNG', optimize=True)
-        stand = [k for kind, seq, hit in anims if kind == 0 for k, _ in seq] or [0]
+        stand = [k for kind, seq, hit, snd in anims if kind == 0 for k, _ in seq] or [0]
         foot = max(cells[k][2] + cells[k][0].shape[0] for k in stand)
         lines.append(f'enemy {i} {foot} {names[rank]}')
         for k, ((c, x0, y0), (x, y)) in enumerate(zip(cells, packed)):
             lines.append(f'pose {i} {k} {x} {y} {c.shape[1]} {c.shape[0]} {x0} {y0}')
-        for kind, seq, hit in anims:
-            lines.append(f'anim {i} {kind} ' + ' '.join(f'{c}:{f}' for c, f in seq) + (f' hit {hit}' if hit is not None else ''))
+        for kind, seq, hit, snd in anims:
+            lines.append(f'anim {i} {kind} ' + ' '.join(f'{c}:{f}' for c, f in seq) + (f' hit {hit}' if hit is not None else '')
+                         + (' snd ' + ' '.join(f'{k}:{c}' for k, c in snd) if snd else ''))
         print(f'{i:3d} {os.path.basename(orig)[:-4]:26s} family {e} variant {var}: {len(cells)} poses, '
               f'sheet {pos[0]}x{pos[1]}, {names[rank]}')
     with open(os.path.join(OUT, 'enemies.txt'), 'w', encoding='utf-8', newline='\n') as f:

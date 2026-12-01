@@ -1,12 +1,23 @@
 """gen_gen2_sfx.py - sound effects: generation:2's own (assets/gen2/sfx, the 67 samples of
 SOUND.DAT's effect bank) in place of the original's ($A0-$D6, Ids.SFX_*), for both graphics modes.
 
-gen2 stores no names for its samples, so each original sound is paired with the sample most like
-it by ear-free measures (length, tone or noise, pitch and its direction, how many hits): a best
-guess, to be corrected by listening. Change a pairing in SFX below and run this again.
+gen2 stores no names for its samples. Where gen2's code or data shows when it plays one, the pairing
+follows it: the menu cursor is the sample gen2's menus play most (its sound helper's number 1,
+SLPM_625.53 0x134ba8); the battle sounds are the ones gen2's own animations play for the same
+monsters, techniques and party members (the sample in each animation step's high half: MONDAT and
+BTLDAT, gen_gen2_enemies.py), the most common for each original sound. The rest (the field's) are
+paired by ear-free measures (length, tone or noise, pitch and its direction): a best guess, to be
+corrected by listening. Change a pairing in SFX below and run this again.
 
-Writes unity/Assets/PhantasyStar2/Resources/Ps2Sfx/sfx_XX.wav (XX = the original's number, hex);
-the game plays sfx_XX for sound XX (Ps2TestScene.PlaySfx), none when the file is missing.
+How gen2 plays a sample (worked out from SLPM_625.53): 0x138730 sends a note to the sound driver;
+SOUND.DAT entry 26 is one instrument whose key K plays sample K - 12. Callers: the sound helper
+(0x134ba8, numbers 1-11 for samples 3, 1, 0, 2, 46, 14, 7, -, 13, 12, 58: 1-4 the menus' cursor,
+confirm, cancel and buzzer); event scripts (0x11b3b8, a key in EVENT.DAT's commands); timed sound
+patterns (0x118600, table 0x249698); and the battle queue (0x14a230), fed by the animations.
+
+Writes unity/Assets/PhantasyStar2/Resources/Ps2Sfx/g2_NNN.wav (every gen2 sample, by its number: the
+Gen 2 battles play the ones gen2's own animations name) and sfx.txt ('XX NNN': the original's sound
+XX plays sample NNN; Ps2TestScene.PlaySfx).
 
     python ps2cs/tools/gen_gen2_sfx.py
 """
@@ -38,39 +49,39 @@ SFX = {
     0xB0: 29,   # DANGEROUS_FLOOR: a short zap
     0xB1: 55,   # MUSIK: held notes
     0xB2: 33,   # BOOMERANG: a looping whirr
-    0xB3: 59,   # SWORD: a quick swish
-    0xB4: 39,   # CLAW: a short scrape
-    0xB5: 45,   # SLASHER: a rising whoosh
-    0xB6: 22,   # SHOTGUN: rapid shots
-    0xB7: 48,   # STRONG_GUN: heavy shots
+    0xB3: 26,   # SWORD: Rolf's swing in gen2
+    0xB4: 25,   # CLAW: Nei's swing
+    0xB5: 31,   # SLASHER: Anna's throw
+    0xB6: 27,   # SHOTGUN: Rudo's gun
+    0xB7: 36,   # STRONG_GUN: Rudo's gun, the second sound
     0xB8: 31,
     0xB9: 28,
-    0xBA: 1,    # DAMAGE_RED_SCREEN: a low thud
-    0xBB: 63,   # FOI: a fire burst
-    0xBC: 42,   # ZAN: a falling wind
-    0xBD: 57,   # VOL
-    0xBE: 53,   # TSU: crackling thunder
-    0xBF: 61,   # SHINB
-    0xC0: 35,   # EIJIA
-    0xC1: 64,   # GAJ
-    0xC2: 36,   # DEBAN
-    0xC3: 18,   # HEALED: a bright shimmer
+    0xBA: 60,   # DAMAGE_RED_SCREEN: the hit gen2's attacks land with
+    0xBB: 9,    # FOI
+    0xBC: 40,   # ZAN
+    0xBD: 50,   # VOL
+    0xBE: 41,   # TSU
+    0xBF: 42,   # SHINB
+    0xC0: 48,   # EIJIA
+    0xC1: 10,   # GAJ
+    0xC2: 55,   # DEBAN
+    0xC3: 55,   # HEALED
     0xC4: 11,
-    0xC5: 16,   # NEIFIRST_ATTACK
-    0xC6: 21,   # WHIP: a crack
-    0xC7: 49,   # WHISTLE_ATTACK
-    0xC8: 26,   # POLEZI_ATTACK
-    0xC9: 62,   # PULSER_ATTACK
-    0xCA: 23,   # TERAKITE_ATTACK
-    0xCB: 30,   # FIRE_ANT_ATTACK
-    0xCC: 43,   # BEE_ATTACK: buzzing
-    0xCD: 5,    # AMOEBA_ATTACK: a low blub
-    0xCE: 7,    # BLASTER_ATTACK
-    0xCF: 12,   # VAN_ATTACK
-    0xD0: 66,   # SPINNER_ATTACK: whirring
-    0xD1: 13,   # MOSQUITO_ATTACK
-    0xD2: 8,    # LOCUST_ATTACK
-    0xD3: 17,   # ARMY_EYE_ATTACK
+    0xC5: 29,   # NEIFIRST_ATTACK
+    0xC6: 25,   # WHIP
+    0xC7: 50,   # WHISTLE_ATTACK
+    0xC8: 12,   # POLEZI_ATTACK
+    0xC9: 47,   # PULSER_ATTACK
+    0xCA: 47,   # TERAKITE_ATTACK
+    0xCB: 29,   # FIRE_ANT_ATTACK
+    0xCC: 59,   # BEE_ATTACK
+    0xCD: 49,   # AMOEBA_ATTACK
+    0xCE: 22,   # BLASTER_ATTACK
+    0xCF: 51,   # VAN_ATTACK
+    0xD0: 45,   # SPINNER_ATTACK
+    0xD1: 39,   # MOSQUITO_ATTACK
+    0xD2: 5,    # LOCUST_ATTACK
+    0xD3: 21,   # ARMY_EYE_ATTACK
     0xD4: 20,   # ENEMY_KILLED: a falling burst
     0xD5: 32,   # PAUSE
     0xD6: 25,   # UNPAUSE
@@ -79,15 +90,18 @@ SFX = {
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    keep = set()
-    for sid, n in SFX.items():
-        name = f'sfx_{sid:02X}.wav'
-        shutil.copyfile(os.path.join(SRC, f'{n:03d}.wav'), os.path.join(OUT, name))
-        keep.add(name)
-    for f in os.listdir(OUT):
-        if f.endswith('.wav') and f not in keep:
+    names = sorted(f for f in os.listdir(SRC) if f.endswith('.wav'))
+    for f in names:                       # every sample, by gen2's number (its animations name them)
+        shutil.copyfile(os.path.join(SRC, f), os.path.join(OUT, f'g2_{f}'))
+    for f in os.listdir(OUT):             # (the per-sound copies of before)
+        if f.startswith('sfx_') and f.endswith('.wav'):
             os.remove(os.path.join(OUT, f))
-    print(f'{len(SFX)} sounds')
+            if os.path.exists(os.path.join(OUT, f + '.meta')):
+                os.remove(os.path.join(OUT, f + '.meta'))
+    with open(os.path.join(OUT, 'sfx.txt'), 'w', encoding='utf-8', newline=chr(10)) as fo:
+        for sid, n in sorted(SFX.items()):
+            fo.write(f'{sid:02X} {n}' + chr(10))
+    print(f'{len(names)} samples, {len(SFX)} sounds')
 
 
 if __name__ == '__main__':

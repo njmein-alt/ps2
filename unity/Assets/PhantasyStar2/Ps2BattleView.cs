@@ -269,7 +269,7 @@ namespace PhantasyStar2
             }
         }
 
-        static int EnemyIdOf(Ps2Game g, int slot) =>
+        public static int EnemyIdOf(Ps2Game g, int slot) =>
             g.battle.enemy_id[g.battle.fighter[8 + (slot & 7)].fighter_id == 0 ? 0 : 1] % Ps2.ps2_enemies.Length;
 
         /// <summary>The swing, shot or technique an actor's script starts ($F4 melee, $F5 range,

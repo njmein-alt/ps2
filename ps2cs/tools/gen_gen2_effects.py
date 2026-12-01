@@ -68,8 +68,10 @@ def main():
         texs = {p[2] for p in parts}
         sheets = {t: sheet(126 if t == 1 else 119 + k + t) for t in texs}
         sheets = {t: s for t, s in sheets.items() if s is not None}
-        cells, seen, index, seq, hit = [], {}, {}, [], None
+        cells, seen, index, seq, hit, snd, due = [], {}, {}, [], None, [], []
         for pose, frames, event in steps:
+            if event >> 16:                         # a sound starts on this step (gen2's sample number)
+                due.append(event >> 16)
             if pose >= len(poses):
                 continue
             if pose not in index:
@@ -83,6 +85,8 @@ def main():
                     cells.append(got)
                 index[pose] = seen[key]
             seq.append((index[pose], max(1, frames)))
+            snd += [(len(seq) - 1, c) for c in due]
+            due = []
             if event & 0xFFFF == 2 and hit is None:
                 hit = len(seq) - 1
         if not cells:
@@ -106,7 +110,8 @@ def main():
         for n, ((c, x0, y0), (x, y)) in enumerate(zip(cells, packed)):
             lines.append(f'pose {tech} {n} {x} {y} {c.shape[1]} {c.shape[0]} {x0} {y0}')
         for kind in (0, 1):                     # (1: played once, stretched to the original's time)
-            lines.append(f'anim {tech} {kind} ' + ' '.join(f'{c}:{f}' for c, f in seq) + (f' hit {hit}' if hit is not None else ''))
+            lines.append(f'anim {tech} {kind} ' + ' '.join(f'{c}:{f}' for c, f in seq) + (f' hit {hit}' if hit is not None else '')
+                         + (' snd ' + ' '.join(f'{k}:{c}' for k, c in snd) if snd else ''))
         print(f'technique {tech:#04x}: animation {k}, {len(cells)} poses, sheet {size[0]}x{size[1]}')
     with open(os.path.join(OUT, 'effects.txt'), 'w', encoding='utf-8', newline='\n') as f:
         f.write('\n'.join(lines) + '\n')

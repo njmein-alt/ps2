@@ -68,8 +68,10 @@ def main():
         for kind, (bi, sheet) in sorted(anims.items()):
             steps, poses, parts = E.alfar(d, bl[bi][0])
             sheets = {1: icons, 2: Image.open(SHEETS % sheet).convert('RGBA')}
-            index, seq, hit = {}, [], None
+            index, seq, hit, snd, due = {}, [], None, [], []
             for pose, frames, event in steps:
+                if event >> 16:                     # a sound starts on this step (gen2's sample number)
+                    due.append(event >> 16)
                 if pose >= len(poses):
                     continue
                 if pose not in index:
@@ -78,13 +80,15 @@ def main():
                         continue
                     index[pose] = add(got)
                 seq.append((index[pose], max(1, frames)))
+                snd += [(len(seq) - 1, c) for c in due]
+                due = []
                 if event & 0xFFFF == 2 and hit is None:
                     hit = len(seq) - 1
             if seq:
-                rendered[kind] = (seq, hit)
+                rendered[kind] = (seq, hit, snd)
         # standing: the cast's last pose (the member seen from behind, at rest)
         stand = rendered[2][0][-1][0]
-        rendered[0] = ([(stand, 1)], None)
+        rendered[0] = ([(stand, 1)], None, [])
         if 3 not in rendered:
             rendered[3] = rendered[1]
         packed, size = E.pack(cells)
@@ -97,10 +101,11 @@ def main():
         for k, ((c, x0, y0), (x, y)) in enumerate(zip(cells, packed)):
             lines.append(f'pose {ch} {k} {x} {y} {c.shape[1]} {c.shape[0]} {x0} {y0}')
         for kind in sorted(rendered):
-            seq, hit = rendered[kind]
+            seq, hit, snd = rendered[kind]
             first = cells[seq[0][0]]
             lines.append(f'foot {ch} {kind} {first[2] + first[0].shape[0]}')
-            lines.append(f'anim {ch} {kind} ' + ' '.join(f'{c}:{f}' for c, f in seq) + (f' hit {hit}' if hit is not None else ''))
+            lines.append(f'anim {ch} {kind} ' + ' '.join(f'{c}:{f}' for c, f in seq) + (f' hit {hit}' if hit is not None else '')
+                         + (' snd ' + ' '.join(f'{k}:{c}' for k, c in snd) if snd else ''))
         print(f'member {ch}: {len(cells)} poses, sheet {size[0]}x{size[1]}')
     with open(os.path.join(OUT, 'party.txt'), 'w', encoding='utf-8', newline='\n') as f:
         f.write('\n'.join(lines) + '\n')
