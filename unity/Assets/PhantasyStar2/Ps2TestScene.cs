@@ -92,12 +92,13 @@ namespace PhantasyStar2
             Ps2.ps2_gen2_field = Ps2Gen2Fields.Provider;      // the Gen 2 mode plays some maps on gen2's own
             NewGame();
             ShowTitle();
-            // for checking a build (not in the original): -ps2gen2 0|1, -ps2fill 0|1, -ps2zoom Z, -ps2play MAP Y X
+            // for checking a build (not in the original): -ps2gen2 0|1, -ps2fill 0|1, -ps2touch (the touch controls), -ps2zoom Z, -ps2play MAP Y X
             // starts on that map (decimal), -ps2shot FILE SECONDS saves the screen then quits
             var a = Application.isEditor ? new string[0] : Environment.GetCommandLineArgs();   // (the editor's checks have their own)
             for (int i = 0; i < a.Length; i++)
             {
                 if (a[i] == "-ps2gen2" && i + 1 < a.Length) Ps2Art.Gen2 = a[i + 1] == "1";
+                if (a[i] == "-ps2touch") Ps2TouchPad.Show();
                 if (a[i] == "-ps2fill" && i + 1 < a.Length) Ps2Art.FillScreen = a[i + 1] == "1";
                 if (a[i] == "-ps2zoom" && i + 1 < a.Length) Zoom = float.Parse(a[i + 1], System.Globalization.CultureInfo.InvariantCulture);
             }

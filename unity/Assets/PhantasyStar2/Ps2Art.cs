@@ -226,18 +226,20 @@ namespace PhantasyStar2
         // The views draw the Mega Drive-sized copy into the screen and, once nothing is fading,
         // the full-size picture over it (Gen2Texture).
 
-        /// <summary>The Gen 2 graphics mode (a title menu option, kept: PlayerPrefs "ps2.gen2").</summary>
+        /// <summary>The Gen 2 graphics mode (a title menu option, kept: PlayerPrefs "ps2.gen2b";
+        /// off at first. Before 0.27 it was kept as "ps2.gen2": a new key, so everyone starts once
+        /// in the original's graphics.)</summary>
         public static bool Gen2
         {
             get
             {
-                if (gen2 < 0) gen2 = PlayerPrefs.GetInt("ps2.gen2", 0);
+                if (gen2 < 0) gen2 = PlayerPrefs.GetInt("ps2.gen2b", 0);
                 return gen2 != 0;
             }
             set
             {
                 gen2 = value ? 1 : 0;
-                PlayerPrefs.SetInt("ps2.gen2", gen2);
+                PlayerPrefs.SetInt("ps2.gen2b", gen2);
                 PlayerPrefs.Save();
             }
         }

@@ -28,6 +28,9 @@ namespace PhantasyStar2
 
         public static bool Shown => Application.isMobilePlatform || touched;
 
+        /// <summary>Shows the controls without a touch (checking a desktop build: -ps2touch).</summary>
+        public static void Show() => touched = true;
+
         /// <summary>The phone is held sideways: the controls go beside the picture, not under it.</summary>
         public static bool Landscape => Screen.width > Screen.height;
 
@@ -126,13 +129,20 @@ namespace PhantasyStar2
             GUI.color = old;
         }
 
-        // light pads on the black under the picture: brighter while held
+        // light pads, brighter while held, on a dark backing with dark-shadowed letters, so they
+        // show on a bright picture (gen2's title) as well as on black
         static void DrawPad(Rect r, bool down, string text, int fontSize)
         {
-            GUI.color = new Color(1, 1, 1, down ? 0.55f : 0.2f);
+            float e = Mathf.Max(2f, r.width * 0.04f);
+            GUI.color = new Color(0, 0, 0, 0.35f);
+            GUI.DrawTexture(new Rect(r.x - e, r.y - e, r.width + 2 * e, r.height + 2 * e), Texture2D.whiteTexture);
+            GUI.color = down ? new Color(0.85f, 0.85f, 0.85f, 0.6f) : new Color(0.3f, 0.3f, 0.34f, 0.45f);
             GUI.DrawTexture(r, Texture2D.whiteTexture);
-            GUI.color = new Color(1, 1, 1, down ? 1f : 0.85f);
             label.fontSize = fontSize;
+            float o = Mathf.Max(1f, fontSize * 0.08f);
+            GUI.color = new Color(0, 0, 0, 0.8f);
+            GUI.Label(new Rect(r.x + o, r.y + o, r.width, r.height), text, label);
+            GUI.color = new Color(1, 1, 1, down ? 1f : 0.9f);
             GUI.Label(r, text, label);
         }
 
