@@ -93,7 +93,7 @@ namespace PhantasyStar2
             NewGame();
             ShowTitle();
             // for checking a build (not in the original): -ps2gen2 0|1, -ps2fill 0|1, -ps2touch (the touch controls), -ps2zoom Z, -ps2play MAP Y X
-            // starts on that map (decimal), -ps2shot FILE SECONDS saves the screen then quits
+            // starts on that map (decimal), -ps2walk DIR SECONDS holds a direction, -ps2shot FILE SECONDS saves the screen then quits
             var a = Application.isEditor ? new string[0] : Environment.GetCommandLineArgs();   // (the editor's checks have their own)
             for (int i = 0; i < a.Length; i++)
             {
@@ -106,6 +106,12 @@ namespace PhantasyStar2
             {
                 if (a[i] == "-ps2play" && i + 3 < a.Length) PlayMap(int.Parse(a[i + 1]), int.Parse(a[i + 2]), int.Parse(a[i + 3]));
                 if (a[i] == "-ps2shot" && i + 2 < a.Length) StartCoroutine(ShotAndQuit(a[i + 1], float.Parse(a[i + 2])));
+                if (a[i] == "-ps2walk" && i + 2 < a.Length)
+                {   // holds a direction (up, down, left, right) for that many seconds from the start
+                    var dir = (Buttons)Enum.Parse(typeof(Buttons), a[i + 1], true);
+                    float until = Time.unscaledTime + float.Parse(a[i + 2], System.Globalization.CultureInfo.InvariantCulture);
+                    scriptedInput = () => Time.unscaledTime < until ? dir : Buttons.None;
+                }
             }
         }
 
@@ -1462,6 +1468,13 @@ namespace PhantasyStar2
         /// <summary>A window at (x, y) on the 320x224 screen.</summary>
         void Window(Rect r, float scale, float x, float y, float w, float h, string text)
         {
+            if (measuring) { measured.Add(new Rect(x, y, w, h)); windowPad = 8; return; }
+            if (placed != null && placedAt < placed.Count)
+            {   // a scene filling the screen: this window where DrawSceneFilled put it, at its size
+                var t = placed[placedAt++];
+                scale = t.s;
+                r = new Rect(t.x - x * t.s, t.y - y * t.s, W * t.s, H * t.s);
+            }
             if (boxStyle == null)
             {
                 boxStyle = new GUIStyle(GUI.skin.box) { alignment = TextAnchor.UpperLeft, richText = true, wordWrap = true, font = GameFont };
@@ -1870,7 +1883,8 @@ namespace PhantasyStar2
             bool full = picture == "lutz" || picture == "tyler";
             PaintBack(full ? picture : null);
             var art = full ? null : Ps2Art.Screen(picture);
-            if (art != null)
+            bool filled = SceneFilled;                         // the portraits drawn larger (DrawSceneFilled)
+            if (art != null && !filled)
             {
                 // the portrait's window (asm: PtrWin_*Portrait, 96x96): a frame, the picture inside
                 var (px, py) = PortraitPlace(picture);
@@ -1893,7 +1907,7 @@ namespace PhantasyStar2
                 else SetAround(Around.Solid, new Color32(8, 8, 24, 255));
             }
             Present();
-            if (fadeStage == Fade.None)
+            if (fadeStage == Fade.None && !filled)
             {
                 if (full && Ps2Art.Gen2Texture(picture) is Texture2D big) hiRes.Add((big, 0, 0, W, H));
                 else if (art != null && Ps2Art.Gen2Texture(picture) is Texture2D face)
@@ -1966,6 +1980,101 @@ namespace PhantasyStar2
                 }
             }
             if (menu.Message != null) Window(r, scale, 56, 160, 208, 56, Typed(menu.Message));              // WinID_ScriptMessage
+        }
+
+        // ---- a scene with fill screen (not in the original) ----------------------------------------
+        // The screen around the original's 320 x 224 is used: the portraits larger (at the top when
+        // the phone is upright, on the left when sideways) and the windows larger in the rest, their
+        // letters too. Upright, the windows go one under another in the original's order (top to
+        // bottom), all at one size, as wide as the widest allows; sideways, they keep the original's
+        // arrangement, enlarged to fit. The name grid keeps the original's layout.
+        bool measuring;
+        readonly List<Rect> measured = new List<Rect>();
+        List<(float x, float y, float s)> placed;
+        int placedAt;
+
+        bool SceneFilled => Ps2Art.FillScreen && sceneMenu != null && sceneMenu.Columns == 0 &&
+                            !(sceneMenu.Picture == "lutz" || sceneMenu.Picture == "tyler");
+
+        void DrawSceneFilled(float scale)
+        {
+            string picture = sceneMenu.Picture;
+            var faces = new List<Texture2D>();
+            if (fadeStage == Fade.None && picture != null && Ps2Art.Screen(picture) != null)
+            {
+                faces.Add(Ps2Art.Gen2Texture(picture) ?? BackTexture(picture));
+                // a companion at Rolf's house: Rolf faces them, on the right
+                if (picture.StartsWith("face_") && picture != "face_0") faces.Add(Ps2Art.Gen2Texture("face_0") ?? BackTexture("face_0"));
+            }
+            float band = Ps2TouchPad.SideBand;
+            var A = new Rect(band, 0, Screen.width - 2 * band, Screen.height - Ps2TouchPad.Height);
+            float gap = 8 * scale;
+            bool tall = A.height > A.width;
+            Rect R = new Rect(A.x + gap, A.y + gap, A.width - 2 * gap, A.height - 2 * gap);
+            if (faces.Count > 0)
+            {
+                int n = faces.Count;
+                if (tall)
+                {
+                    float ps = Mathf.Min((A.width - gap * (n + 1)) / n, A.width * 0.55f, A.height * 0.4f);
+                    float x0 = A.x + (A.width - (n * ps + (n - 1) * gap)) / 2, y0 = A.y + 2 * gap;
+                    for (int k = 0; k < n; k++) Portrait(faces[k], x0 + k * (ps + gap), y0, ps);
+                    R = new Rect(A.x + gap, y0 + ps + gap, A.width - 2 * gap, A.yMax - (y0 + ps + gap) - gap);
+                }
+                else
+                {
+                    float ps = Mathf.Min((A.height - gap * (n + 1)) / n, A.width * 0.35f);
+                    float x0 = A.x + gap, y0 = A.y + (A.height - (n * ps + (n - 1) * gap)) / 2;
+                    for (int k = 0; k < n; k++) Portrait(faces[k], x0, y0 + k * (ps + gap), ps);
+                    R = new Rect(x0 + ps + gap, A.y + gap, A.xMax - (x0 + ps + gap) - gap, A.height - 2 * gap);
+                }
+            }
+            // where the windows go: what the original would draw, measured, then placed
+            measuring = true; measured.Clear();
+            DrawSceneDialogue(new Rect(0, 0, W * scale, H * scale), scale, sceneMenu);
+            measuring = false;
+            if (measured.Count == 0) return;
+            float most = scale * 2.5f;                         // not past 2.5 times the original's size
+            var at = new (float x, float y, float s)[measured.Count];
+            if (tall)
+            {
+                var order = new List<int>();
+                for (int k = 0; k < measured.Count; k++) order.Add(k);
+                order.Sort((p, q) => measured[p].y != measured[q].y ? measured[p].y.CompareTo(measured[q].y) : measured[p].x.CompareTo(measured[q].x));
+                float wide = 0, high = 8 * (measured.Count - 1);
+                foreach (var m in measured) { wide = Mathf.Max(wide, m.width); high += m.height; }
+                float s = Mathf.Min(most, R.width / wide, R.height / high);
+                float y = R.y;
+                foreach (int k in order)
+                {
+                    at[k] = (R.x + (R.width - measured[k].width * s) / 2, y, s);
+                    y += (measured[k].height + 8) * s;
+                }
+            }
+            else
+            {
+                float x0 = float.MaxValue, y0 = float.MaxValue, x1 = 0, y1 = 0;
+                foreach (var m in measured) { x0 = Mathf.Min(x0, m.x); y0 = Mathf.Min(y0, m.y); x1 = Mathf.Max(x1, m.xMax); y1 = Mathf.Max(y1, m.yMax); }
+                float s = Mathf.Min(most, R.width / (x1 - x0), R.height / (y1 - y0));
+                float ox = R.x + (R.width - (x1 - x0) * s) / 2 - x0 * s, oy = R.y + (R.height - (y1 - y0) * s) / 2 - y0 * s;
+                for (int k = 0; k < measured.Count; k++) at[k] = (ox + measured[k].x * s, oy + measured[k].y * s, s);
+            }
+            placed = new List<(float, float, float)>(at); placedAt = 0;
+            DrawSceneDialogue(new Rect(0, 0, W * scale, H * scale), scale, sceneMenu);
+            placed = null;
+        }
+
+        /// <summary>A portrait in the original's window (asm: PtrWin_*Portrait: 96 x 96, the picture 80
+        /// x 80 inside), `size` pixels on the screen.</summary>
+        static void Portrait(Texture2D tex, float x, float y, float size)
+        {
+            float k = size / 96f;
+            var old = GUI.color;
+            GUI.color = new Color32(184, 184, 200, 255); GUI.DrawTexture(new Rect(x, y, size, size), Texture2D.whiteTexture);
+            GUI.color = new Color32(90, 90, 115, 255); GUI.DrawTexture(new Rect(x + 2 * k, y + 2 * k, 92 * k, 92 * k), Texture2D.whiteTexture);
+            GUI.color = new Color32(26, 38, 140, 255); GUI.DrawTexture(new Rect(x + 3 * k, y + 3 * k, 90 * k, 90 * k), Texture2D.whiteTexture);
+            GUI.color = old;
+            if (tex != null) GUI.DrawTexture(new Rect(x + 8 * k, y + 8 * k, 80 * k, 80 * k), tex, ScaleMode.StretchToFill, true);
         }
 
         /// <summary>Where the original puts a portrait's window (asm: PtrWin_RolfPortrait onwards,
@@ -2226,7 +2335,7 @@ namespace PhantasyStar2
             if (naming != null) { DrawDialogue(r, scale, naming); return; }
             if (front != null) { DrawFront(r, scale); return; }
             if (battle != null) { DrawBattle(r, scale); return; }
-            if (sceneMenu != null) { DrawSceneDialogue(r, scale, sceneMenu); return; }
+            if (sceneMenu != null) { if (SceneFilled) DrawSceneFilled(scale); else DrawSceneDialogue(r, scale, sceneMenu); return; }
             if (mapMenu != null) { DrawMapMenu(r, scale, mapMenu); return; }
 
             if (demo) { if (messages.Count > 0) Window(r, scale, 56, 136, 208, 80, Typed(messages.Peek(), DemoFramesPerChar)); return; }   // typed out, as the original does

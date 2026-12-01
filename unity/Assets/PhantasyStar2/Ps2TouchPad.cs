@@ -34,6 +34,10 @@ namespace PhantasyStar2
         /// <summary>The phone is held sideways: the controls go beside the picture, not under it.</summary>
         public static bool Landscape => Screen.width > Screen.height;
 
+        /// <summary>Sideways: how far in from each side the controls reach (none upright: they are
+        /// below the picture, Height).</summary>
+        public static float SideBand => Shown && Landscape ? Unit * 3.6f : 0;
+
         /// <summary>The height the controls take at the bottom of the screen, in pixels
         /// (none when sideways: they are beside the picture).</summary>
         public static float Height => Shown && !Landscape ? Unit * 4.2f : 0;
