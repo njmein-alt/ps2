@@ -1004,7 +1004,7 @@ namespace PhantasyStar2
             float fit = Mathf.Min(Screen.width / (float)W, (Screen.height - room) / (float)H);
             scale = Ps2TouchPad.Shown || fill ? Mathf.Max(1f, fit) : Mathf.Max(1f, Mathf.Floor(fit));
             // sideways: the picture in the middle, the full height (the controls either side)
-            float top = fill ? (Screen.height - H * scale) / 2 :
+            float top = fill ? (BattleRaised ? Mathf.Max(0, (Screen.height - Ps2TouchPad.Height - H * scale) / 2) : (Screen.height - H * scale) / 2) :
                         Ps2TouchPad.Shown ? (Ps2TouchPad.Landscape ? (Screen.height - H * scale) / 2 : 24) : 4;
             if (zoomed && MapView && Zoom != 1f)
             {   // zoomed about the picture's middle
@@ -1016,8 +1016,8 @@ namespace PhantasyStar2
             mx = my = 0;
             if (fill)
             {
-                mx = Math.Min(640, Mathf.CeilToInt(Math.Max(0, r.x) / scale));
-                my = Math.Min(640, Mathf.CeilToInt(Math.Max(0, r.y) / scale));
+                mx = Math.Min(640, Mathf.CeilToInt(Math.Max(0, Math.Max(r.x, Screen.width - r.xMax)) / scale));
+                my = Math.Min(640, Mathf.CeilToInt(Math.Max(0, Math.Max(r.y, Screen.height - r.yMax)) / scale));
             }
             ext = new Rect(r.x - mx * scale, r.y - my * scale, (W + 2 * mx) * scale, (H + 2 * my) * scale);
         }
@@ -2430,7 +2430,7 @@ namespace PhantasyStar2
             tagStyle.normal.textColor = Color.white;
             foreach (var (slot, middle) in EnemyPlaces())
             {
-                if (!battle.EnemyAlive(slot)) continue;
+                if (measuring || !battle.EnemyAlive(slot)) continue;
                 string name = battle.EnemyName(slot), kind = Ps2.ps2_enemy_name(battle.EnemyId(slot));
                 if (name.Length > kind.Length)
                     GUI.Label(new Rect(r.x + (middle - 12) * scale, r.y + (EnemyFloor + 1) * scale, 24 * scale, 10 * scale),
@@ -2473,6 +2473,137 @@ namespace PhantasyStar2
             else if (battle.Title.EndsWith("which item?")) Window(r, scale, 16, 166 - hh, 176, hh, text);  // WinID_BattleItemList (16, 120)
             else if (battle.Title.Contains("technique")) Window(r, scale, 64, 166 - hh, 176, hh, text);    // WinID_BattleTechList (64, 120)
             else Window(r, scale, 32, 166 - hh, 200, hh, text);                                             // WinID_BattleCommands (32, 128)
+        }
+
+        // ---- a fight filling the screen (not in the original) ----------------------------------
+        // The boxes along the top and the bottom take the room the screen has: upright, the picture
+        // sits in the middle of the room above the controls (BattleRaised), the top boxes go up into
+        // the room above it and the bottom ones down into the room below it, larger, in two rows
+        // where that makes them larger still; sideways, where the picture takes the full height, the
+        // top boxes widen into the room left of Start and the bottom ones into the room between the
+        // controls, growing upwards (the windows in between move up with them). The bottom boxes keep
+        // their top edge upright, so gen2's party (cut at the waist) stays behind them.
+
+        bool BattleRaised => battle != null && Ps2Art.FillScreen && Ps2TouchPad.Shown && !Ps2TouchPad.Landscape;
+
+        void DrawBattleFilled(Rect r, float s0)
+        {
+            measuring = true; measured.Clear();
+            DrawBattle(r, s0);
+            measuring = false;
+            if (measured.Count == 0) { DrawBattle(r, s0); return; }
+            var at = new (float x, float y, float s)[measured.Count];
+            var top = new List<int>();
+            var bottom = new List<int>();
+            for (int k = 0; k < measured.Count; k++)
+            {
+                if (measured[k].yMax <= 64) top.Add(k);
+                else if (measured[k].y >= 168) bottom.Add(k);
+                at[k] = (r.x + measured[k].x * s0, r.y + measured[k].y * s0, s0);   // the rest, where the original has them
+            }
+            float band = Ps2TouchPad.SideBand, gap = 4 * s0, cap = 2 * s0, mid = Screen.width / 2f;
+            var A = new Rect(band, 0, Screen.width - 2 * band, Screen.height - Ps2TouchPad.Height);
+            float moved = 0;                                           // how far the bottom boxes' top moved
+            if (Ps2TouchPad.Landscape)
+            {
+                // the top row: as wide as the room left of Start allows, on both sides of the middle
+                float half = mid - gap;
+                var start = Ps2TouchPad.StartRect;
+                if (start.width > 0) half = Mathf.Min(half, start.x - gap - mid);
+                PlaceGroup(top, at, mid - half, mid + half, true, r.y + 8 * s0, 32 * s0 * 1.5f, false, false, s0, cap);
+                float was = r.y + 168 * s0;
+                float now = PlaceGroup(bottom, at, A.x + gap, A.xMax - gap, false, r.y + 216 * s0, 48 * s0 * 1.35f, false, true, s0, cap);
+                moved = now - was;
+            }
+            else
+            {
+                float topEnd = r.y + 40 * s0, bottomStart = r.y + 168 * s0;
+                PlaceGroup(top, at, A.x + gap, A.xMax - gap, false, topEnd, topEnd - A.y - gap, true, false, s0, cap);
+                PlaceGroup(bottom, at, A.x + gap, A.xMax - gap, true, bottomStart, A.yMax - gap - bottomStart, true, true, s0, cap);
+            }
+            if (moved != 0)
+                for (int k = 0; k < measured.Count; k++)
+                    if (!top.Contains(k) && !bottom.Contains(k)) at[k].y += moved;
+            placed = new List<(float, float, float)>(at); placedAt = 0;
+            DrawBattle(r, s0);
+            placed = null;
+        }
+
+        /// <summary>Places a group of windows (measured, by number) as large as the room allows
+        /// (between x0 and x1; `room` high from `anchor`, down when fromTop, else up), never smaller
+        /// than the original's and at most `cap`: in one row as the original has them or, with
+        /// `rows`, in two where that is larger - the bottom boxes (`party`) with the front two and the
+        /// command box in the first and the back two under its ends, the top ones split left to right.
+        /// Each row is centred. Returns the group's top edge.</summary>
+        float PlaceGroup(List<int> group, (float x, float y, float s)[] at, float x0, float x1, bool fromTop,
+                         float anchor, float room, bool rows, bool party, float s0, float cap)
+        {
+            if (group.Count == 0) return anchor;
+            float gap = 4 * s0;
+            // a layout: rows of (window, its place in the row, in the original's pixels)
+            var layouts = new List<List<List<(int k, Rect v)>>>();
+            var one = new List<(int, Rect)>();
+            foreach (int k in group) one.Add((k, measured[k]));
+            layouts.Add(new List<List<(int, Rect)>> { one });
+            if (rows && party)
+            {
+                var front = new List<(int k, Rect v)>();
+                var back = new List<(int k, Rect v)>();
+                foreach (int k in group) (measured[k].x >= 72 && measured[k].x < 248 ? front : back).Add((k, measured[k]));
+                if (front.Count > 0 && back.Count > 0)
+                {
+                    float a = float.MaxValue, b = float.MinValue;
+                    foreach (var f in front) { a = Mathf.Min(a, f.v.x); b = Mathf.Max(b, f.v.xMax); }
+                    for (int i = 0; i < back.Count; i++)
+                    {
+                        var v = back[i].v;
+                        back[i] = (back[i].k, new Rect(v.x < a ? a : b - v.width, v.y, v.width, v.height));   // under the row's ends
+                    }
+                    layouts.Add(new List<List<(int, Rect)>> { front, back });
+                }
+            }
+            else if (rows)
+            {
+                var order = new List<int>(group);
+                order.Sort((p, q) => measured[p].x.CompareTo(measured[q].x));
+                for (int cut = 1; cut < order.Count; cut++)
+                {
+                    var r0 = new List<(int, Rect)>(); var r1 = new List<(int, Rect)>();
+                    for (int i = 0; i < order.Count; i++) (i < cut ? r0 : r1).Add((order[i], measured[order[i]]));
+                    layouts.Add(new List<List<(int, Rect)>> { r0, r1 });
+                }
+            }
+            Rect Span(List<(int k, Rect v)> row)
+            {
+                float a = float.MaxValue, b = float.MinValue, c = float.MaxValue, d = float.MinValue;
+                foreach (var (_, v) in row) { a = Mathf.Min(a, v.x); b = Mathf.Max(b, v.xMax); c = Mathf.Min(c, v.y); d = Mathf.Max(d, v.yMax); }
+                return Rect.MinMaxRect(a, c, b, d);
+            }
+            float Scale(List<List<(int k, Rect v)>> l)
+            {
+                float w = 0, h = 0;
+                foreach (var row in l) { var sp = Span(row); w = Mathf.Max(w, sp.width); h += sp.height; }
+                return Mathf.Min(cap, (x1 - x0) / w, (room - gap * (l.Count - 1)) / h);
+            }
+            var best = layouts[0];
+            float scale = Scale(best);
+            for (int i = 1; i < layouts.Count; i++)
+            {
+                float c = Scale(layouts[i]);
+                if (c > scale * 1.05f) { scale = c; best = layouts[i]; }
+            }
+            scale = Mathf.Max(scale, s0);                              // never smaller than the original's
+            float total = -gap;
+            foreach (var row in best) total += Span(row).height * scale + gap;
+            float y = fromTop ? anchor : anchor - total, groupTop = y;
+            foreach (var row in best)
+            {
+                var sp = Span(row);
+                float rx = (x0 + x1) / 2 - sp.width * scale / 2;
+                foreach (var (k, v) in row) at[k] = (rx + (v.x - sp.x) * scale, y + (v.y - sp.y) * scale, scale);
+                y += sp.height * scale + gap;
+            }
+            return groupTop;
         }
 
         /// <summary>The damage box (asm: Win_FirstEnemyInfo): the damage the group took, "miss",
@@ -2556,7 +2687,7 @@ namespace PhantasyStar2
 
             if (naming != null) { DrawDialogue(r, scale, naming); return; }
             if (front != null) { DrawFront(r, scale); return; }
-            if (battle != null) { DrawBattle(r, scale); return; }
+            if (battle != null) { if (Ps2Art.FillScreen) DrawBattleFilled(r, scale); else DrawBattle(r, scale); return; }
             if (sceneMenu != null) { if (SceneFilled) DrawSceneFilled(scale); else DrawSceneDialogue(r, scale, sceneMenu); return; }
             if (mapMenu != null) { DrawMapMenu(r, scale, mapMenu); return; }
 

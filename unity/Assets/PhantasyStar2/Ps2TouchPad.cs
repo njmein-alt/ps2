@@ -36,14 +36,15 @@ namespace PhantasyStar2
 
         /// <summary>Sideways: how far in from each side the controls reach (none upright: they are
         /// below the picture, Height).</summary>
-        public static float SideBand => Shown && Landscape ? Unit * 3.6f : 0;
+        public static float SideBand => Shown && Landscape ? Unit * 3.4f : 0;
 
         /// <summary>The height the controls take at the bottom of the screen, in pixels
         /// (none when sideways: they are beside the picture).</summary>
         public static float Height => Shown && !Landscape ? Unit * 4.2f : 0;
 
-        // sideways a little smaller, to keep within the room beside the picture
-        static float Unit => Mathf.Min(Screen.width, Screen.height) / (Landscape ? 8.5f : 7.5f);
+        // sideways smaller, to keep within the room beside the picture (and leave the battle
+        // boxes room to grow, Ps2TestScene.DrawBattleFilled)
+        static float Unit => Mathf.Min(Screen.width, Screen.height) / (Landscape ? 9.5f : 7.5f);
 
         // centres in GUI coordinates (top left origin)
         static Vector2 Pad => new Vector2(Unit * 1.9f, Screen.height - Unit * 2.1f);
@@ -54,6 +55,17 @@ namespace PhantasyStar2
         static Vector2 Start => Landscape ? new Vector2(Screen.width - Unit * 1.3f, Unit * 0.7f)
                                           : new Vector2(Screen.width * 0.5f, Screen.height - Unit * 0.8f);
         static float ButtonRadius => Unit * 0.62f;
+
+        /// <summary>Where Start is drawn (GUI coordinates), or an empty rect when the controls are not shown.</summary>
+        public static Rect StartRect
+        {
+            get
+            {
+                if (!Shown) return Rect.zero;
+                float w = Unit * 1.7f, h = Unit * 0.6f;
+                return new Rect(Start.x - w / 2, Start.y - h / 2, w, h);
+            }
+        }
 
         /// <summary>The buttons the fingers on the screen hold now.</summary>
         public static Buttons Held()
