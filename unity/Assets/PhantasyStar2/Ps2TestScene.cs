@@ -1197,12 +1197,14 @@ namespace PhantasyStar2
                 if (T > 0) GUI.DrawTextureWithTexCoords(new Rect(dx, ext.y, dw, T + 1), tex, new Rect(ux, 1, uw, -Sky), false);
                 float band = core.height * Ground;
                 bool flip = true;                                      // the first one mirrors the picture's own bottom
+                // on whole pixels, each a pixel over the next (no row left between them)
                 for (float y = core.yMax - 1; y < ext.yMax; y += band, flip = !flip)
                 {
-                    float h = Mathf.Min(band, ext.yMax - y), part = Ground * h / band;
+                    float y0 = Mathf.Floor(y), h = Mathf.Min(Mathf.Ceil(y + band) + 1, Mathf.Ceil(ext.yMax)) - y0;
+                    float part = Mathf.Min(Ground, Ground * h / band);
                     // flipped: from the picture's bottom edge up; else from the strip's top edge down
                     var uv = flip ? new Rect(ux, part, uw, -part) : new Rect(ux, Ground - part, uw, part);
-                    GUI.DrawTextureWithTexCoords(new Rect(dx, y, dw, h), tex, uv, false);
+                    GUI.DrawTextureWithTexCoords(new Rect(dx, y0, dw, h), tex, uv, false);
                 }
             }
         }
@@ -2527,7 +2529,7 @@ namespace PhantasyStar2
 
         // ---- a fight filling an upright screen (not in the original) ---------------------------
         // The windows keep the original's size; the picture is drawn larger. The boxes along the top
-        // go to the top of the screen, those along the bottom (and the windows above them) to the
+        // go on the picture's top edge (the screen's, when it reaches past it), those along the bottom (and the windows above them) to the
         // bottom of the room above the controls; the picture, enlarged as far as the room between
         // them and the screen's width allow (no enemy or party member cut off at the sides), has its
         // party line (168, where gen2's party is cut at the waist) on the bottom boxes' top edge.
@@ -2561,10 +2563,14 @@ namespace PhantasyStar2
             DrawBattle(r, s0);
             measuring = false;
             if (measured.Count == 0) { DrawBattle(r, s0); return; }
-            // r (Layout, unzoomed) has the bottom boxes at the bottom of the room; the top ones go up
+            // r (Layout, unzoomed) has the bottom boxes at the bottom of the room; the top ones go on
+            // the picture's top edge, as the original's (no higher than the screen's top: when the
+            // picture could not be enlarged much, they stay by it, not up across the sky above it)
+            Layout(out var picture, out _, out _, out _, out _);
+            float topRow = Mathf.Max(0, picture.y);
             var at = new (float x, float y, float s)[measured.Count];
             for (int k = 0; k < measured.Count; k++)
-                at[k] = (r.x + measured[k].x * s0, (measured[k].yMax <= 64 ? 0 : r.y) + measured[k].y * s0, s0);
+                at[k] = (r.x + measured[k].x * s0, (measured[k].yMax <= 64 ? topRow : r.y) + measured[k].y * s0, s0);
             placed = new List<(float, float, float)>(at); placedAt = 0;
             DrawBattle(r, s0);
             placed = null;
