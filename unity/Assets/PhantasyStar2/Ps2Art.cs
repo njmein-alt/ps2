@@ -397,20 +397,22 @@ namespace PhantasyStar2
 
         /// <summary>Draw in-between frames (off: only the original's frames). A title menu
         /// option; kept between runs (PlayerPrefs "ps2.smooth").</summary>
-        /// <summary>Fill screen (a title menu option, kept: PlayerPrefs "ps2.fill"): the game's
+        /// <summary>Fill screen (a title menu option, kept: PlayerPrefs "ps2.fill2"): the game's
         /// picture stays the same size in the middle, and the rest of the screen shows more of the
-        /// map, of the battle's room or of the scene's picture; the touch controls lie over it.</summary>
+        /// map, of the battle's room or of the scene's picture; the touch controls lie over it.
+        /// On at first (off in the editor, for the checks). Before 0.31 kept as "ps2.fill", off at
+        /// first on phones: a new key, so everyone starts once with it on.</summary>
         public static bool FillScreen
         {
             get
             {
-                if (fill < 0) fill = PlayerPrefs.GetInt("ps2.fill", Application.isMobilePlatform || Application.isEditor ? 0 : 1);   // on at first on a computer
+                if (fill < 0) fill = PlayerPrefs.GetInt("ps2.fill2", Application.isEditor ? 0 : 1);
                 return fill != 0;
             }
             set
             {
                 fill = value ? 1 : 0;
-                PlayerPrefs.SetInt("ps2.fill", fill);
+                PlayerPrefs.SetInt("ps2.fill2", fill);
                 PlayerPrefs.Save();
             }
         }
