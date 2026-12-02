@@ -105,9 +105,21 @@ namespace PhantasyStar2
             }
             for (int i = 0; i < a.Length; i++)
             {
-                if (a[i] == "-ps2play" && i + 3 < a.Length) PlayMap(int.Parse(a[i + 1]), int.Parse(a[i + 2]), int.Parse(a[i + 3]));
+                if (a[i] == "-ps2play" && i + 3 < a.Length)
+                {
+                    PlayMap(int.Parse(a[i + 1]), int.Parse(a[i + 2]), int.Parse(a[i + 3]));
+                    int n = Array.IndexOf(a, "-ps2party");      // -ps2party N: the first N characters (1-4)
+                    if (n >= 0 && n + 1 < a.Length && Array.IndexOf(a, "-ps2fight") < 0)
+                    {
+                        int count = Mathf.Clamp(int.Parse(a[n + 1]), 1, 4);
+                        for (int c = 0; c < count; c++) game.Game.party[c] = (byte)c;
+                        game.Game.party_count_m1 = (byte)(count - 1);
+                        game.BeginMap(); Ps2Art.MapLoaded();
+                    }
+                }
                 if (a[i] == "-ps2shot" && i + 2 < a.Length) StartCoroutine(ShotAndQuit(a[i + 1], float.Parse(a[i + 2])));
                 if (a[i] == "-ps2tap" && i + 1 < a.Length) StartCoroutine(Taps(a[i + 1]));
+                if (a[i] == "-ps2script" && i + 1 < a.Length) StartCoroutine(Script(a[i + 1]));
                 if (a[i] == "-ps2fight" && i + 1 < a.Length)
                 {   // a fight with that formation (decimal), Rolf and Nei, on the map started (-ps2play) or the first
                     if (front != null || demo) PlayMap(game.Game.map, game.Game.map_y, game.Game.map_x);
@@ -162,6 +174,158 @@ namespace PhantasyStar2
                         if (chosen >= 0 && int.Parse(p[1]) < lines.Count) where = lines[int.Parse(p[1])].center;
                 Log($"tap {p[1]} at {where}: " + (PointAt(where) ? "pressed" : "nothing there"));
             }
+        }
+
+        // ---- a test script (-ps2script FILE; not in the original) ----------------------------
+        // One step a line, played from the start (# starts a comment):
+        //   wait S            press K[+K..] [N]      hold K S        tap LINE|c|m|X,Y
+        //   until COND S      mash K COND S (K pressed again and again until COND)
+        //   holduntil K COND S (K held until COND)   shot NAME (a picture by the script)
+        //   state             log TEXT               quit
+        // COND: free (walking on a map), battle, nobattle, title (the title or its menu), naming,
+        // scene, mapmenu, message (a page to read), choosing, map:N / notmap:N (on map N, decimal, or
+        // not). Each step's result goes to the log.
+        Buttons scriptHeld;
+
+        System.Collections.IEnumerator Script(string file)
+        {
+            string dir = System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(file));
+            var lines = System.IO.File.ReadAllLines(file);
+            scriptedInput = () => scriptHeld;
+            yield return null;
+            foreach (var raw in lines)
+            {
+                var line = raw.Split('#')[0].Trim();
+                if (line.Length == 0) continue;
+                var w = line.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                float F(int k) => float.Parse(w[k], System.Globalization.CultureInfo.InvariantCulture);
+                Buttons K(string k) { var b = Buttons.None; foreach (var p in k.Split('+')) b |= (Buttons)Enum.Parse(typeof(Buttons), p, true); return b; }
+                switch (w[0])
+                {
+                    case "wait": yield return new WaitForSecondsRealtime(F(1)); break;
+                    case "press":
+                        for (int n = w.Length > 2 ? int.Parse(w[2]) : 1; n > 0; n--)
+                        {
+                            scriptHeld = K(w[1]); yield return new WaitForSecondsRealtime(0.12f);
+                            scriptHeld = Buttons.None; yield return new WaitForSecondsRealtime(0.15f);
+                        }
+                        break;
+                    case "hold": scriptHeld = K(w[1]); yield return new WaitForSecondsRealtime(F(2)); scriptHeld = Buttons.None; break;
+                    case "tap": yield return TapOnce(w[1]); break;
+                    case "until":
+                    case "mash":
+                    case "holduntil":
+                    {
+                        bool mash = w[0] == "mash", hold = w[0] == "holduntil";
+                        int c = w[0] == "until" ? 1 : 2;
+                        float end = Time.unscaledTime + F(c + 1);
+                        var key = c == 2 ? K(w[1]) : Buttons.None;
+                        while (!ScriptCond(w[c]) && Time.unscaledTime < end)
+                        {
+                            if (hold) { scriptHeld = key; yield return null; }
+                            else if (mash && w[c] == "free" && ScriptFree) yield return null;   // free: only wait the second out
+                            else if (mash)
+                            {
+                                scriptHeld = key; yield return new WaitForSecondsRealtime(0.12f);
+                                scriptHeld = Buttons.None; yield return new WaitForSecondsRealtime(0.15f);
+                            }
+                            else yield return null;
+                        }
+                        scriptHeld = Buttons.None;
+                        Log($"script: {line}: " + (ScriptCond(w[c]) ? "ok" : "TIMED OUT") + " - " + ScriptState());
+                        break;
+                    }
+                    case "shot":
+                        ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, w[1]));
+                        yield return null; yield return null;
+                        Log($"script: shot {w[1]} - " + ScriptState());
+                        break;
+                    case "state": Log("script: state - " + ScriptState()); break;
+                    case "log": Log("script: " + line.Substring(4)); break;
+                    case "quit": yield return new WaitForSecondsRealtime(1f); Application.Quit(); yield break;
+                    default: Log("script: not understood: " + line); break;
+                }
+            }
+        }
+
+        System.Collections.IEnumerator TapOnce(string what)
+        {
+            yield return null;
+            Vector2 where = new Vector2(Screen.width / 2f, Screen.height / 2f);
+            if (what.Contains(","))
+                where = new Vector2(float.Parse(what.Split(',')[0]), float.Parse(what.Split(',')[1]));
+            else if (what == "m") { if (messageRects.Count > 0) where = messageRects[messageRects.Count - 1].center; }
+            else if (what != "c")
+                foreach (var (lines, chosen) in MenuLinesShown)
+                    if (chosen >= 0 && int.Parse(what) < lines.Count) where = lines[int.Parse(what)].center;
+            Log($"script: tap {what} at {where}: " + (PointAt(where) ? "pressed" : "nothing there"));
+            yield return new WaitForSecondsRealtime(0.5f);
+        }
+
+        bool ScriptFree => front == null && naming == null && battle == null && sceneMenu == null && mapMenu == null &&
+                           !demo && messages.Count == 0 && overlay == null && game.Mode == GameMode.Map &&
+                           game.Game.cutscene_flag == 0 && !game.Game.interaction_pending;
+        float scriptFreeSince = -1;
+
+        /// <summary>Free to walk, and for a second now (not a pause between a cutscene's steps).</summary>
+        bool ScriptFreeAWhile()
+        {
+            if (!ScriptFree) { scriptFreeSince = -1; return false; }
+            if (scriptFreeSince < 0) scriptFreeSince = Time.unscaledTime;
+            return Time.unscaledTime - scriptFreeSince >= 1f;
+        }
+
+        bool ScriptCond(string c)
+        {
+            switch (c)
+            {
+                case "free": return ScriptFreeAWhile();
+                case "battle": return battle != null;
+                case "nobattle": return battle == null;
+                case "title": return front != null && front.Kind == FrontKind.Title;
+                case "naming": return naming != null;
+                case "scene": return sceneMenu != null;
+                case "mapmenu": return mapMenu != null;
+                case "message": return messages.Count > 0 || overlay != null || sceneMenu?.Message != null || battle?.Message != null;
+                case "choosing": return Choosing || (sceneMenu != null && sceneMenu.Choosing) || (mapMenu != null && mapMenu.Choosing) ||
+                                        (battle != null && (battle.Options.Count > 0 || battle.ChoosingInBox));
+                default:
+                    if (c.StartsWith("map:") || c.StartsWith("notmap:"))
+                    {   // on that map (decimal) / not on it
+                        Ps2.ps2_get_position(game.Game, out int map, out _, out _);
+                        return (map == int.Parse(c.Substring(c.IndexOf(':') + 1))) == c.StartsWith("map:");
+                    }
+                    Log("script: unknown condition " + c); return true;
+            }
+        }
+
+        static string Short(string t)
+        {
+            if (t == null) return "-";
+            t = t.Replace("\n", " / ");
+            return t.Length > 70 ? t.Substring(0, 70) + "..." : t;
+        }
+
+        string ScriptState()
+        {
+            var g = game.Game;
+            Ps2.ps2_get_position(g, out int map, out int my, out int mx);
+            string what =
+                naming != null ? $"naming '{naming.Title}' msg {Short(naming.Message)}" :
+                front != null ? $"front {front.Kind}{(front.Waiting ? " waiting" : "")} [{string.Join("|", front.Options)}] at {front.Cursor} msg {Short(front.Message)}" :
+                battle != null ? $"battle '{battle.Title}' [{string.Join("|", battle.Options)}] at {battle.Cursor} box {battle.ChoosingInBox} msg {Short(battle.Message)}" :
+                sceneMenu != null ? $"scene {sceneMenu.Scene} pic {sceneMenu.Picture} '{sceneMenu.Title}' [{string.Join("|", sceneMenu.Options)}] msg {Short(sceneMenu.Message)}" :
+                mapMenu != null ? $"mapmenu '{mapMenu.Title}' [{string.Join("|", mapMenu.Options)}] msg {Short(mapMenu.Message)}" :
+                demo ? "demo" :
+                overlay != null ? $"overlay {Short(overlay)}" :
+                messages.Count > 0 ? $"message {Short(messages.Peek())}" + (Choosing ? " (choosing)" : "") : "free";
+            var party = new StringBuilder();
+            for (int i = 0; i < Ps2.ps2_get_party_count(g); i++)
+            {
+                var ch = game.GetChar(Ps2.ps2_get_party_member(g, i));
+                party.Append($"{ch.Name} L{ch.level} {ch.hp}/{ch.maxHp} ");
+            }
+            return $"mode {game.Mode} map {map} ({my:X},{mx:X}) {what} | {party}meseta {Ps2.ps2_get_money(g)} gen2 {Ps2Art.Gen2}";
         }
 
         System.Collections.IEnumerator ShotAndQuit(string file, float seconds)
@@ -685,8 +849,13 @@ namespace PhantasyStar2
             }
             if (overlay != null) return;
 
-            if ((pressed & (Buttons.C | Buttons.Start)) != 0 && messages.Count == 0 && Ps2MapMenu.CanOpen(game))
+            // a press mid-step is kept until the step ends (up to 20 frames), rather than lost (not in
+            // the original, which only looks at Start on a frame the leader stands on a square)
+            if ((pressed & (Buttons.C | Buttons.Start)) != 0 && messages.Count == 0) menuWanted = 20;
+            else if (menuWanted > 0) menuWanted--;
+            if (menuWanted > 0 && messages.Count == 0 && Ps2MapMenu.CanOpen(game))
             {
+                menuWanted = 0;
                 startingMenu = true;
                 mapMenu = new Ps2MapMenu(game, saves ??= new FileSaves());   // SAVE: anywhere on the map
                 startingMenu = false;
@@ -700,6 +869,8 @@ namespace PhantasyStar2
             if (game.WaitingForAnswer) return;     // the frame finishes when the player answers
             AfterFrame(f);
         }
+
+        int menuWanted;                         // Start / C pressed this many frames ago at most (MapFrame)
 
         void AfterFrame(FrameFlags f)
         {
