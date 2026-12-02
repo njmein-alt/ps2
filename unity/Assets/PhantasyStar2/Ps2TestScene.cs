@@ -505,6 +505,14 @@ namespace PhantasyStar2
         {
             demo = false; NewGame(); front = null; naming = null;
             var g = game.Game;
+            if (y == 0 && x == 0)
+            {   // no place given: where some door or way in puts the party on this map
+                byte[] t = Ps2.ps2_map_transitions;
+                bool found = false;
+                for (int from = 0; from < Consts.PS2_MAP_COUNT && !found; from++)
+                    for (int k = Ps2.ps2_maps[from].transitions; k + 5 < t.Length && t[k] != 0xFF; k += 6)
+                        if (t[k + 2] == 0 && t[k + 3] == map) { y = t[k + 4] << 4; x = t[k + 5] << 4; found = true; break; }
+            }
             g.map = (ushort)map; g.map_y = (ushort)y; g.map_x = (ushort)x;
             g.game_mode = (byte)GameMode.Map;
             game.BeginMap(); Ps2Art.MapLoaded();
@@ -1613,7 +1621,7 @@ namespace PhantasyStar2
                 screen.SetPixels32(pixels);
                 screen.Apply(false);
             }
-            if (Town3D && fadeStage != Fade.Out && fadeStage != Fade.OutToWhite) Sync3D(camX, camY);
+            if ((Town3D || Field3D) && fadeStage != Fade.Out && fadeStage != Fade.OutToWhite) Sync3D(camX, camY);
             else Stale3D();
         }
 
@@ -1625,6 +1633,9 @@ namespace PhantasyStar2
         readonly Dictionary<Ps2Sheet, Texture2D> sheetTextures = new Dictionary<Ps2Sheet, Texture2D>();
 
         bool Town3D => Ps2Art.ThreeD && !showTiles && game.Game.gen2 == null && Ps2World3D.Covers(MapNumber());
+
+        // the Motavia overworld: gen2's own field, its picture laid flat
+        bool Field3D => Ps2Art.ThreeD && !showTiles && game.Game.gen2 != null && MapNumber() == Ids.MAP_MOTA_OVERWORLD;
 
         static Color Veil(Fade stage, int k, int white)
         {
@@ -1668,8 +1679,17 @@ namespace PhantasyStar2
         {
             if (world3D == null) world3D = new Ps2World3D();
             var g = game.Game;
-            world3D.Build(g);
+            if (g.gen2 != null)
+            {
+                Ps2Gen2Fields.FullSize(g.gen2.key, out fieldBack, out fieldTop);
+                world3D.BuildField(g.gen2.key, fieldBack, fieldTop);
+                fieldHiRes = false;                       // the scene shows instead of the flat picture
+            }
+            else world3D.Build(g);
             world3D.Begin();
+            if (g.gen2 != null)                           // gen2's pictures on the map
+                foreach (var (name, dy, dx, dh, dw, need) in g.gen2.decor)
+                    if (Array.TrueForAll(need, k => g.flags[k] != 0)) world3D.Lie(Ps2Gen2Fields.Decor(name), dx, dy, dw, dh);
             for (int slot = 0; slot < Ps2Session.ActorSlots && !demo; slot++)
             {
                 if (!game.GetActor(slot, out var a) || (a.Flags & ActorFlags.Hidden) != 0) continue;

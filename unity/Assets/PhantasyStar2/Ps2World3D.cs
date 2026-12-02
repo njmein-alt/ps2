@@ -169,10 +169,31 @@ namespace PhantasyStar2
             return b;
         }
 
+        /// <summary>A map played on gen2's own field (the Motavia overworld): its picture laid flat,
+        /// what goes over the characters just above it. Once a field.</summary>
+        public void BuildField(int key, Texture2D back, Texture2D top)
+        {
+            if (builtMap == 1000 + key && town != null && fieldBack == back) return;
+            if (town != null) UnityEngine.Object.Destroy(town);
+            foreach (var o in townOwned) UnityEngine.Object.Destroy(o);
+            townOwned.Clear();
+            builtMap = 1000 + key;
+            fieldBack = back;
+            town = new GameObject("field " + key);
+            town.transform.SetParent(root.transform, false);
+            float w = back.width / 2f, h = back.height / 2f;
+            Lying("ground", back, lit, w / 2, h / 2, w, h, 0f, Vector2.one);
+            if (top != null) Lying("top", top, blend, w / 2, h / 2, w, h, 0.03f, Vector2.one);
+            cam.backgroundColor = back.GetPixel(2, 2);
+            SetLayer(town);
+        }
+        Texture2D fieldBack;
+
         /// <summary>Builds the town the game is on (once a map).</summary>
         public void Build(Ps2Game g)
         {
             if (builtMap == g.map && town != null) return;
+            cam.backgroundColor = new Color(0.10f, 0.30f, 0.12f);
             if (town != null) UnityEngine.Object.Destroy(town);
             foreach (var o in townOwned) UnityEngine.Object.Destroy(o);
             townOwned.Clear();
@@ -206,6 +227,7 @@ namespace PhantasyStar2
                 hi != null ? hi.px[(band * 1024 + (blk >> 4) * 64 + y) * 1024 + (blk & 15) * 64 + x]
                            : Ps2Art.BlockPixel(sheet, band, blk, x >> 1, y >> 1);
             const int Grass = 0x52, Paving = 0x56;
+            const int FrontGrass = 0x53;        // plain grass on the front layer (some towns): the Gen 2 repaint has none, the back layer's shows
 
             // the ground
             int W2 = w * 2, H2 = h * 2;
@@ -215,8 +237,8 @@ namespace PhantasyStar2
                 {
                     int k = (y >> 6) * across + (x >> 6);
                     Color32 c = default;
-                    if (!standing[k]) c = Px(1, fg[k], x & 63, y & 63);
-                    if (c.a == 0) c = Px(0, standing[k] && bg[k] == 0 ? Grass : bg[k], x & 63, y & 63);   // (nothing is under a tree's block)
+                    if (!standing[k] && fg[k] != FrontGrass) c = Px(1, fg[k], x & 63, y & 63);
+                    if (c.a == 0) c = Px(0, bg[k] == 0 ? Grass : bg[k], x & 63, y & 63);   // (block 0 is nothing: under a tree, past the town's edge)
                     c.a = 255;
                     px[(H2 - 1 - y) * W2 + x] = c;
                 }
@@ -226,13 +248,13 @@ namespace PhantasyStar2
             townOwned.Add(gtex);
             Lying("ground", gtex, lit, w / 2f, h / 2f, w, h, 0f, Vector2.one);
 
-            // the land around the town: the block at its corner, over and over
+            // the land around the town: grass, over and over
             var etex = new Texture2D(64, 64, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 8 };
             var epx = new Color32[64 * 64];
             for (int y = 0; y < 64; y++)
                 for (int x = 0; x < 64; x++)
                 {
-                    var c = Px(0, bg[0], x, y); c.a = 255;
+                    var c = Px(0, Grass, x, y); c.a = 255;
                     epx[(63 - y) * 64 + x] = c;
                 }
             etex.SetPixels32(epx);
@@ -401,6 +423,7 @@ namespace PhantasyStar2
         {
             foreach (var h in heroes) if (h != null) h.used = false;
             foreach (var f in figures.Values) f.used = false;
+            lyingUsed = 0;
         }
 
         /// <summary>A party member at its feet's place on the map (px), facing the engine's way.</summary>
@@ -499,8 +522,34 @@ namespace PhantasyStar2
             }
         }
 
+        readonly List<(GameObject go, MeshRenderer mr)> lying = new List<(GameObject, MeshRenderer)>();
+        int lyingUsed;
+
+        /// <summary>A picture lying on the ground: its top left at (x, y) on the map (px), w x h px.</summary>
+        public void Lie(Texture2D tex, float x, float y, float w, float h)
+        {
+            if (tex == null) return;
+            if (lyingUsed == lying.Count)
+            {
+                var go = new GameObject("lying");
+                go.transform.SetParent(root.transform, false);
+                go.AddComponent<MeshFilter>().sharedMesh = flat;
+                var r = go.AddComponent<MeshRenderer>();
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                go.layer = Layer;
+                lying.Add((go, r));
+            }
+            var (g, mr) = lying[lyingUsed++];
+            if (!spriteMats.TryGetValue(tex, out var mat)) spriteMats[tex] = mat = new Material(sprite) { mainTexture = tex };
+            mr.sharedMaterial = mat;
+            g.SetActive(true);
+            g.transform.position = At(x + w / 2, y + h / 2, 0.015f);
+            g.transform.localScale = new Vector3(w / 32f, 1, h / 32f);
+        }
+
         public void End()
         {
+            for (int i = lyingUsed; i < lying.Count; i++) lying[i].go.SetActive(false);
             foreach (var h in heroes) if (h?.go != null) { h.go.SetActive(h.used); if (!h.used) h.placed = false; }
             foreach (var f in figures.Values) if (!f.used) { f.go.SetActive(false); f.shade.SetActive(false); }
         }
