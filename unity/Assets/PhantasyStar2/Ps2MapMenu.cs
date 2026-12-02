@@ -121,7 +121,7 @@ namespace PhantasyStar2
                 switch (picked)
                 {
                     case 0: Ps2Art.Tweening = !Ps2Art.Tweening; break;
-                    case 1: Ps2Art.Gen2 = !Ps2Art.Gen2; GraphicsSwitched = true; close = true; break;
+                    case 1: Ps2Art.NextGraphics(); GraphicsSwitched = true; close = true; break;
                     case 2: Ps2Art.FillScreen = !Ps2Art.FillScreen; break;
                     case 3: Ps2Art.SpeedWalk = !Ps2Art.SpeedWalk; break;
                 }

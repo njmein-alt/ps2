@@ -15,7 +15,8 @@ namespace PhantasyStar2
         static readonly Dictionary<int, (Ps2Image back, Ps2Image top)> pictures = new Dictionary<int, (Ps2Image, Ps2Image)>();
 
         /// <summary>For the engine: the gen2 field of a map in the Gen 2 mode, else null.</summary>
-        public static Ps2Gen2Field Provider(Ps2Game g, int key) => Ps2Art.Gen2 ? For(key) : null;
+        public static Ps2Gen2Field Provider(Ps2Game g, int key) =>
+            Ps2Art.Gen2 && !(Ps2Art.ThreeD && Ps2World3D.Covers(key & 255)) ? For(key) : null;   // the 3D towns are the original's maps
 
         /// <summary>The files' name for a field: the map, and which of its gen2 floors after the first.</summary>
         static string Name(int key) => key < 256 ? $"{key:D2}" : $"{key & 255:D2}_{key >> 8}";

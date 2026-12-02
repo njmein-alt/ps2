@@ -148,7 +148,7 @@ namespace PhantasyStar2
                     }
                     else if (choices[Cursor] == FrontChoice.Graphics)
                     {
-                        Ps2Art.Gen2 = !Ps2Art.Gen2;
+                        Ps2Art.NextGraphics();
                         options[Cursor] = GraphicsLabel;
                     }
                     else if (choices[Cursor] == FrontChoice.Fill)
@@ -171,7 +171,7 @@ namespace PhantasyStar2
             if (at >= pages.Count) Choice = Kind == FrontKind.Intro ? FrontChoice.NewGame : FrontChoice.ToTitle;
         }
 
-        internal static string GraphicsLabel => Ps2Art.Gen2 ? "GRAPHICS GEN 2" : "GRAPHICS ORIGINAL";
+        internal static string GraphicsLabel => "GRAPHICS " + Ps2Art.GraphicsName;
 
         internal static string FillLabel => Ps2Art.FillScreen ? "SCREEN FILL" : "SCREEN FIT";
 

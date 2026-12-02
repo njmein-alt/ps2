@@ -111,6 +111,20 @@ namespace PhantasyStar2
             return sheet;
         }
 
+        static readonly Dictionary<int, Ps2Image> blockSheetsHi = new Dictionary<int, Ps2Image>();
+
+        /// <summary>In the Gen 2 mode, a map's repainted block sheet at its full size (1024 x 4096:
+        /// as Blocks, every block 64 x 64), or null. For the 3D mode's ground.</summary>
+        public static Ps2Image BlocksHi(int map)
+        {
+            if (!Gen2) return null;
+            Ps2MapInfo info = Ps2.ps2_maps[map % Consts.PS2_MAP_COUNT];
+            int key = (info.tileset & 0x0F) * 256 + info.palette;
+            if (!blockSheetsHi.TryGetValue(key, out var sheet))
+                blockSheetsHi[key] = sheet = LoadImage($"Ps2Gen2/blocks_{info.tileset & 0x0F}_{info.palette}.png");
+            return sheet != null && sheet.w == 1024 ? sheet : null;
+        }
+
         static int animTick;
 
         /// <summary>Draws the part of the current map that the camera sees (the map wraps), from
@@ -207,7 +221,7 @@ namespace PhantasyStar2
             front = (packed & 0xFFFF) >= blocks;
         }
 
-        static Color32 BlockPixel(Ps2Image sheet, int band, int block, int x, int y) =>
+        internal static Color32 BlockPixel(Ps2Image sheet, int band, int block, int x, int y) =>
             sheet.px[(band * 512 + (block >> 4) * 32 + y) * 512 + (block & 15) * 32 + x];
 
         /// <summary>A full 320x224 picture ("title", "gameover", "ending", "ending_0"...), or null.
@@ -244,6 +258,34 @@ namespace PhantasyStar2
             }
         }
         static int gen2 = -1;
+
+        /// <summary>The 3D graphics mode (not in the original; kept: PlayerPrefs "ps2.3d"): the Gen 2
+        /// mode, with the maps Ps2World3D covers drawn as 3D scenes on the original's own maps.</summary>
+        public static bool ThreeD
+        {
+            get
+            {
+                if (threeD < 0) threeD = PlayerPrefs.GetInt("ps2.3d", 0);
+                return threeD != 0 && Gen2;
+            }
+            set
+            {
+                threeD = value ? 1 : 0;
+                PlayerPrefs.SetInt("ps2.3d", threeD);
+                PlayerPrefs.Save();
+            }
+        }
+        static int threeD = -1;
+
+        /// <summary>The graphics option's next choice: original, Gen 2, 3D.</summary>
+        public static void NextGraphics()
+        {
+            if (!Gen2) { Gen2 = true; ThreeD = false; }
+            else if (!ThreeD) ThreeD = true;
+            else { ThreeD = false; Gen2 = false; }
+        }
+
+        public static string GraphicsName => !Gen2 ? "ORIGINAL" : ThreeD ? "3D" : "GEN 2";
 
         sealed class Gen2Art { public Ps2Image small; public Texture2D full; }
         static readonly Dictionary<string, Gen2Art> gen2Art = new Dictionary<string, Gen2Art>();
@@ -625,7 +667,7 @@ namespace PhantasyStar2
         /// pieces from -32 or -24 to 0), the musk cat's 9 above it (loc_5A394), the jet scooter and the
         /// pouring water centred on it (16 below). (Drawn 8 lower before: the feet of anyone walking
         /// behind a building showed under its front.)</summary>
-        static int SpriteBottom(string key) =>
+        internal static int SpriteBottom(string key) =>
             key == "musk_cat" ? -9 : key == "jet_scooter" || key == "pouring_water" ? 16 : 0;
 
         /// <summary>Draws a cell with its bottom centre where the original's sprite ends (SpriteBottom

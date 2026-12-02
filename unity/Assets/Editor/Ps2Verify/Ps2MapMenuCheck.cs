@@ -256,13 +256,18 @@ namespace PhantasyStar2.EditorTools
                    $"title smooth option: {title.Choice} {Ps2Art.Tweening} {title.Options[1]}");
             title.Press(Buttons.A);
             Expect(Ps2Art.Tweening == was, "title smooth option: switched back");
-            // the graphics option (Gen 2), last on the menu, switched in place too
-            bool gen2 = Ps2Art.Gen2;
-            title.Press(Buttons.Down); title.Press(Buttons.A);
-            Expect(title.Choice == FrontChoice.None && Ps2Art.Gen2 != gen2 && title.Options[2] == (gen2 ? "GRAPHICS ORIGINAL" : "GRAPHICS GEN 2"),
-                   $"title graphics option: {title.Choice} {Ps2Art.Gen2} {title.Options[2]}");
-            title.Press(Buttons.A);
-            Expect(Ps2Art.Gen2 == gen2, "title graphics option: switched back");
+            // the graphics option, switched in place too: original, Gen 2, 3D and round again
+            string graphics = Ps2Art.GraphicsName;
+            var order = new System.Collections.Generic.List<string> { "ORIGINAL", "GEN 2", "3D" };
+            title.Press(Buttons.Down);
+            for (int step = 1; step <= 3; step++)
+            {
+                title.Press(Buttons.A);
+                string want = order[(order.IndexOf(graphics) + step) % 3];
+                Expect(title.Choice == FrontChoice.None && Ps2Art.GraphicsName == want && title.Options[2] == "GRAPHICS " + want,
+                       $"title graphics option, press {step}: {title.Choice} {Ps2Art.GraphicsName} {title.Options[2]}");
+            }
+            Expect(Ps2Art.GraphicsName == graphics, "title graphics option: round to where it was");
             // the fill screen option, last on the menu, switched in place too
             bool fill = Ps2Art.FillScreen;
             title.Press(Buttons.Down); title.Press(Buttons.A);

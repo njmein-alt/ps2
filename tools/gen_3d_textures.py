@@ -1,0 +1,24 @@
+"""gen_3d_textures.py - the 3D mode's colour textures at phone size.
+
+    python -I tools/gen_3d_textures.py <repo root> <work folder>
+
+<work folder> holds the full-size textures tools/gen_3d_models.cjs took out of the Tripo models
+(NAME_c.jpg or .png). Each is written to unity/Assets/PhantasyStar2/Resources/Ps23D/NAME_c.jpg
+at 1024 x 1024 (the shop signs at 256).
+"""
+import os
+import sys
+from PIL import Image
+
+Image.MAX_IMAGE_PIXELS = None
+root, work = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
+out = os.path.join(root, 'unity', 'Assets', 'PhantasyStar2', 'Resources', 'Ps23D')
+for f in sorted(os.listdir(work)):
+    name, ext = os.path.splitext(f)
+    if not name.endswith('_c') or ext not in ('.jpg', '.png'):
+        continue
+    size = 256 if name.startswith('s_') else 1024
+    im = Image.open(os.path.join(work, f)).convert('RGB')
+    im = im.resize((size, size), Image.LANCZOS)
+    im.save(os.path.join(out, name + '.jpg'), quality=90)
+    print(name, im.size)

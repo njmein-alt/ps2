@@ -99,6 +99,7 @@ namespace PhantasyStar2
             for (int i = 0; i < a.Length; i++)
             {
                 if (a[i] == "-ps2gen2" && i + 1 < a.Length) Ps2Art.Gen2 = a[i + 1] == "1";
+                if (a[i] == "-ps23d" && i + 1 < a.Length) { if (a[i + 1] == "1") Ps2Art.Gen2 = true; Ps2Art.ThreeD = a[i + 1] == "1"; }   // the 3D mode
                 if (a[i] == "-ps2touch") Ps2TouchPad.Show();
                 if (a[i] == "-ps2fill" && i + 1 < a.Length) Ps2Art.FillScreen = a[i + 1] == "1";
                 if (a[i] == "-ps2zoom" && i + 1 < a.Length) Zoom = float.Parse(a[i + 1], System.Globalization.CultureInfo.InvariantCulture);
@@ -763,6 +764,7 @@ namespace PhantasyStar2
             else for (int i = 0; i < n && fadeStage == Fade.None; i++) GameFrame(held);
             MusicFrame();
             Draw();
+            world3D?.Show(view3D);
         }
 
         // ---- text typed out (asm: CheckRenderScript, RenderScript) -------------------------
@@ -929,7 +931,7 @@ namespace PhantasyStar2
             game.Game.game_mode = (byte)GameMode.Map;
             tileMap = -1;
             { game.BeginMap(); Ps2Art.MapLoaded(); }
-            Log("graphics switched: " + (Ps2Art.Gen2 ? "gen2" : "original"));
+            Log("graphics switched: " + Ps2Art.GraphicsName);
         }
 
         void EndMapMenu()
@@ -1436,6 +1438,7 @@ namespace PhantasyStar2
             hiRes.Clear();
             fieldHiRes = false;
             battleHiRes = false;
+            view3D = false;
             if (naming != null) { SetAround(Around.Black); PaintBack("black"); Present(); return; }   // the original names the hero on black
             if (front != null)
             {
@@ -1474,8 +1477,8 @@ namespace PhantasyStar2
                 else SetAround(Around.Black);
                 return;
             }
-            if (battle != null) { PaintBattle(); return; }
-            if (sceneMenu != null) { PaintScene(); return; }
+            if (battle != null) { PaintBattle(); Stale3D(); return; }
+            if (sceneMenu != null) { PaintScene(); Stale3D(); return; }
             if (MapNumber() != tileMap) LoadTiles();
             if (mapW <= 0 || mapH <= 0) return;
             Ps2.ps2_get_camera(game.Game, out int camX, out int camY, out _, out _);
@@ -1610,6 +1613,95 @@ namespace PhantasyStar2
                 screen.SetPixels32(pixels);
                 screen.Apply(false);
             }
+            if (Town3D && fadeStage != Fade.Out && fadeStage != Fade.OutToWhite) Sync3D(camX, camY);
+            else Stale3D();
+        }
+
+        // ---- the 3D mode (not in the original): a town drawn as a 3D scene (Ps2World3D) ----------
+        Ps2World3D world3D;
+        bool view3D, was3D;                 // the scene is what shows now; it was what last showed
+        Color veil3D;                       // drawn over it: the fades
+        Rect area3D;
+        readonly Dictionary<Ps2Sheet, Texture2D> sheetTextures = new Dictionary<Ps2Sheet, Texture2D>();
+
+        bool Town3D => Ps2Art.ThreeD && !showTiles && game.Game.gen2 == null && Ps2World3D.Covers(MapNumber());
+
+        static Color Veil(Fade stage, int k, int white)
+        {
+            float t = Mathf.Clamp01(k / (float)FadeFrames);
+            switch (stage)
+            {
+                case Fade.Out: return new Color(0, 0, 0, t);
+                case Fade.OutToWhite: return new Color(1, 1, 1, t);
+                case Fade.InFromBlack: return new Color(0, 0, 0, 1 - t);
+                case Fade.InFromWhite: return new Color(1, 1, 1, 1 - t);
+            }
+            return white > 0 ? new Color(1, 1, 1, Mathf.Clamp01(white / (float)WhiteFadeFrames)) : Color.clear;
+        }
+
+        /// <summary>Fading out of a 3D town: the scene as it was left, under the fade.</summary>
+        void Stale3D()
+        {
+            if (was3D && world3D != null && (fadeStage == Fade.Out || fadeStage == Fade.OutToWhite))
+            {
+                view3D = true;
+                veil3D = Veil(fadeStage, fadeK, 0);
+            }
+            else was3D = false;
+        }
+
+        Texture2D SheetTexture(Ps2Sheet s)
+        {
+            if (sheetTextures.TryGetValue(s, out var t)) return t;
+            t = new Texture2D(s.img.w, s.img.h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Point };
+            var px = new Color32[s.img.w * s.img.h];
+            for (int y = 0; y < s.img.h; y++) Array.Copy(s.img.px, y * s.img.w, px, (s.img.h - 1 - y) * s.img.w, s.img.w);
+            t.SetPixels32(px);
+            t.Apply(false);
+            return sheetTextures[s] = t;
+        }
+
+        /// <summary>Puts the town's scene as the game has it now: the party's models, everyone else as
+        /// flat figures (gen2's where it has them, else the original's), and the camera over the
+        /// engine's own view.</summary>
+        void Sync3D(int camX, int camY)
+        {
+            if (world3D == null) world3D = new Ps2World3D();
+            var g = game.Game;
+            world3D.Build(g);
+            world3D.Begin();
+            for (int slot = 0; slot < Ps2Session.ActorSlots && !demo; slot++)
+            {
+                if (!game.GetActor(slot, out var a) || (a.Flags & ActorFlags.Hidden) != 0) continue;
+                int character = slot < 16 ? Ps2.ps2_get_party_member(g, slot) : 0;
+                if (a.id == Ids.OBJ_MAP_CHARACTER || a.id == Ids.OBJ_FOLLOWING_CHARACTER)
+                {
+                    world3D.Party(slot, character, a.x, a.y + 8, a.facing);
+                    continue;
+                }
+                if (!Ps2Art.Sprite(a.id, character, a.frame, out var sheet, out int cell)) continue;
+                string key = Ps2Art.SheetFor(a.id);
+                if (Ps2Gen2Fields.People(key) is Texture2D ptex)
+                {
+                    int cells = Math.Max(1, sheet.frames), col = cell % cells;
+                    world3D.Flat(slot, ptex, new Rect(col / (float)cells, 0, 1f / cells, 1), a.x, a.y + 8,
+                                 ptex.width / (float)cells / 2, ptex.height / 2f, Array.IndexOf(Shadowed, key) >= 0);
+                }
+                else
+                {
+                    float tw = sheet.img.w, th = sheet.img.h, high = sheet.cellH - sheet.padBottom;
+                    int cx = cell % sheet.cols * sheet.cellW, cy = cell / sheet.cols * sheet.cellH;
+                    world3D.Flat(slot, SheetTexture(sheet), new Rect(cx / tw, 1f - (cy + high) / th, sheet.cellW / tw, high / th),
+                                 a.x, a.y + Ps2Art.SpriteBottom(sheet.key), sheet.cellW, high, false);
+                }
+            }
+            world3D.End();
+            bool fill = Ps2Art.FillScreen;
+            Layout(out var r, out float scale, out _, out _, out _, fill);
+            area3D = fill ? new Rect(0, 0, Screen.width, Screen.height) : r;
+            world3D.Aim(camX + W / 2f, camY + H / 2f, fill ? Screen.width / scale : W / Zoom, area3D);
+            view3D = was3D = true;
+            veil3D = Veil(fadeStage, fadeK, whiteFade);
         }
 
         // In-between frames on the map. The engine only says which frame an actor shows now, so
@@ -2766,7 +2858,7 @@ namespace PhantasyStar2
             if (Event.current.type == EventType.Repaint) ClearPointing();
             Layout(out var r, out float scale, out int fmx, out int fmy, out var ext);
             bool fill = Ps2Art.FillScreen;
-            if (fill) DrawAround(r, scale, fmx, fmy, ext);
+            if (fill && !view3D) DrawAround(r, scale, fmx, fmy, ext);
             bool hiMargins = fill && fieldHiRes && aroundMode == Around.Map && aroundHi;
             if (fieldHiRes && !hiMargins) GUI.DrawTextureWithTexCoords(r, fieldBack, fieldUv, false);
             if (battleHiRes)
@@ -2781,7 +2873,14 @@ namespace PhantasyStar2
                     GUI.DrawTextureWithTexCoords(new Rect(at.x * scale, at.y * scale, at.width * scale, at.height * scale), tex, uv, true);
                 GUI.EndGroup();
             }
-            GUI.DrawTexture(r, screen, ScaleMode.StretchToFill, fieldHiRes || battleHiRes);
+            if (!view3D) GUI.DrawTexture(r, screen, ScaleMode.StretchToFill, fieldHiRes || battleHiRes);
+            else if (veil3D.a > 0)
+            {   // the 3D scene shows through; the fade goes over it
+                var was3 = GUI.color;
+                GUI.color = veil3D;
+                GUI.DrawTexture(area3D, Texture2D.whiteTexture);
+                GUI.color = was3;
+            }
             if (fieldHiRes && partyTex != null)
             {
                 // clipped to the game screen (in fill screen, to the whole area)

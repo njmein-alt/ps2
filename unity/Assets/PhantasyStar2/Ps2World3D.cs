@@ -1,0 +1,523 @@
+// Ps2World3D.cs - the 3D graphics mode (not in the original): a Motavia town as a 3D scene.
+// The game underneath is the original's, unchanged (its map, steps and walls); this only draws it:
+//   - the ground: the map's own blocks laid flat, without what stands on it;
+//   - the buildings: the Tripo models (Resources/Ps23D/b_*.glb, tools/gen_3d_models.cjs), placed
+//     by the map's building blocks;
+//   - the party: the Tripo models (p_N.glb), walking;
+//   - everything else (townspeople, trees, the central tower): flat cut-outs facing the camera.
+// One unit is one 32 px block; the map's x goes along X, its y along -Z.
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Animations;
+using UnityEngine.Playables;
+
+namespace PhantasyStar2
+{
+    public sealed class Ps2World3D
+    {
+        public const int Layer = 30;
+        const float Pitch = 42f, Fov = 30f;
+
+        /// <summary>The maps drawn in 3D in the 3D mode: Motavia's towns.</summary>
+        public static bool Covers(int map) => map >= Ids.MAP_PASEO && map <= Ids.MAP_PIATA;
+
+        // A building: the front (upper) layer's block at its top left corner, its size in blocks,
+        // the model, where the model's middle is across the blocks (px), its width (px), and how
+        // far it is turned (the Tripo models face -X here).
+        struct Rule { public int block, bw, bh; public string model; public float cx, width, turn; }
+        static readonly Rule[] Rules =
+        {
+            new Rule { block = 0x01, bw = 2, bh = 2, model = "b_red_shop", cx = 25, width = 50, turn = -90 },
+            new Rule { block = 0x0B, bw = 2, bh = 2, model = "b_blue_shop", cx = 25, width = 50, turn = -90 },
+            new Rule { block = 0x12, bw = 2, bh = 2, model = "b_blue_house", cx = 25, width = 50, turn = -90 },
+            new Rule { block = 0x07, bw = 2, bh = 2, model = "b_clinic", cx = 25, width = 50, turn = -90 },
+            new Rule { block = 0x28, bw = 2, bh = 2, model = "b_twin_tower", cx = 32, width = 62, turn = -90 },
+            new Rule { block = 0x26, bw = 1, bh = 2, model = "b_ribbed_tower", cx = 16, width = 30, turn = -90 },
+            new Rule { block = 0x16, bw = 1, bh = 2, model = "b_cone_tower", cx = 16, width = 30, turn = -90 },
+            new Rule { block = 0x25, bw = 1, bh = 1, model = "b_unit", cx = 16, width = 28, turn = -90 },
+            new Rule { block = 0x18, bw = 2, bh = 2 },        // the central tower: no model yet, a cut-out
+        };
+
+        // the sign by a shop's door: the block at the building's bottom right
+        static string Sign(int block) => block == 0x05 ? "s_weapon" : block == 0x06 ? "s_item" : block == 0x04 ? "s_armor" : null;
+
+        readonly GameObject root;
+        readonly Camera cam;
+        readonly Shader lit, sprite, blend;
+        readonly Mesh quad, flat;
+        GameObject town;
+        int builtMap = -1;
+        readonly List<UnityEngine.Object> townOwned = new List<UnityEngine.Object>();
+
+        public Ps2World3D()
+        {
+            root = new GameObject("Ps2World3D");
+            lit = Resources.Load<Shader>("Ps23D/Ps2Lit");
+            sprite = Resources.Load<Shader>("Ps23D/Ps2Sprite");
+            blend = Resources.Load<Shader>("Ps23D/Ps2Blend");
+
+            var cgo = new GameObject("camera");
+            cgo.transform.SetParent(root.transform, false);
+            cam = cgo.AddComponent<Camera>();
+            cam.cullingMask = 1 << Layer;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.10f, 0.30f, 0.12f);
+            cam.fieldOfView = Fov;
+            cam.nearClipPlane = 1f; cam.farClipPlane = 400f;
+            cam.depth = 10;
+            cam.enabled = false;
+            foreach (var other in Camera.allCameras) if (other != cam) other.cullingMask &= ~(1 << Layer);
+
+            var lgo = new GameObject("sun");
+            lgo.transform.SetParent(root.transform, false);
+            lgo.transform.rotation = Quaternion.Euler(48, -35, 0);
+            var sun = lgo.AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.intensity = 0.85f;
+            sun.color = new Color(1f, 0.97f, 0.92f);
+            sun.shadows = LightShadows.Soft;
+            sun.shadowStrength = 0.55f;
+            sun.shadowBias = 0.03f; sun.shadowNormalBias = 0.3f;
+            sun.cullingMask = 1 << Layer;
+            foreach (var other in UnityEngine.Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
+                if (other != sun) other.cullingMask &= ~(1 << Layer);         // the scene's own light stays off the town
+
+            quad = Quad(false);
+            flat = Quad(true);
+        }
+
+        /// <summary>A 1 x 1 square: upright with its foot at the origin, or lying on the ground about it.</summary>
+        static Mesh Quad(bool lying)
+        {
+            var m = new Mesh();
+            m.vertices = lying
+                ? new[] { new Vector3(-0.5f, 0, -0.5f), new Vector3(0.5f, 0, -0.5f), new Vector3(0.5f, 0, 0.5f), new Vector3(-0.5f, 0, 0.5f) }
+                : new[] { new Vector3(-0.5f, 0, 0), new Vector3(0.5f, 0, 0), new Vector3(0.5f, 1, 0), new Vector3(-0.5f, 1, 0) };
+            m.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1) };
+            m.normals = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up };
+            m.triangles = new[] { 0, 2, 1, 0, 3, 2 };
+            m.RecalculateBounds();
+            return m;
+        }
+
+        static Vector3 At(float px, float py, float up = 0) => new Vector3(px / 32f, up, -py / 32f);
+
+        static void SetLayer(GameObject go)
+        {
+            foreach (var t in go.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = Layer;
+        }
+
+        public void Show(bool on)
+        {
+            if (cam.enabled == on) return;
+            cam.enabled = on;
+            if (on)
+            {
+                RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+                RenderSettings.ambientLight = new Color(0.42f, 0.43f, 0.47f);
+                QualitySettings.shadows = ShadowQuality.All;
+                QualitySettings.shadowDistance = 70f;
+                QualitySettings.shadowResolution = ShadowResolution.High;
+                QualitySettings.shadowCascades = 1;
+            }
+        }
+
+        // ---- the town ---------------------------------------------------------------------------
+
+        readonly Dictionary<string, (GameObject prefab, Material mat)> models = new Dictionary<string, (GameObject, Material)>();
+
+        (GameObject prefab, Material mat) Model(string name)
+        {
+            if (models.TryGetValue(name, out var m)) return m;
+            var prefab = Resources.Load<GameObject>("Ps23D/" + name);
+            var tex = Resources.Load<Texture2D>("Ps23D/" + name + "_c");
+            Material mat = null;
+            if (prefab == null) Debug.LogWarning("[ps2] 3D: no model " + name);
+            else mat = new Material(lit) { mainTexture = tex };
+            models[name] = m = (prefab, mat);
+            return m;
+        }
+
+        /// <summary>A model standing in a holder: turned, its width made `width` units, its floor on the
+        /// ground, its middle over the holder's origin across and its front (the -Z side) at the origin.</summary>
+        GameObject Place(string name, Transform parent, float turn, float width)
+        {
+            var (prefab, mat) = Model(name);
+            if (prefab == null) return null;
+            var holder = new GameObject(name);
+            holder.transform.SetParent(parent, false);
+            var go = UnityEngine.Object.Instantiate(prefab, holder.transform);
+            go.transform.localPosition = Vector3.zero;
+            go.transform.localRotation = Quaternion.Euler(0, turn, 0);
+            foreach (var r in go.GetComponentsInChildren<Renderer>()) r.sharedMaterial = mat;
+            var b = Bounds(holder);
+            float s = width / Mathf.Max(0.001f, b.size.x);
+            go.transform.localScale *= s;
+            b = Bounds(holder);
+            go.transform.localPosition -= new Vector3(b.center.x, b.min.y, b.min.z) - holder.transform.position;
+            SetLayer(holder);
+            return holder;
+        }
+
+        static Bounds Bounds(GameObject go)
+        {
+            var rs = go.GetComponentsInChildren<Renderer>();
+            if (rs.Length == 0) return new Bounds(go.transform.position, Vector3.one);
+            var b = rs[0].bounds;
+            for (int i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
+            return b;
+        }
+
+        /// <summary>Builds the town the game is on (once a map).</summary>
+        public void Build(Ps2Game g)
+        {
+            if (builtMap == g.map && town != null) return;
+            if (town != null) UnityEngine.Object.Destroy(town);
+            foreach (var o in townOwned) UnityEngine.Object.Destroy(o);
+            townOwned.Clear();
+            builtMap = g.map;
+            town = new GameObject("town " + g.map);
+            town.transform.SetParent(root.transform, false);
+
+            int w = g.camera_max_x, h = g.camera_max_y, across = w >> 5, down = h >> 5;
+            var sheet = Ps2Art.Blocks(g.map);
+            if (sheet == null || across <= 0 || down <= 0) return;
+            byte[] bg = g.layout_bg, fg = g.layout_fg;
+
+            // what stands on the ground: those blocks are left off the ground's picture
+            var standing = new bool[across * down];
+            var found = new List<(Rule rule, int bx, int by)>();
+            for (int by = 0; by < down; by++)
+                for (int bx = 0; bx < across; bx++)
+                    foreach (var rule in Rules)
+                    {
+                        if (fg[by * across + bx] != rule.block || bx + rule.bw > across || by + rule.bh > down) continue;
+                        if (rule.bw == 2 && fg[by * across + bx + 1] != rule.block + 1) continue;
+                        found.Add((rule, bx, by));
+                        for (int y = 0; y < rule.bh; y++)
+                            for (int x = 0; x < rule.bw; x++) standing[(by + y) * across + bx + x] = true;
+                    }
+
+            // Every picture at twice the map's size: the Gen 2 repaint of the blocks where there is
+            // one (64 px a block), else the original's with each pixel doubled.
+            var hi = Ps2Art.BlocksHi(g.map);
+            Color32 Px(int band, int blk, int x, int y) =>
+                hi != null ? hi.px[(band * 1024 + (blk >> 4) * 64 + y) * 1024 + (blk & 15) * 64 + x]
+                           : Ps2Art.BlockPixel(sheet, band, blk, x >> 1, y >> 1);
+            const int Grass = 0x52, Paving = 0x56;
+
+            // the ground
+            int W2 = w * 2, H2 = h * 2;
+            var px = new Color32[W2 * H2];
+            for (int y = 0; y < H2; y++)
+                for (int x = 0; x < W2; x++)
+                {
+                    int k = (y >> 6) * across + (x >> 6);
+                    Color32 c = default;
+                    if (!standing[k]) c = Px(1, fg[k], x & 63, y & 63);
+                    if (c.a == 0) c = Px(0, standing[k] && bg[k] == 0 ? Grass : bg[k], x & 63, y & 63);   // (nothing is under a tree's block)
+                    c.a = 255;
+                    px[(H2 - 1 - y) * W2 + x] = c;
+                }
+            var gtex = new Texture2D(W2, H2, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear, anisoLevel = 8 };
+            gtex.SetPixels32(px);
+            gtex.Apply(true, true);
+            townOwned.Add(gtex);
+            Lying("ground", gtex, lit, w / 2f, h / 2f, w, h, 0f, Vector2.one);
+
+            // the land around the town: the block at its corner, over and over
+            var etex = new Texture2D(64, 64, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 8 };
+            var epx = new Color32[64 * 64];
+            for (int y = 0; y < 64; y++)
+                for (int x = 0; x < 64; x++)
+                {
+                    var c = Px(0, bg[0], x, y); c.a = 255;
+                    epx[(63 - y) * 64 + x] = c;
+                }
+            etex.SetPixels32(epx);
+            etex.Apply(true, true);
+            townOwned.Add(etex);
+            const int Around = 64;                                      // blocks of land each way
+            Lying("around", etex, lit, w / 2f, h / 2f, w + Around * 64, h + Around * 64, -0.02f, new Vector2(across + Around * 2, down + Around * 2));
+
+            foreach (var (rule, bx, by) in found)
+            {
+                float left = bx * 32, bottom = (by + rule.bh) * 32;
+                if (rule.model != null)
+                {
+                    var b = Place(rule.model, town.transform, rule.turn, rule.width / 32f);
+                    if (b != null) b.transform.position = At(left + rule.cx, bottom - 3);
+                    string sign = rule.bw == 2 ? Sign(fg[(by + rule.bh - 1) * across + bx + 1]) : null;
+                    if (sign != null)
+                    {
+                        var s = Place(sign, town.transform, 180, 13 / 32f);
+                        if (s != null) s.transform.position = At(left + 56, bottom - 3, 0.3f);
+                    }
+                    continue;
+                }
+                // a cut-out of the blocks' own picture, standing at their foot
+                int cw = rule.bw * 64, ch = rule.bh * 64;
+                var tex = new Texture2D(cw, ch, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = hi != null ? FilterMode.Bilinear : FilterMode.Point };
+                var tpx = new Color32[cw * ch];
+                for (int y = 0; y < ch; y++)
+                    for (int x = 0; x < cw; x++)
+                        tpx[(ch - 1 - y) * cw + x] = Px(1, fg[(by + (y >> 6)) * across + bx + (x >> 6)], x & 63, y & 63);
+                // the ground painted around the thing comes off: what is the plain paving's or the
+                // grass's own pixel there, reached from the picture's edge
+                var plain = new bool[cw * ch];
+                for (int y = 0; y < ch; y++)
+                    for (int x = 0; x < cw; x++)
+                    {
+                        var c = tpx[(ch - 1 - y) * cw + x];
+                        plain[(ch - 1 - y) * cw + x] = c.a == 0 || Near(c, Px(0, Paving, x & 63, y & 63)) || Near(c, Px(0, Grass, x & 63, y & 63));
+                    }
+                CutOut(tpx, cw, ch, plain);
+                cw /= 2; ch /= 2;
+                tex.SetPixels32(tpx);
+                tex.Apply(false, true);
+                townOwned.Add(tex);
+                var go = new GameObject("cutout");
+                go.transform.SetParent(town.transform, false);
+                go.AddComponent<MeshFilter>().sharedMesh = quad;
+                var mat = new Material(sprite) { mainTexture = tex };
+                townOwned.Add(mat);
+                var mr = go.AddComponent<MeshRenderer>();
+                mr.sharedMaterial = mat;
+                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                go.transform.position = At(left + cw / 2f, bottom - 2);
+                go.transform.rotation = Quaternion.Euler(90 - Pitch, 0, 0);
+                go.transform.localScale = new Vector3(cw / 32f, ch / 32f, 1);
+            }
+            SetLayer(town);
+        }
+
+        static bool Near(Color32 a, Color32 b) => Math.Abs(a.r - b.r) < 20 && Math.Abs(a.g - b.g) < 20 && Math.Abs(a.b - b.b) < 20;
+
+        /// <summary>Clears the ground around the thing in a cut-out: every `plain` pixel that can be
+        /// reached from the picture's edge through such pixels.</summary>
+        static void CutOut(Color32[] px, int w, int h, bool[] plain)
+        {
+            var todo = new Stack<int>();
+            for (int x = 0; x < w; x++) { todo.Push(x); todo.Push((h - 1) * w + x); }
+            for (int y = 0; y < h; y++) { todo.Push(y * w); todo.Push(y * w + w - 1); }
+            while (todo.Count > 0)
+            {
+                int i = todo.Pop();
+                if (!plain[i]) continue;
+                plain[i] = false;
+                px[i] = default;
+                int x = i % w, y = i / w;
+                if (x > 0) todo.Push(i - 1);
+                if (x < w - 1) todo.Push(i + 1);
+                if (y > 0) todo.Push(i - w);
+                if (y < h - 1) todo.Push(i + w);
+            }
+        }
+
+        void Lying(string name, Texture2D tex, Shader shader, float cx, float cy, float w, float h, float up, Vector2 tiling)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(town.transform, false);
+            go.AddComponent<MeshFilter>().sharedMesh = flat;
+            var mat = new Material(shader) { mainTexture = tex, mainTextureScale = tiling };
+            townOwned.Add(mat);
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = mat;
+            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            go.transform.position = At(cx, cy, up);
+            go.transform.localScale = new Vector3(w / 32f, 1, h / 32f);
+        }
+
+        // ---- the party --------------------------------------------------------------------------
+
+        sealed class Hero
+        {
+            public GameObject go;
+            public int character = -1;
+            public PlayableGraph graph;
+            public AnimationClipPlayable walk;
+            public Animation legacy;
+            public string legacyClip;
+            public float length = 1f, phase, yaw, lastX, lastY;
+            public float still;
+            public bool placed, used;
+        }
+
+        const float HeroHeight = 1.3f;                 // units (a 32 px block)
+        const float Stride = 1.47f;                    // how far the walk goes in one turn of its clip, in the model's heights
+        const float StandPhase = 0.25f;                // where in the walk the feet are together
+        readonly Hero[] heroes = new Hero[16];
+
+        void LoadHero(Hero h, int character)
+        {
+            if (h.go != null) { if (h.graph.IsValid()) h.graph.Destroy(); UnityEngine.Object.Destroy(h.go); }
+            h.character = character; h.placed = false; h.legacy = null;
+            string name = "p_" + (character & 7);
+            var (prefab, mat) = Model(name);
+            h.go = new GameObject("hero " + character);
+            h.go.transform.SetParent(root.transform, false);
+            if (prefab == null) return;
+            var body = UnityEngine.Object.Instantiate(prefab, h.go.transform);
+            body.transform.localRotation = Quaternion.Euler(0, 90, 0);         // the models face -X: now +Z
+            foreach (var r in body.GetComponentsInChildren<Renderer>())
+            {
+                r.sharedMaterial = mat;
+                if (r is SkinnedMeshRenderer s) s.updateWhenOffscreen = true;
+            }
+            float tall = 1f;                                                   // the model's own height
+            foreach (var s in body.GetComponentsInChildren<SkinnedMeshRenderer>())
+                if (s.sharedMesh != null) tall = Mathf.Max(s.sharedMesh.bounds.size.x, Mathf.Max(s.sharedMesh.bounds.size.y, s.sharedMesh.bounds.size.z));
+            body.transform.localScale *= HeroHeight / Mathf.Max(0.001f, tall);
+            AnimationClip clip = null;
+            foreach (var c in Resources.LoadAll<AnimationClip>("Ps23D/" + name)) if (c.name == "walk") clip = c;
+            if (clip != null)
+            {
+                h.length = Mathf.Max(0.01f, clip.length);
+                if (clip.legacy)
+                {
+                    h.legacy = body.GetComponent<Animation>() ?? body.AddComponent<Animation>();
+                    h.legacy.playAutomatically = false;
+                    h.legacy.AddClip(clip, "walk");
+                    h.legacyClip = "walk";
+                }
+                else
+                {
+                    var animator = body.GetComponent<Animator>() ?? body.AddComponent<Animator>();
+                    animator.applyRootMotion = false;
+                    animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                    h.graph = PlayableGraph.Create("hero " + character);
+                    h.graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
+                    var output = AnimationPlayableOutput.Create(h.graph, "walk", animator);
+                    h.walk = AnimationClipPlayable.Create(h.graph, clip);
+                    output.SetSourcePlayable(h.walk);
+                }
+            }
+            else Debug.LogWarning("[ps2] 3D: no walk for " + name);
+            SetLayer(h.go);
+        }
+
+        public void Begin()
+        {
+            foreach (var h in heroes) if (h != null) h.used = false;
+            foreach (var f in figures.Values) f.used = false;
+        }
+
+        /// <summary>A party member at its feet's place on the map (px), facing the engine's way.</summary>
+        public void Party(int slot, int character, float x, float y, int facing)
+        {
+            if (slot < 0 || slot >= heroes.Length) return;
+            var h = heroes[slot] ?? (heroes[slot] = new Hero());
+            if (h.character != character || h.go == null) LoadHero(h, character);
+            h.used = true;
+            float want = facing >= 9 ? 90 : facing >= 6 ? -90 : facing >= 3 ? 180 : 0;      // up, down, left, right
+            float moved = 0;
+            if (!h.placed) { h.yaw = want; h.phase = StandPhase; }
+            else
+            {
+                moved = Mathf.Sqrt((x - h.lastX) * (x - h.lastX) + (y - h.lastY) * (y - h.lastY)) / 32f;
+                if (moved > 2f) moved = 0;                                   // put somewhere else, not walked
+                h.yaw = Mathf.MoveTowardsAngle(h.yaw, want, 900f * Time.unscaledDeltaTime);
+            }
+            h.placed = true; h.lastX = x; h.lastY = y;
+            if (moved > 0) { h.phase = Mathf.Repeat(h.phase + moved / (Stride * HeroHeight), 1f); h.still = 0; }
+            else if ((h.still += Time.unscaledDeltaTime) > 0.08f)
+            {   // standing: on to where the feet come together
+                float rest = h.phase < 0.5f ? StandPhase : StandPhase + 0.5f;
+                h.phase = Mathf.MoveTowards(h.phase, rest, 1.2f * Time.unscaledDeltaTime);
+            }
+            h.go.transform.position = At(x, y);
+            h.go.transform.rotation = Quaternion.Euler(0, h.yaw, 0);
+            if (h.legacy != null)
+            {
+                var st = h.legacy[h.legacyClip];
+                st.enabled = true; st.weight = 1; st.time = h.phase * h.length;
+                h.legacy.Sample();
+                st.enabled = false;
+            }
+            else if (h.graph.IsValid())
+            {
+                h.walk.SetTime(h.phase * h.length);
+                h.graph.Evaluate();
+            }
+        }
+
+        // ---- flat figures -----------------------------------------------------------------------
+
+        sealed class Figure
+        {
+            public GameObject go, shade;
+            public MeshRenderer mr;
+            public Texture tex;
+            public bool used;
+        }
+
+        readonly Dictionary<int, Figure> figures = new Dictionary<int, Figure>();
+        readonly Dictionary<Texture, Material> spriteMats = new Dictionary<Texture, Material>();
+        readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
+        Material shadeMat;
+
+        /// <summary>A flat figure standing at (x, y) on the map (px): part `uv` of a texture, w x h px.</summary>
+        public void Flat(int slot, Texture2D tex, Rect uv, float x, float y, float w, float h, bool shadow)
+        {
+            if (tex == null) return;
+            if (!figures.TryGetValue(slot, out var f))
+            {
+                figures[slot] = f = new Figure { go = new GameObject("figure " + slot) };
+                f.go.transform.SetParent(root.transform, false);
+                f.go.AddComponent<MeshFilter>().sharedMesh = quad;
+                f.mr = f.go.AddComponent<MeshRenderer>();
+                f.mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                f.mr.receiveShadows = false;
+                f.shade = new GameObject("shade " + slot);
+                f.shade.transform.SetParent(root.transform, false);
+                f.shade.AddComponent<MeshFilter>().sharedMesh = flat;
+                if (shadeMat == null) shadeMat = new Material(blend) { mainTexture = Ps2Gen2Battle.Shadow() };
+                var sr = f.shade.AddComponent<MeshRenderer>();
+                sr.sharedMaterial = shadeMat;
+                sr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                f.go.layer = f.shade.layer = Layer;
+            }
+            f.used = true;
+            if (f.tex != tex)
+            {
+                if (!spriteMats.TryGetValue(tex, out var mat)) spriteMats[tex] = mat = new Material(sprite) { mainTexture = tex };
+                f.mr.sharedMaterial = mat;
+                f.tex = tex;
+            }
+            block.SetVector("_MainTex_ST", new Vector4(uv.width, uv.height, uv.x, uv.y));
+            f.mr.SetPropertyBlock(block);
+            f.go.SetActive(true);
+            f.go.transform.position = At(x, y);
+            f.go.transform.rotation = Quaternion.Euler(90 - Pitch, 0, 0);
+            f.go.transform.localScale = new Vector3(w / 32f, h / 32f, 1);
+            f.shade.SetActive(shadow);
+            if (shadow)
+            {
+                f.shade.transform.position = At(x, y - 1, 0.01f);
+                f.shade.transform.localScale = new Vector3(18 / 32f, 1, 9 / 32f);
+            }
+        }
+
+        public void End()
+        {
+            foreach (var h in heroes) if (h?.go != null) { h.go.SetActive(h.used); if (!h.used) h.placed = false; }
+            foreach (var f in figures.Values) if (!f.used) { f.go.SetActive(false); f.shade.SetActive(false); }
+        }
+
+        // ---- the camera -------------------------------------------------------------------------
+
+        /// <summary>Looks at (x, y) on the map (px) from the south, tilted, so that `across` px of
+        /// ground fit the width there. `area`: the part of the screen to draw in (GUI's way round).</summary>
+        public void Aim(float x, float y, float across, Rect area)
+        {
+            cam.pixelRect = new Rect(area.x, Screen.height - area.yMax, area.width, area.height);
+            float aspect = area.width / Mathf.Max(1f, area.height);
+            float d = across / 64f / (Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad) * aspect);
+            cam.transform.rotation = Quaternion.Euler(Pitch, 0, 0);
+            cam.transform.position = At(x, y) - cam.transform.forward * d;
+            cam.farClipPlane = d * 4 + 100;
+            cam.nearClipPlane = Mathf.Max(0.5f, d * 0.2f);
+        }
+    }
+}
