@@ -1,0 +1,29 @@
+// The 3D mode's town ground: Ps2/Lit, with its see-through parts (the grass: the meadow shows) left out.
+Shader "Ps2/LitCut"
+{
+    Properties
+    {
+        _Color ("Colour", Color) = (1,1,1,1)
+        _MainTex ("Texture", 2D) = "white" {}
+        _Cutoff ("Cut off", Range(0, 1)) = 0.5
+    }
+    SubShader
+    {
+        Tags { "RenderType" = "TransparentCutout" "Queue" = "AlphaTest" }
+        LOD 200
+        CGPROGRAM
+        #pragma surface surf Lambert fullforwardshadows addshadow noambient alphatest:_Cutoff
+        sampler2D _MainTex;
+        fixed4 _Color;
+        struct Input { float2 uv_MainTex; };
+        void surf(Input IN, inout SurfaceOutput o)
+        {
+            fixed4 c = tex2D(_MainTex, IN.uv_MainTex) * _Color;
+            o.Albedo = c.rgb;
+            o.Emission = c.rgb * 0.42;      // the light from all round (Unity's own is left off)
+            o.Alpha = c.a;
+        }
+        ENDCG
+    }
+    FallBack "Diffuse"
+}

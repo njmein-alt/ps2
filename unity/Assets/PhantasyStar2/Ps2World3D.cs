@@ -54,6 +54,7 @@ namespace PhantasyStar2
         {
             root = new GameObject("Ps2World3D");
             lit = Resources.Load<Shader>("Ps23D/Ps2Lit");
+            litCut = Resources.Load<Shader>("Ps23D/Ps2LitCut");
             sprite = Resources.Load<Shader>("Ps23D/Ps2Sprite");
             blend = Resources.Load<Shader>("Ps23D/Ps2Blend");
 
@@ -188,7 +189,22 @@ namespace PhantasyStar2
             SetLayer(town);
         }
         Texture2D fieldBack;
-        static Ps2Image meadow;
+        static Texture2D meadow3D;
+        Shader litCut;
+
+        /// <summary>The meadow picture (kept for the whole game: 2048 px, made once).</summary>
+        static Texture2D Meadow3D()
+        {
+            if (meadow3D != null) return meadow3D;
+            var bytes = Resources.Load<TextAsset>("Ps23D/grass.jpg");
+            if (bytes == null) return null;
+            var t = new Texture2D(2, 2, TextureFormat.RGB24, true) { name = "meadow" };
+            if (!t.LoadImage(bytes.bytes, true)) { UnityEngine.Object.Destroy(t); return null; }
+            t.wrapMode = TextureWrapMode.Repeat;
+            t.filterMode = FilterMode.Trilinear;
+            t.anisoLevel = 8;
+            return meadow3D = t;
+        }
 
         /// <summary>Builds the town the game is on (once a map).</summary>
         public void Build(Ps2Game g)
@@ -227,47 +243,72 @@ namespace PhantasyStar2
             Color32 Px(int band, int blk, int x, int y) =>
                 hi != null ? hi.px[(band * 1024 + (blk >> 4) * 64 + y) * 1024 + (blk & 15) * 64 + x]
                            : Ps2Art.BlockPixel(sheet, band, blk, x >> 1, y >> 1);
-            const int Grass = 0x52, Paving = 0x56;
+            const int Grass = 0x52, Paving = 0x56, Tree = 0x23, Bushes = 0x7D;
             const int FrontGrass = 0x53;        // the other grass block; on the front layer (some towns) the Gen 2 repaint has none, the back layer's shows
 
-            // the meadow (tools/gen_3d_grass.py): one seamless picture 8 blocks a side, in place of
-            // the grass block over and over (which has the same bush on every square)
-            if (meadow == null) meadow = Ps2Art.LoadImage("Ps23D/grass.png");
-            bool field = hi != null && meadow != null && meadow.w == 512;
-            Color32 Meadow(int x, int y) => field ? meadow.px[(y & 511) * 512 + (x & 511)] : Px(0, Grass, x & 63, y & 63);
+            // the meadow (tools/gen_3d_grass.py): one seamless picture 16 blocks a side at 128 px a
+            // block, in place of the grass block over and over (which has the same bush on every
+            // square). It lies under the whole town; the town's grass is left see-through over it.
+            var meadow = Meadow3D();
+            bool field = hi != null && meadow != null && litCut != null;
+            var meadowColour = new Color32(122, 176, 60, 0);
+            Color32 Meadow(int x, int y) => field ? meadowColour : Px(0, Grass, x & 63, y & 63);
+
+            bool IsMeadow(int k) => bg[k] == 0 || bg[k] == Grass || bg[k] == FrontGrass;
 
             // the ground
             int W2 = w * 2, H2 = h * 2;
             var px = new Color32[W2 * H2];
+            var grassy = field ? new bool[W2 * H2] : null;                  // a thing's own painted grass, on the meadow
             for (int y = 0; y < H2; y++)
                 for (int x = 0; x < W2; x++)
                 {
                     int k = (y >> 6) * across + (x >> 6);
                     Color32 c = default;
                     if (!standing[k] && fg[k] != FrontGrass) c = Px(1, fg[k], x & 63, y & 63);
-                    if (c.a == 0) c = bg[k] == 0 || bg[k] == Grass || bg[k] == FrontGrass ? Meadow(x, y) : Px(0, bg[k], x & 63, y & 63);   // (block 0 is nothing: under a tree, past the town's edge)
-                    c.a = 255;
+                    if (field && c.a != 0 && IsMeadow(k))
+                        grassy[(H2 - 1 - y) * W2 + x] = GrassColour(c) || (fg[k] == Tree || fg[k] == Bushes) && Ledge(c);
+                    bool see = false;                                       // the meadow shows here
+                    if (c.a == 0) { see = field && IsMeadow(k); c = IsMeadow(k) ? Meadow(x, y) : Px(0, bg[k], x & 63, y & 63); }   // (block 0 is nothing: under a tree, past the town's edge)
+                    c.a = see ? (byte)0 : (byte)255;
                     px[(H2 - 1 - y) * W2 + x] = c;
                 }
+            if (field)
+            {   // the painted grass round a tree or a bush comes off where it touches the meadow
+                var todo = new Stack<int>();
+                for (int i = 0; i < px.Length; i++) if (px[i].a == 0) todo.Push(i);
+                while (todo.Count > 0)
+                {
+                    int i = todo.Pop(), x = i % W2;
+                    if (x > 0 && grassy[i - 1]) { grassy[i - 1] = false; px[i - 1].a = 0; todo.Push(i - 1); }
+                    if (x < W2 - 1 && grassy[i + 1]) { grassy[i + 1] = false; px[i + 1].a = 0; todo.Push(i + 1); }
+                    if (i >= W2 && grassy[i - W2]) { grassy[i - W2] = false; px[i - W2].a = 0; todo.Push(i - W2); }
+                    if (i + W2 < px.Length && grassy[i + W2]) { grassy[i + W2] = false; px[i + W2].a = 0; todo.Push(i + W2); }
+                }
+            }
             var gtex = new Texture2D(W2, H2, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear, anisoLevel = 8 };
             gtex.SetPixels32(px);
             gtex.Apply(true, true);
             townOwned.Add(gtex);
-            Lying("ground", gtex, lit, w / 2f, h / 2f, w, h, 0f, Vector2.one);
+            Lying("ground", gtex, field ? litCut : lit, w / 2f, h / 2f, w, h, 0f, Vector2.one);
 
-            // the land around the town: grass, over and over
-            int E = field ? 512 : 64, each = E / 64;                    // the picture's size, in pixels and in blocks
-            var etex = new Texture2D(E, E, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 8 };
-            var epx = new Color32[E * E];
-            for (int y = 0; y < E; y++)
-                for (int x = 0; x < E; x++)
-                {
-                    var c = Meadow(x, y); c.a = 255;
-                    epx[(E - 1 - y) * E + x] = c;
-                }
-            etex.SetPixels32(epx);
-            etex.Apply(true, true);
-            townOwned.Add(etex);
+            // the land around the town and under it: the meadow, over and over
+            int each = field ? meadow.width / 128 : 1;                  // blocks a picture
+            var etex = meadow;
+            if (!field)
+            {
+                etex = new Texture2D(64, 64, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 8 };
+                var epx = new Color32[64 * 64];
+                for (int y = 0; y < 64; y++)
+                    for (int x = 0; x < 64; x++)
+                    {
+                        var c = Px(0, Grass, x, y); c.a = 255;
+                        epx[(63 - y) * 64 + x] = c;
+                    }
+                etex.SetPixels32(epx);
+                etex.Apply(true, true);
+                townOwned.Add(etex);
+            }
             const int Around = 64;                                      // blocks of land each way
             // (from 64 blocks before the town's corner, a whole number of pictures: it lines up with the town's own grass)
             int wide = (across + Around * 2 + each - 1) / each * each, deep = (down + Around * 2 + each - 1) / each * each;
@@ -323,6 +364,14 @@ namespace PhantasyStar2
             }
             SetLayer(town);
         }
+
+        /// <summary>The Gen 2 town grass's own colours (its mean is about 120, 175, 58).</summary>
+        static bool GrassColour(Color32 c) =>
+            Math.Abs(c.r - 120) < 42 && Math.Abs(c.g - 176) < 40 && Math.Abs(c.b - 58) < 30 && c.g > c.r * 1.25f;
+
+        /// <summary>Grey-blue: the paving ledge and edge line that the Gen 2 tree and bush blocks have
+        /// painted along their top and left, which only fit beside paving.</summary>
+        static bool Ledge(Color32 c) => c.b > c.r * 0.72f && c.b > 60;
 
         static bool Near(Color32 a, Color32 b) => Math.Abs(a.r - b.r) < 20 && Math.Abs(a.g - b.g) < 20 && Math.Abs(a.b - b.b) < 20;
 
