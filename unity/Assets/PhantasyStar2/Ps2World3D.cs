@@ -360,6 +360,138 @@ namespace PhantasyStar2
             return (sphereV, sphereT);
         }
 
+        // ---- the town walls (blocks 0x2C to 0x51: straight pieces, ends and corners) -------------
+        const float WallUp = 0.5f;                     // how tall, in units (a 32 px block)
+
+        static bool IsWall(int block) => block >= 0x2C && block <= 0x51;
+
+        /// <summary>The town's walls stood up: their tops are the wall blocks' own pictures, raised;
+        /// their sides go down round every edge of the painted wall, in a picture made from the
+        /// wall's own stripes (across a straight piece), with a joint every block.</summary>
+        void Walls(Ps2Game g, int across, int down, Func<int, int, int, int, Color32> Px)
+        {
+            byte[] fg = g.layout_fg;
+            var ids = new List<int>();
+            var slot = new Dictionary<int, int>();
+            for (int k = 0; k < across * down; k++)
+                if (IsWall(fg[k]) && !slot.ContainsKey(fg[k])) { slot[fg[k]] = ids.Count; ids.Add(fg[k]); }
+            if (ids.Count == 0) return;
+
+            // the tops' pictures side by side, each with a pixel of its own edge round it
+            const int Cell = 66;
+            int cols = Math.Min(8, ids.Count), rows = (ids.Count + cols - 1) / cols, AW = cols * Cell, AH = rows * Cell;
+            var apx = new Color32[AW * AH];
+            for (int i = 0; i < ids.Count; i++)
+                for (int y = -1; y <= 64; y++)
+                    for (int x = -1; x <= 64; x++)
+                    {
+                        var c = Px(1, ids[i], Mathf.Clamp(x, 0, 63), Mathf.Clamp(y, 0, 63));
+                        c.a = c.a > 127 ? (byte)255 : (byte)0;
+                        apx[(AH - 1 - ((i / cols) * Cell + 1 + y)) * AW + (i % cols) * Cell + 1 + x] = c;
+                    }
+            var atlas = new Texture2D(AW, AH, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            atlas.SetPixels32(apx);
+            atlas.Apply(false, true);
+            townOwned.Add(atlas);
+
+            // where the wall is, 64 px a block (the map's way down)
+            int W2 = across * 64, H2 = down * 64;
+            var wall = new bool[W2 * H2];
+            var tv = new List<Vector3>(); var tu = new List<Vector2>(); var tt = new List<int>();
+            for (int by = 0; by < down; by++)
+                for (int bx = 0; bx < across; bx++)
+                {
+                    int b = fg[by * across + bx];
+                    if (!IsWall(b)) continue;
+                    for (int y = 0; y < 64; y++)
+                        for (int x = 0; x < 64; x++)
+                            wall[(by * 64 + y) * W2 + bx * 64 + x] = Px(1, b, x, y).a > 127;
+                    int i = slot[b], n = tv.Count;
+                    float u0 = ((i % cols) * Cell + 1f) / AW, u1 = ((i % cols) * Cell + 65f) / AW;
+                    float v1 = (AH - ((i / cols) * Cell + 1f)) / AH, v0 = (AH - ((i / cols) * Cell + 65f)) / AH;
+                    tv.Add(At(bx * 32, by * 32 + 32, WallUp)); tu.Add(new Vector2(u0, v0));
+                    tv.Add(At(bx * 32 + 32, by * 32 + 32, WallUp)); tu.Add(new Vector2(u1, v0));
+                    tv.Add(At(bx * 32 + 32, by * 32, WallUp)); tu.Add(new Vector2(u1, v1));
+                    tv.Add(At(bx * 32, by * 32, WallUp)); tu.Add(new Vector2(u0, v1));
+                    tt.AddRange(new[] { n, n + 2, n + 1, n, n + 3, n + 2 });
+                }
+            var top = new Mesh { name = "wall tops", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            top.SetVertices(tv); top.SetUVs(0, tu); top.SetTriangles(tt, 0);
+            var tn = new Vector3[tv.Count]; for (int i = 0; i < tn.Length; i++) tn[i] = Vector3.up;
+            top.normals = tn;
+            top.RecalculateBounds();
+            townOwned.Add(top);
+            var tmat = new Material(litCut ?? lit) { mainTexture = atlas };
+            townOwned.Add(tmat);
+            var tgo = new GameObject("wall tops");
+            tgo.transform.SetParent(town.transform, false);
+            tgo.AddComponent<MeshFilter>().sharedMesh = top;
+            tgo.AddComponent<MeshRenderer>().sharedMaterial = tmat;
+
+            // the sides: every run of edge between wall and not wall, a pixel (half a map px) at a time
+            bool W(int x, int y) => x >= 0 && y >= 0 && x < W2 && y < H2 && wall[y * W2 + x];
+            var sv = new List<Vector3>(); var su = new List<Vector2>(); var sn = new List<Vector3>(); var st = new List<int>();
+            void Side(float ax, float ay, float bx2, float by2, Vector3 normal, float along0, float along1)
+            {
+                // (ax, ay) to (bx2, by2): map px on the ground; the face looks along `normal`
+                Vector3 a = At(ax, ay), b = At(bx2, by2), up = new Vector3(0, WallUp, 0);
+                int n = sv.Count;
+                sv.Add(a); sv.Add(b); sv.Add(b + up); sv.Add(a + up);
+                su.Add(new Vector2(along0, 0)); su.Add(new Vector2(along1, 0)); su.Add(new Vector2(along1, 1)); su.Add(new Vector2(along0, 1));
+                for (int i = 0; i < 4; i++) sn.Add(normal);
+                if (Vector3.Dot(Vector3.Cross(b - a, up), normal) > 0) st.AddRange(new[] { n, n + 1, n + 2, n, n + 2, n + 3 });
+                else st.AddRange(new[] { n, n + 2, n + 1, n, n + 3, n + 2 });
+            }
+            for (int y = 0; y <= H2; y++)                              // the edges along x: faces north and south
+                for (int dir = 0; dir < 2; dir++)
+                    for (int x = 0; x < W2;)
+                    {
+                        bool Edge(int xx) => dir == 0 ? W(xx, y) && !W(xx, y - 1) : W(xx, y - 1) && !W(xx, y);
+                        if (!Edge(x)) { x++; continue; }
+                        int x0 = x; while (x < W2 && Edge(x)) x++;
+                        Side(x0 / 2f, y / 2f, x / 2f, y / 2f, dir == 0 ? Vector3.forward : Vector3.back, x0 / 64f, x / 64f);
+                    }
+            for (int x = 0; x <= W2; x++)                              // the edges along y: faces west and east
+                for (int dir = 0; dir < 2; dir++)
+                    for (int y = 0; y < H2;)
+                    {
+                        bool Edge(int yy) => dir == 0 ? W(x, yy) && !W(x - 1, yy) : W(x - 1, yy) && !W(x, yy);
+                        if (!Edge(y)) { y++; continue; }
+                        int y0 = y; while (y < H2 && Edge(y)) y++;
+                        Side(x / 2f, y0 / 2f, x / 2f, y / 2f, dir == 0 ? Vector3.left : Vector3.right, y0 / 64f, y / 64f);
+                    }
+            var sides = new Mesh { name = "wall sides", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            sides.SetVertices(sv); sides.SetUVs(0, su); sides.SetNormals(sn); sides.SetTriangles(st, 0);
+            sides.RecalculateBounds();
+            townOwned.Add(sides);
+
+            // the sides' picture: the stripes across a straight piece of wall (0x2E, the left wall's
+            // middle) running along, top to bottom, with a dark joint at each block
+            const int SW = 64, SH = 64;
+            int r0 = 0, r1 = 63;
+            while (r0 < 63 && Px(1, 0x2E, r0, 32).a <= 127) r0++;
+            while (r1 > r0 && Px(1, 0x2E, r1, 32).a <= 127) r1--;
+            var spx = new Color32[SW * SH];
+            for (int y = 0; y < SH; y++)
+                for (int x = 0; x < SW; x++)
+                {
+                    var c = Px(1, 0x2E, r0 + (r1 - r0) * (SH - 1 - y) / (SH - 1), 32);
+                    if (x < 2 || x >= SW - 1) c = new Color32((byte)(c.r / 3), (byte)(c.g / 3), (byte)(c.b / 3), 255);
+                    c.a = 255;
+                    spx[y * SW + x] = c;
+                }
+            var stex = new Texture2D(SW, SH, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 4 };
+            stex.SetPixels32(spx);
+            stex.Apply(true, true);
+            townOwned.Add(stex);
+            var smat = new Material(lit) { mainTexture = stex };
+            townOwned.Add(smat);
+            var sgo = new GameObject("wall sides");
+            sgo.transform.SetParent(town.transform, false);
+            sgo.AddComponent<MeshFilter>().sharedMesh = sides;
+            sgo.AddComponent<MeshRenderer>().sharedMaterial = smat;
+        }
+
         /// <summary>Builds the town the game is on (once a map).</summary>
         public void Build(Ps2Game g)
         {
@@ -421,7 +553,7 @@ namespace PhantasyStar2
                 {
                     int k = (y >> 6) * across + (x >> 6);
                     Color32 c = default;
-                    if (!standing[k] && fg[k] != FrontGrass && !(bushes && fg[k] == Bushes)) c = Px(1, fg[k], x & 63, y & 63);
+                    if (!standing[k] && fg[k] != FrontGrass && !(bushes && fg[k] == Bushes) && !IsWall(fg[k])) c = Px(1, fg[k], x & 63, y & 63);
                     if (field && c.a != 0 && IsMeadow(k))
                         grassy[(H2 - 1 - y) * W2 + x] = GrassColour(c) || (fg[k] == Tree || fg[k] == Bushes) && Ledge(c);
                     bool see = false;                                       // the meadow shows here
@@ -469,6 +601,8 @@ namespace PhantasyStar2
             // (from 64 blocks before the town's corner, a whole number of pictures: it lines up with the town's own grass)
             int wide = (across + Around * 2 + each - 1) / each * each, deep = (down + Around * 2 + each - 1) / each * each;
             Lying("around", etex, lit, (wide / 2f - Around) * 32, (deep / 2f - Around) * 32, wide * 32, deep * 32, -0.02f, new Vector2(wide / (float)each, deep / (float)each));
+
+            Walls(g, across, down, Px);
 
             if (bushes)
             {   // two bushes a block, where the block's picture has them (one above the other, right of
