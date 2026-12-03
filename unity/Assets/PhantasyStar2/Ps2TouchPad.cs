@@ -1,7 +1,7 @@
 // Ps2TouchPad.cs - on-screen controls for phones: a d-pad at the bottom left, A / B / C at
 // the bottom right and Start between them, under the game screen (portrait); held sideways
-// (landscape) the picture takes the full height and the controls sit either side of it,
-// Start at the top right.
+// (landscape) the picture takes the full height and the controls sit either side of it: the
+// d-pad low on the left, A, B and C rising to the right, Start small under the picture.
 //
 //   Buttons held = keyboard | gamepad | Ps2TouchPad.Held();   // once per Update
 //   Ps2TouchPad.Draw();                                         // in OnGUI
@@ -56,13 +56,20 @@ namespace PhantasyStar2
         static float Unit => Mathf.Min(Screen.width, Screen.height) / (Landscape ? 9.5f : 7.5f);
 
         // centres in GUI coordinates (top left origin)
-        static Vector2 Pad => new Vector2(Unit * 1.9f, Screen.height - Unit * 2.1f);
-        static float PadRadius => Unit * 1.55f;
-        static Vector2 A => new Vector2(Screen.width - Unit * 1.1f, Screen.height - Unit * 2.6f);
-        static Vector2 B => new Vector2(Screen.width - Unit * 2.4f, Screen.height - Unit * 1.7f);
-        static Vector2 C => new Vector2(Screen.width - Unit * 1.1f, Screen.height - Unit * 1.0f);
-        static Vector2 Start => Landscape ? new Vector2(Screen.width - Unit * 1.3f, Unit * 0.7f)
-                                          : new Vector2(Screen.width * 0.5f, Screen.height - Unit * 0.8f);
+        // sideways (as the owner's example): the d-pad low on the left; A, B and C in a line
+        // rising to the right at the bottom right; Start small, under the middle of the picture
+        static Vector2 Pad => Landscape ? new Vector2(Unit * 2.2f, Screen.height - Unit * 1.8f)
+                                        : new Vector2(Unit * 1.9f, Screen.height - Unit * 2.35f);
+        static float PadRadius => Unit * (Landscape ? 1.45f : 1.55f);
+        static Vector2 A => Landscape ? new Vector2(Screen.width - Unit * 5.0f, Screen.height - Unit * 0.95f)
+                                      : new Vector2(Screen.width - Unit * 3.2f, Screen.height - Unit * 1.4f);
+        static Vector2 B => Landscape ? new Vector2(Screen.width - Unit * 3.0f, Screen.height - Unit * 1.55f)
+                                      : new Vector2(Screen.width - Unit * 2.0f, Screen.height - Unit * 2.15f);
+        static Vector2 C => Landscape ? new Vector2(Screen.width - Unit * 1.0f, Screen.height - Unit * 2.15f)
+                                      : new Vector2(Screen.width - Unit * 0.8f, Screen.height - Unit * 2.9f);
+        static Vector2 Start => Landscape ? new Vector2(Screen.width * 0.5f, Screen.height - Unit * 0.6f)
+                                          : new Vector2(Screen.width * 0.5f, Screen.height - Unit * 0.4f);
+        static Vector2 StartSize => Landscape ? new Vector2(Unit * 1.3f, Unit * 0.45f) : new Vector2(Unit * 1.4f, Unit * 0.5f);
         static float ButtonRadius => Unit * 0.62f;
 
         /// <summary>Where Start is drawn (GUI coordinates), or an empty rect when the controls are not shown.</summary>
@@ -71,7 +78,7 @@ namespace PhantasyStar2
             get
             {
                 if (!Shown) return Rect.zero;
-                float w = Unit * 1.7f, h = Unit * 0.6f;
+                float w = StartSize.x, h = StartSize.y;
                 return new Rect(Start.x - w / 2, Start.y - h / 2, w, h);
             }
         }
@@ -148,7 +155,7 @@ namespace PhantasyStar2
             if ((p - A).magnitude <= r) return Buttons.A;
             if ((p - B).magnitude <= r) return Buttons.B;
             if ((p - C).magnitude <= r) return Buttons.C;
-            if ((p - Start).magnitude <= r) return Buttons.Start;
+            if (Mathf.Abs(p.x - Start.x) <= StartSize.x * 0.6f && Mathf.Abs(p.y - Start.y) <= StartSize.y * 0.9f) return Buttons.Start;
             return Buttons.None;
         }
 
@@ -160,7 +167,8 @@ namespace PhantasyStar2
             if (label == null) label = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
             var old = GUI.color;
 
-            // the d-pad: four arms
+            // the d-pad: a round base, a cross on it, an arrow on each arm
+            Disc(Pad, PadRadius * 1.05f, new Color(0.12f, 0.14f, 0.2f, 0.55f));
             float arm = PadRadius * 0.62f;
             Arm(Pad + new Vector2(0, -PadRadius * 0.66f), arm, (last & Buttons.Up) != 0, "▲");
             Arm(Pad + new Vector2(0, PadRadius * 0.66f), arm, (last & Buttons.Down) != 0, "▼");
@@ -198,12 +206,45 @@ namespace PhantasyStar2
         {
             if (size < 1f)                                          // Start: wide and low
             {
-                float w = Unit * 1.7f, h = Unit * 0.6f;
-                DrawPad(new Rect(c.x - w / 2, c.y - h / 2, w, h), down, text, (int)(Unit * 0.24f));
+                float w = StartSize.x, h = StartSize.y;
+                DrawPad(new Rect(c.x - w / 2, c.y - h / 2, w, h), down, text, (int)(h * 0.42f));
                 return;
             }
-            float s = ButtonRadius * 2;
-            DrawPad(new Rect(c.x - s / 2, c.y - s / 2, s, s), down, text, (int)(Unit * 0.4f));
+            // round: a dark rim, the button lighter while held
+            Disc(c, ButtonRadius * 1.08f, new Color(0, 0, 0, 0.4f));
+            Disc(c, ButtonRadius, down ? new Color(0.85f, 0.87f, 0.95f, 0.65f) : new Color(0.22f, 0.25f, 0.32f, 0.6f));
+            label.fontSize = (int)(Unit * 0.5f);
+            var r = new Rect(c.x - ButtonRadius, c.y - ButtonRadius, ButtonRadius * 2, ButtonRadius * 2);
+            float o = Mathf.Max(1f, label.fontSize * 0.08f);
+            GUI.color = new Color(0, 0, 0, 0.8f);
+            GUI.Label(new Rect(r.x + o, r.y + o, r.width, r.height), text, label);
+            GUI.color = new Color(1, 1, 1, down ? 1f : 0.9f);
+            GUI.Label(r, text, label);
+        }
+
+        static Texture2D disc;
+
+        /// <summary>A filled circle (soft edged, a little lighter at the top), tinted.</summary>
+        static void Disc(Vector2 c, float radius, Color tint)
+        {
+            if (disc == null)
+            {
+                const int N = 128;
+                disc = new Texture2D(N, N, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear };
+                var px = new Color32[N * N];
+                for (int y = 0; y < N; y++)
+                    for (int x = 0; x < N; x++)
+                    {
+                        float dx = (x + 0.5f) / N * 2 - 1, dy = (y + 0.5f) / N * 2 - 1, d = Mathf.Sqrt(dx * dx + dy * dy);
+                        float a = Mathf.Clamp01((1 - d) * N / 3f);
+                        float v = Mathf.Lerp(0.8f, 1f, (dy + 1) / 2) * (d > 0.86f ? 1.15f : 1f);
+                        px[y * N + x] = new Color(Mathf.Min(1, v), Mathf.Min(1, v), Mathf.Min(1, v), a);
+                    }
+                disc.SetPixels32(px);
+                disc.Apply(true, true);
+            }
+            GUI.color = tint;
+            GUI.DrawTexture(new Rect(c.x - radius, c.y - radius, radius * 2, radius * 2), disc);
         }
     }
 }
