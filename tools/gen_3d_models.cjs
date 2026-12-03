@@ -14,7 +14,7 @@ const path = require('path');
 const fs = require('fs');
 const { NodeIO } = require('@gltf-transform/core');
 const { ALL_EXTENSIONS } = require('@gltf-transform/extensions');
-const { weld, simplify, prune, dequantize, mergeDocuments, normals } = require('@gltf-transform/functions');
+const { weld, simplify, prune, dequantize, mergeDocuments, normals, compactPrimitive } = require('@gltf-transform/functions');
 const { MeshoptDecoder, MeshoptSimplifier } = require('meshoptimizer');
 
 const root = path.resolve(process.argv[2]);
@@ -39,6 +39,7 @@ const jobs = [
     ['b_unit', path.join(B, '09_unit', 'model.glb'), 12000],
     ['b_flower_pot', path.join(B, '10_flower_pot', 'model.glb'), 10000],
     ['o_mountain', path.join(O, '01_mountain', 'model.glb'), 6000],   // (the overworld's tubes are made in Ps2World3D)
+    ['o_pines', path.join(O, '02_pines', 'model.glb'), 2500],
     ['s_weapon', path.join(B, 'signs', 'sign_weapon.glb'), 0],
     ['s_item', path.join(B, 'signs', 'sign_item.glb'), 0],
     ['s_armor', path.join(B, 'signs', 'sign_armor.glb'), 0],
@@ -75,11 +76,25 @@ function triangles(doc) {
         if (want > 0 && before > want) {
             // the towers and the flower pot came through Blender, which split every corner by its
             // normal: the normals off first, so the corners join again and the shape can be cut down
-            const split = /tower|flower/.test(name);
+            const split = /tower|flower|pines/.test(name);
             if (split)
                 for (const m of doc.getRoot().listMeshes())
                     for (const p of m.listPrimitives()) p.setAttribute('NORMAL', null);
-            await doc.transform(weld(), simplify({ simplifier: MeshoptSimplifier, ratio: want / before, error: 0.02 }));
+            if (/pines/.test(name)) {
+                // the pine clump: thousands of needles, each cut apart by the texture's seams, which
+                // the careful cut keeps (15,000 at best); the sloppy one ignores them
+                await doc.transform(weld());
+                for (const m of doc.getRoot().listMeshes())
+                    for (const p of m.listPrimitives()) {
+                        const pos = p.getAttribute('POSITION'), idx = p.getIndices();
+                        const ii = new Uint32Array(idx.getArray());
+                        const share = want / before;
+                        const [out] = MeshoptSimplifier.simplifySloppy(ii, new Float32Array(pos.getArray()), 3, null, Math.floor(ii.length * share / 3) * 3, 0.3);
+                        idx.setArray(new Uint32Array(out));
+                        compactPrimitive(p);
+                    }
+            } else
+                await doc.transform(weld(), simplify({ simplifier: MeshoptSimplifier, ratio: want / before, error: 0.02 }));
             if (split) await doc.transform(normals({ overwrite: true }));
         }
         // the animations: same bone names in their own files

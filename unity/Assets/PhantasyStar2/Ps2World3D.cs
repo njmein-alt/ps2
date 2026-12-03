@@ -847,7 +847,7 @@ namespace PhantasyStar2
                 {
                     int k = (y >> 6) * across + (x >> 6);
                     Color32 c = default;
-                    if (!standing[k] && !(overland && IsMountain(fg[k])) && !(townBlocks && fg[k] == FrontGrass) && !(bushes && (fg[k] == Bushes || IsTree(fg[k]))) && !(townBlocks && IsWall(fg[k]))) c = Px(1, fg[k], x & 63, y & 63);
+                    if (!standing[k] && !(overland && (IsMountain(fg[k]) || IsPines(fg[k]))) && !(townBlocks && fg[k] == FrontGrass) && !(bushes && (fg[k] == Bushes || IsTree(fg[k]))) && !(townBlocks && IsWall(fg[k]))) c = Px(1, fg[k], x & 63, y & 63);
                     if (c.a == 0 && townBlocks && fg[k] == FlowerPot) c = Px(0, Paving, x & 63, y & 63);   // (the pot stands on paving, not the grass under it)
                     if (field && c.a != 0 && IsMeadow(k))
                         grassy[(H2 - 1 - y) * W2 + x] = GrassColour(c) || (fg[k] == Tree || fg[k] == Bushes) && Ledge(c);
@@ -1024,12 +1024,13 @@ namespace PhantasyStar2
         }
 
         // ---- the Motavia overworld (not in the original) -----------------------------------------
-        // With the original's graphics its mountains are the Tripo peak (o_mountain, one a block,
-        // turned and sized each its own way) and its tubes are glass over the original's tube floor,
+        // With the original's graphics its mountains are the Tripo peak (o_mountain) and its forests
+        // the Tripo pine clump (o_pines), one a block, turned and sized each its own way; its tubes are glass over the original's tube floor,
         // joined block to block as the floor runs. (The Blender tube pieces in
         // tripo/overland/motavia/tubes are thin pipes, a third of a block across; the party walks
         // inside these tubes, a whole block wide, so they are made here in the same colours.)
         static bool IsMountain(int b) => b >= 0x4C && b <= 0x4F || b >= 0x82 && b <= 0x86;
+        static bool IsPines(int b) => b >= 0x65 && b <= 0x6E;
         static bool IsTubeFloor(int b) => b >= 0x8D && b <= 0x91 || b >= 0x96 && b <= 0x99 || b >= 0xA2 && b <= 0xA5;   // (back layer)
         const float TubeR = 0.44f;
         readonly List<(GameObject go, int bx, int by)> mountains = new List<(GameObject, int, int)>();
@@ -1041,10 +1042,14 @@ namespace PhantasyStar2
             for (int by = 0; by < down; by++)
                 for (int bx = 0; bx < across; bx++)
                 {
-                    if (!IsMountain(fg[by * across + bx])) continue;
-                    var m = Place("o_mountain", town.transform, rnd.Next(360), 1.45f * (0.85f + 0.35f * (float)rnd.NextDouble()));
-                    if (m == null) return;
-                    m.transform.position = At(bx * 32 + 16 + rnd.Next(-4, 5), by * 32 + 30 + rnd.Next(0, 6));
+                    int b = fg[by * across + bx];
+                    bool peak = IsMountain(b);
+                    if (!peak && !IsPines(b)) continue;
+                    var m = peak ? Place("o_mountain", town.transform, rnd.Next(360), 1.45f * (0.85f + 0.35f * (float)rnd.NextDouble()))
+                                 : Place("o_pines", town.transform, rnd.Next(360), 1.05f * (0.85f + 0.3f * (float)rnd.NextDouble()));
+                    if (m == null) continue;
+                    m.transform.position = peak ? At(bx * 32 + 16 + rnd.Next(-4, 5), by * 32 + 30 + rnd.Next(0, 6))
+                                                : At(bx * 32 + 16 + rnd.Next(-3, 4), by * 32 + 30 + rnd.Next(-2, 3));
                     mountains.Add((m, bx, by));
                 }
 
