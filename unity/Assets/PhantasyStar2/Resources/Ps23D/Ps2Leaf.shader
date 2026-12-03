@@ -7,6 +7,7 @@ Shader "Ps2/Leaf"
     {
         _MainTex ("Leaves", 2D) = "white" {}
         _Scale ("Pictures a unit", Float) = 1.4
+        _Color ("Tint", Color) = (1,1,1,1)
     }
     SubShader
     {
@@ -16,6 +17,7 @@ Shader "Ps2/Leaf"
         #pragma surface surf Wrap fullforwardshadows addshadow noambient vertex:vert
         sampler2D _MainTex;
         float _Scale;
+        fixed4 _Color;
         struct Input { float3 wpos; float3 wnorm; float4 color : COLOR; };
 
         void vert(inout appdata_full v, out Input o)
@@ -37,7 +39,7 @@ Shader "Ps2/Leaf"
             w /= w.x + w.y + w.z;
             float3 p = IN.wpos * _Scale;
             fixed3 c = tex2D(_MainTex, p.zy).rgb * w.x + tex2D(_MainTex, p.xz).rgb * w.y + tex2D(_MainTex, p.xy).rgb * w.z;
-            c *= IN.color.rgb * 1.45;
+            c *= IN.color.rgb * 1.45 * _Color.rgb;
             o.Albedo = c;
             o.Emission = c * 0.42;
             o.Alpha = 1;

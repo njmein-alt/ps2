@@ -4,8 +4,10 @@
 //   - the buildings: the Tripo models (Resources/Ps23D/b_*.glb, tools/gen_3d_models.cjs), placed
 //     by the map's building blocks;
 //   - the party: the Tripo models (p_N.glb), walking;
-//   - the bushes: heaps of lumpy balls made here (BushMesh), leaves from tools/gen_3d_bush.py;
-//   - everything else (townspeople, trees, the central tower): flat cut-outs facing the camera.
+//   - the bushes and trees: heaps of lumpy balls made here (BushMesh, TreeMesh), leaves from
+//     tools/gen_3d_bush.py; the town walls stood up (Walls);
+//   - the townspeople: their original sprites scaled up and made round (PersonAt);
+//   - everything else (animals, chests, the central tower): flat cut-outs facing the camera.
 // One unit is one 32 px block; the map's x goes along X, its y along -Z.
 using System;
 using System.Collections.Generic;
@@ -319,6 +321,240 @@ namespace PhantasyStar2
             return bushMeshes[n] = m;
         }
 
+        // ---- the trees: the big tree (0x23), the small trees in the bright squares (0x7E-0x85, up to
+        // four a block), the bare tree (0x22) -----------------------------------------------------
+        const int TreeBig = 0, TreeSmall = 1, TreeBare = 2, TreeShapes = 4;
+        static readonly Mesh[] treeMeshes = new Mesh[3 * TreeShapes];
+
+        static bool IsTree(int block) => block == 0x22 || block == 0x23 || block >= 0x7E && block <= 0x85;
+
+        /// <summary>A tree with its foot at the origin, in units: submesh 0 the leaves (heaps of
+        /// lumpy balls, as the bushes), submesh 1 the trunk and branches.</summary>
+        static Mesh TreeMesh(int style, int n)
+        {
+            int key = style * TreeShapes + n;
+            if (treeMeshes[key] != null) return treeMeshes[key];
+            var rnd = new System.Random(777 + key * 31);
+            float R() => (float)rnd.NextDouble();
+            var lv = new List<Vector3>(); var lc = new List<Color>(); var lt = new List<int>();
+            var bv = new List<Vector3>(); var bn = new List<Vector3>(); var bu = new List<Vector2>(); var bt = new List<int>();
+
+            void Tube(Vector3 a, Vector3 b, float ra, float rb)
+            {
+                const int Sides = 8;
+                var axis = (b - a).normalized;
+                var side = Vector3.Cross(axis, Mathf.Abs(axis.y) > 0.9f ? Vector3.right : Vector3.up).normalized;
+                var side2 = Vector3.Cross(axis, side);
+                int first = bv.Count;
+                float len = (b - a).magnitude;
+                for (int e = 0; e < 2; e++)
+                    for (int s = 0; s <= Sides; s++)
+                    {
+                        float ang = s * 2 * Mathf.PI / Sides;
+                        var dir = side * Mathf.Cos(ang) + side2 * Mathf.Sin(ang);
+                        bv.Add((e == 0 ? a : b) + dir * (e == 0 ? ra : rb));
+                        bn.Add(dir);
+                        bu.Add(new Vector2(s / (float)Sides, e * len * 3));
+                    }
+                for (int s = 0; s < Sides; s++)
+                {
+                    int i0 = first + s, i1 = i0 + 1, j0 = i0 + Sides + 1, j1 = j0 + 1;
+                    var out_ = bn[i0] + bn[i1];
+                    if (Vector3.Dot(Vector3.Cross(bv[i1] - bv[i0], bv[j0] - bv[i0]), out_) >= 0) bt.AddRange(new[] { i0, i1, j0, i1, j1, j0 });
+                    else bt.AddRange(new[] { i0, j0, i1, i1, j0, j1 });
+                }
+            }
+            void Branch(Vector3 from, Vector3 dir, float len, float r, int depth)
+            {
+                var to = from + dir * len;
+                Tube(from, to, r, r * 0.65f);
+                if (depth == 0) return;
+                for (int i = 0, k = 2 + rnd.Next(2); i < k; i++)
+                {
+                    var d = (dir + new Vector3(R() - 0.5f, R() * 0.6f, R() - 0.5f) * 1.3f).normalized;
+                    Branch(to, d, len * (0.55f + 0.2f * R()), r * 0.6f, depth - 1);
+                }
+            }
+
+            var balls = new List<(Vector3 c, float r)>();
+            void Ring(int count, float dist, float y, float r)
+            {
+                float a0 = R() * 6.283f;
+                for (int i = 0; i < count; i++)
+                {
+                    float a = a0 + i * 6.283f / count + (R() - 0.5f) * 0.4f, d = dist * (0.9f + 0.2f * R());
+                    balls.Add((new Vector3(Mathf.Cos(a) * d, y + (R() - 0.5f) * 0.05f, Mathf.Sin(a) * d), r * (0.85f + 0.3f * R())));
+                }
+            }
+            if (style == TreeBig)
+            {
+                Tube(Vector3.zero, new Vector3(0, 0.6f, 0), 0.075f, 0.05f);
+                balls.Add((new Vector3(0, 0.85f, 0), 0.3f));
+                Ring(7, 0.25f, 0.62f, 0.19f);
+                Ring(6, 0.22f, 0.9f, 0.19f);
+                Ring(4, 0.13f, 1.12f, 0.16f);
+                balls.Add((new Vector3((R() - 0.5f) * 0.06f, 1.26f, (R() - 0.5f) * 0.06f), 0.12f));
+            }
+            else if (style == TreeSmall)
+            {
+                Tube(Vector3.zero, new Vector3(0, 0.3f, 0), 0.045f, 0.035f);
+                balls.Add((new Vector3(0, 0.42f, 0), 0.19f));
+                Ring(6, 0.14f, 0.34f, 0.13f);
+                Ring(4, 0.09f, 0.5f, 0.12f);
+                balls.Add((new Vector3(0, 0.6f, 0), 0.09f));
+            }
+            else
+            {
+                Tube(Vector3.zero, new Vector3(0, 0.45f, 0), 0.06f, 0.045f);
+                var top = new Vector3(0, 0.45f, 0);
+                Branch(top, new Vector3((R() - 0.5f) * 0.3f, 1, (R() - 0.5f) * 0.3f).normalized, 0.3f, 0.045f, 2);
+                for (int i = 0; i < 2; i++)
+                    Branch(new Vector3(0, 0.25f + 0.1f * i, 0), new Vector3(Mathf.Cos(i * 3.1f + R()), 0.8f, Mathf.Sin(i * 3.1f + R())).normalized, 0.22f, 0.03f, 1);
+            }
+
+            var ln = new Vector3[0];
+            if (balls.Count > 0)
+            {
+                var waves = new (Vector3 k, float phase, float amp)[14];
+                for (int i = 0; i < waves.Length; i++)
+                {
+                    var k = new Vector3(R() - 0.5f, R() - 0.5f, R() - 0.5f).normalized * (i < 7 ? 24f + R() * 8 : 45f + R() * 14);
+                    waves[i] = (k, R() * 6.283f, i < 7 ? 0.014f : 0.008f);
+                }
+                float lowY = float.MaxValue, highY = 0;
+                var centre = Vector3.zero;
+                foreach (var (c, r) in balls) { lowY = Mathf.Min(lowY, c.y - r); highY = Mathf.Max(highY, c.y + r); centre += c; }
+                centre /= balls.Count;
+                var (sv, st) = Sphere();
+                for (int b = 0; b < balls.Count; b++)
+                {
+                    var (c, r) = balls[b];
+                    int first = lv.Count;
+                    var inside = new bool[sv.Length];
+                    for (int i = 0; i < sv.Length; i++)
+                    {
+                        var p = c + sv[i] * r;
+                        float s = 0; foreach (var w in waves) s += Mathf.Sin(Vector3.Dot(p, w.k) + w.phase) * w.amp;
+                        p += sv[i] * s * (r / 0.3f);
+                        float deep = 1f;
+                        for (int o = 0; o < balls.Count; o++)
+                        {
+                            if (o == b) continue;
+                            float q = (p - balls[o].c).magnitude / balls[o].r;
+                            if (q < 0.97f) inside[i] = true;
+                            deep = Mathf.Min(deep, Mathf.Lerp(0.7f, 1f, Mathf.Clamp01((q - 0.95f) / 0.35f)));
+                        }
+                        float low = Mathf.Lerp(0.55f, 1f, Mathf.Clamp01((p.y - lowY) / ((highY - lowY) * 0.8f)));
+                        float shade = deep * low * (0.92f + 0.16f * R());
+                        lv.Add(p);
+                        lc.Add(new Color(shade, shade, shade * 0.95f, 1));
+                    }
+                    for (int i = 0; i < st.Length; i += 3)
+                        if (!(inside[st[i]] && inside[st[i + 1]] && inside[st[i + 2]]))
+                        { lt.Add(first + st[i]); lt.Add(first + st[i + 1]); lt.Add(first + st[i + 2]); }
+                }
+                // normals: the leaves' own, leaning out from the crown's middle
+                var tmp = new Mesh();
+                tmp.SetVertices(lv); tmp.SetTriangles(lt, 0); tmp.RecalculateNormals();
+                ln = tmp.normals;
+                UnityEngine.Object.Destroy(tmp);
+                for (int i = 0; i < ln.Length; i++) ln[i] = Vector3.Lerp(ln[i], (lv[i] - centre).normalized, 0.4f).normalized;
+            }
+
+            var v = new List<Vector3>(lv); v.AddRange(bv);
+            var nn = new List<Vector3>(ln); nn.AddRange(bn);
+            var cc = new List<Color>(lc); for (int i = 0; i < bv.Count; i++) cc.Add(Color.white);
+            var uu = new List<Vector2>(); for (int i = 0; i < lv.Count; i++) uu.Add(Vector2.zero); uu.AddRange(bu);
+            var m = new Mesh { name = "tree " + key, subMeshCount = 2 };
+            m.SetVertices(v); m.SetNormals(nn); m.SetColors(cc); m.SetUVs(0, uu);
+            m.SetTriangles(lt, 0);
+            var shifted = new List<int>(bt.Count); foreach (var i in bt) shifted.Add(i + lv.Count);
+            m.SetTriangles(shifted, 1);
+            m.RecalculateBounds();
+            return treeMeshes[key] = m;
+        }
+
+        /// <summary>The town's trees: each tree block's trees, 3D, where its picture has them, the
+        /// leaves the bush leaves tinted to the picture's green, the bark the picture's trunk colour.</summary>
+        void Trees(Ps2Game g, int across, int down, Func<int, int, int, int, Color32> Px)
+        {
+            byte[] fg = g.layout_fg;
+            var leaves = Leaves3D();
+            if (leaves == null || leaf == null) return;
+            var rnd = new System.Random(g.map * 104729 + 5);
+            var mats = new Dictionary<int, Material[]>();
+            Color Mean(int block, Func<Color32, bool> take)
+            {
+                float r = 0, gg = 0, b = 0; int n = 0;
+                for (int y = 0; y < 64; y++)
+                    for (int x = 0; x < 64; x++)
+                    {
+                        var c = Px(1, block, x, y);
+                        if (c.a > 127 && take(c)) { r += c.r; gg += c.g; b += c.b; n++; }
+                    }
+                return n == 0 ? new Color(0.4f, 0.3f, 0.2f) : new Color(r / n / 255f, gg / n / 255f, b / n / 255f);
+            }
+            bool Trunk(Color32 c) => c.r > c.g && c.r > 50 && c.b < 90;
+            Material[] Mats(int block)
+            {
+                int style = block == 0x23 ? TreeBig : block == 0x22 ? TreeBare : TreeSmall;
+                if (mats.TryGetValue(style, out var m)) return m;
+                var bark = Mean(block, Trunk);
+                var btex = new Texture2D(16, 64, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Bilinear };
+                var bpx = new Color32[16 * 64];
+                var br = new System.Random(block);
+                var streak = new float[16];
+                for (int x = 0; x < 16; x++) streak[x] = 0.75f + 0.4f * (float)br.NextDouble();
+                for (int y = 0; y < 64; y++)
+                    for (int x = 0; x < 16; x++)
+                    {
+                        float f = streak[x] * (0.9f + 0.2f * (float)br.NextDouble());
+                        bpx[y * 16 + x] = new Color(bark.r * f, bark.g * f, bark.b * f, 1);
+                    }
+                btex.SetPixels32(bpx);
+                btex.Apply(true, true);
+                townOwned.Add(btex);
+                var bmat = new Material(lit) { mainTexture = btex };
+                townOwned.Add(bmat);
+                var green = Mean(block, c => c.g > c.r * 1.15f && c.g > c.b && c.g < 170 && !GrassColour(c));
+                var bushGreen = new Color(57 / 255f, 91 / 255f, 30 / 255f);
+                var lmat = new Material(leaf) { mainTexture = leaves };
+                lmat.SetFloat("_Scale", 0.3f);
+                lmat.SetColor("_Color", new Color(Mathf.Clamp(green.r / bushGreen.r, 0.5f, 2f), Mathf.Clamp(green.g / bushGreen.g, 0.5f, 2f), Mathf.Clamp(green.b / bushGreen.b, 0.5f, 2f), 1));
+                townOwned.Add(lmat);
+                return mats[style] = new[] { lmat, bmat };
+            }
+            void Put(int block, int style, float x, float y, float scale)
+            {
+                var go = new GameObject("tree");
+                go.transform.SetParent(town.transform, false);
+                go.AddComponent<MeshFilter>().sharedMesh = TreeMesh(style, rnd.Next(TreeShapes));
+                go.AddComponent<MeshRenderer>().sharedMaterials = Mats(block);
+                float s = scale * (0.92f + 0.16f * (float)rnd.NextDouble());
+                go.transform.localScale = new Vector3(s, s * (0.93f + 0.14f * (float)rnd.NextDouble()), s);
+                go.transform.rotation = Quaternion.Euler(0, rnd.Next(360), 0);
+                go.transform.position = At(x, y);
+            }
+            for (int by = 0; by < down; by++)
+                for (int bx = 0; bx < across; bx++)
+                {
+                    int b = fg[by * across + bx];
+                    if (!IsTree(b)) continue;
+                    if (b == 0x23) { Put(b, TreeBig, bx * 32 + 16, by * 32 + 29, 0.85f); continue; }
+                    if (b == 0x22) { Put(b, TreeBare, bx * 32 + 16, by * 32 + 30, 1.3f); continue; }
+                    for (int qy = 0; qy < 2; qy++)                              // a small tree where a quarter has a trunk
+                        for (int qx = 0; qx < 2; qx++)
+                        {
+                            int n = 0, sx = 0, my = 0;
+                            for (int y = 0; y < 32; y++)
+                                for (int x = 0; x < 32; x++)
+                                    if (Trunk(Px(1, b, qx * 32 + x, qy * 32 + y))) { n++; sx += qx * 32 + x; my = Math.Max(my, qy * 32 + y); }
+                            if (n < 8) continue;
+                            Put(b, TreeSmall, bx * 32 + (sx / (float)n + 0.5f) / 2, by * 32 + (my + 1) / 2f, 0.95f);
+                        }
+                }
+        }
+
         static Vector3[] sphereV;
         static int[] sphereT;
 
@@ -361,13 +597,14 @@ namespace PhantasyStar2
         }
 
         // ---- the town walls (blocks 0x2C to 0x51: straight pieces, ends and corners) -------------
-        const float WallUp = 0.5f;                     // how tall, in units (a 32 px block)
+        const float WallUp = 0.9f;                     // how tall, in units (a 32 px block)
+        const int WallThin = 14;                       // how thick, in px at 64 a block (the painted wall is thicker)
 
         static bool IsWall(int block) => block >= 0x2C && block <= 0x51;
 
-        /// <summary>The town's walls stood up: their tops are the wall blocks' own pictures, raised;
-        /// their sides go down round every edge of the painted wall, in a picture made from the
-        /// wall's own stripes (across a straight piece), with a joint every block.</summary>
+        /// <summary>The town's walls stood up, tall and thinner than painted: the middle of each wall
+        /// block's shape (its corners and ends too), topped with the wall's own stripes squeezed in,
+        /// the sides in a picture of the same stripes running down, with a joint every block.</summary>
         void Walls(Ps2Game g, int across, int down, Func<int, int, int, int, Color32> Px)
         {
             byte[] fg = g.layout_fg;
@@ -377,6 +614,51 @@ namespace PhantasyStar2
                 if (IsWall(fg[k]) && !slot.ContainsKey(fg[k])) { slot[fg[k]] = ids.Count; ids.Add(fg[k]); }
             if (ids.Count == 0) return;
 
+            // the stripes across a straight piece of wall (0x2E, the left wall's middle), edge to middle
+            int r0 = 0, r1 = 63;
+            while (r0 < 63 && Px(1, 0x2E, r0, 32).a <= 127) r0++;
+            while (r1 > r0 && Px(1, 0x2E, r1, 32).a <= 127) r1--;
+            int half = Math.Max(2, (r1 - r0 + 1) / 2);
+            float thin = Math.Min(half, WallThin / 2f);                  // half the wall's new thickness, px
+
+            // each block's top made thinner: what is more than (half - thin) px in from the painted
+            // wall's edge, coloured by the stripes squeezed into the thinner wall
+            var tops = new Color32[ids.Count][];
+            for (int i = 0; i < ids.Count; i++)
+            {
+                var d = new float[64 * 64];
+                for (int y = 0; y < 64; y++)
+                    for (int x = 0; x < 64; x++) d[y * 64 + x] = Px(1, ids[i], x, y).a > 127 ? 999f : 0f;
+                for (int y = 0; y < 64; y++)                                  // distance in from the edge (the
+                    for (int x = 0; x < 64; x++)                              // block's own edge does not count)
+                    {
+                        int k = y * 64 + x;
+                        if (x > 0) d[k] = Mathf.Min(d[k], d[k - 1] + 1);
+                        if (y > 0) d[k] = Mathf.Min(d[k], d[k - 64] + 1);
+                        if (x > 0 && y > 0) d[k] = Mathf.Min(d[k], d[k - 65] + 1.414f);
+                        if (x < 63 && y > 0) d[k] = Mathf.Min(d[k], d[k - 63] + 1.414f);
+                    }
+                for (int y = 63; y >= 0; y--)
+                    for (int x = 63; x >= 0; x--)
+                    {
+                        int k = y * 64 + x;
+                        if (x < 63) d[k] = Mathf.Min(d[k], d[k + 1] + 1);
+                        if (y < 63) d[k] = Mathf.Min(d[k], d[k + 64] + 1);
+                        if (x < 63 && y < 63) d[k] = Mathf.Min(d[k], d[k + 65] + 1.414f);
+                        if (x > 0 && y < 63) d[k] = Mathf.Min(d[k], d[k + 63] + 1.414f);
+                    }
+                var t = tops[i] = new Color32[64 * 64];
+                float cut = half - thin;
+                for (int k = 0; k < t.Length; k++)
+                {
+                    if (d[k] <= cut) continue;
+                    int s = Mathf.Clamp(Mathf.RoundToInt((d[k] - cut) * half / thin) - 1, 0, half - 1);
+                    var c = Px(1, 0x2E, r0 + s, 32);
+                    c.a = 255;
+                    t[k] = c;
+                }
+            }
+
             // the tops' pictures side by side, each with a pixel of its own edge round it
             const int Cell = 66;
             int cols = Math.Min(8, ids.Count), rows = (ids.Count + cols - 1) / cols, AW = cols * Cell, AH = rows * Cell;
@@ -385,8 +667,7 @@ namespace PhantasyStar2
                 for (int y = -1; y <= 64; y++)
                     for (int x = -1; x <= 64; x++)
                     {
-                        var c = Px(1, ids[i], Mathf.Clamp(x, 0, 63), Mathf.Clamp(y, 0, 63));
-                        c.a = c.a > 127 ? (byte)255 : (byte)0;
+                        var c = tops[i][Mathf.Clamp(y, 0, 63) * 64 + Mathf.Clamp(x, 0, 63)];
                         apx[(AH - 1 - ((i / cols) * Cell + 1 + y)) * AW + (i % cols) * Cell + 1 + x] = c;
                     }
             var atlas = new Texture2D(AW, AH, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
@@ -405,7 +686,7 @@ namespace PhantasyStar2
                     if (!IsWall(b)) continue;
                     for (int y = 0; y < 64; y++)
                         for (int x = 0; x < 64; x++)
-                            wall[(by * 64 + y) * W2 + bx * 64 + x] = Px(1, b, x, y).a > 127;
+                            wall[(by * 64 + y) * W2 + bx * 64 + x] = tops[slot[b]][y * 64 + x].a > 0;
                     int i = slot[b], n = tv.Count;
                     float u0 = ((i % cols) * Cell + 1f) / AW, u1 = ((i % cols) * Cell + 65f) / AW;
                     float v1 = (AH - ((i / cols) * Cell + 1f)) / AH, v0 = (AH - ((i / cols) * Cell + 65f)) / AH;
@@ -468,9 +749,6 @@ namespace PhantasyStar2
             // the sides' picture: the stripes across a straight piece of wall (0x2E, the left wall's
             // middle) running along, top to bottom, with a dark joint at each block
             const int SW = 64, SH = 64;
-            int r0 = 0, r1 = 63;
-            while (r0 < 63 && Px(1, 0x2E, r0, 32).a <= 127) r0++;
-            while (r1 > r0 && Px(1, 0x2E, r1, 32).a <= 127) r1--;
             var spx = new Color32[SW * SH];
             for (int y = 0; y < SH; y++)
                 for (int x = 0; x < SW; x++)
@@ -553,7 +831,7 @@ namespace PhantasyStar2
                 {
                     int k = (y >> 6) * across + (x >> 6);
                     Color32 c = default;
-                    if (!standing[k] && fg[k] != FrontGrass && !(bushes && fg[k] == Bushes) && !IsWall(fg[k])) c = Px(1, fg[k], x & 63, y & 63);
+                    if (!standing[k] && fg[k] != FrontGrass && !(bushes && (fg[k] == Bushes || IsTree(fg[k]))) && !IsWall(fg[k])) c = Px(1, fg[k], x & 63, y & 63);
                     if (field && c.a != 0 && IsMeadow(k))
                         grassy[(H2 - 1 - y) * W2 + x] = GrassColour(c) || (fg[k] == Tree || fg[k] == Bushes) && Ledge(c);
                     bool see = false;                                       // the meadow shows here
@@ -603,6 +881,7 @@ namespace PhantasyStar2
             Lying("around", etex, lit, (wide / 2f - Around) * 32, (deep / 2f - Around) * 32, wide * 32, deep * 32, -0.02f, new Vector2(wide / (float)each, deep / (float)each));
 
             Walls(g, across, down, Px);
+            if (bushes) Trees(g, across, down, Px);
 
             if (bushes)
             {   // two bushes a block, where the block's picture has them (one above the other, right of
@@ -897,7 +1176,7 @@ namespace PhantasyStar2
             }
         }
 
-        // ---- townspeople: their gen2 sprites made round ----------------------------------------
+        // ---- townspeople: the original's sprites, scaled up and made round ----------------------------------------
         // Each row of the sprite's front picture becomes a rounded slice as wide as the figure is
         // there (two slices where the legs part); the front picture is laid on the front, the back
         // picture on the back. The legs swing from the hip as they walk.
@@ -926,13 +1205,45 @@ namespace PhantasyStar2
         readonly Dictionary<string, PersonKind> kinds = new Dictionary<string, PersonKind>();
         readonly Dictionary<int, Person> persons = new Dictionary<int, Person>();
 
-        PersonKind Kind(string key, Texture2D tex, int cells)
+        /// <summary>Scale2x (EPX): twice the size, the stairs along a slanting edge made smooth and
+        /// the edges kept sharp. `px` is w x h, rows from the top.</summary>
+        static Color32[] Scale2x(Color32[] px, int w, int h)
+        {
+            var o = new Color32[w * h * 4];
+            bool Same(Color32 a, Color32 b) => a.a == 0 && b.a == 0 || a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a;
+            Color32 At2(int x, int y) => x < 0 || y < 0 || x >= w || y >= h ? default : px[y * w + x];
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    Color32 e = px[y * w + x], b = At2(x, y - 1), d = At2(x - 1, y), f = At2(x + 1, y), hh = At2(x, y + 1);
+                    int i = (y * 2) * w * 2 + x * 2;
+                    o[i] = Same(d, b) && !Same(b, f) && !Same(d, hh) ? d : e;
+                    o[i + 1] = Same(b, f) && !Same(b, d) && !Same(f, hh) ? f : e;
+                    o[i + w * 2] = Same(d, hh) && !Same(d, b) && !Same(hh, f) ? d : e;
+                    o[i + w * 2 + 1] = Same(hh, f) && !Same(d, hh) && !Same(b, f) ? f : e;
+                }
+            return o;
+        }
+
+        /// <summary>A kind of townsperson, from the original's sprite sheet (Ps2Art), scaled up four
+        /// times (Scale2x twice): 128 px a unit.</summary>
+        PersonKind Kind(string key, Ps2Sheet sheet)
         {
             if (kinds.TryGetValue(key, out var kind)) return kind;
-            int cw = tex.width / cells, ch = tex.height;
-            var src = tex.GetPixels32();
-            Color32 P(int cell, int x, int y) => src[(ch - 1 - y) * tex.width + cell * cw + x];       // y from the top
-            int front = cells >= 12 ? 4 : 0, back = cells >= 12 ? 1 : 0;
+            int cells = Math.Max(1, sheet.frames);
+            int ow = sheet.cellW, oh = sheet.cellH;
+            Color32[] Cell(int c)
+            {
+                var a = new Color32[ow * oh];
+                int cx = (c % sheet.cols) * ow, cy = (c / sheet.cols) * oh;
+                for (int y = 0; y < oh; y++)
+                    for (int x = 0; x < ow; x++) a[y * ow + x] = sheet.img.px[(cy + y) * sheet.img.w + cx + x];
+                return Scale2x(Scale2x(a, ow, oh), ow * 2, oh * 2);
+            }
+            int cw = ow * 4, ch = oh * 4;
+            var pics = new[] { Cell(cells >= 12 ? 4 : 0), Cell(cells >= 12 ? 1 : 0) };
+            Color32 P(int cell, int x, int y) => pics[cell][y * cw + x];                          // y from the top
+            int front = 0, back = 1;
             int Count(int cell) { int n = 0; for (int y = 0; y < ch; y++) for (int x = 0; x < cw; x++) if (P(cell, x, y).a > 128) n++; return n; }
             if (Count(back) < Count(front) * 0.6f) back = front;              // no back picture (the child)
 
@@ -948,7 +1259,24 @@ namespace PhantasyStar2
                     px[i + x] = f; on[i + x] = f.a > 128;
                     px[i + cw + x] = b; on[i + cw + x] = b.a > 128;
                 }
-            for (int pass = 0; pass < 8; pass++)
+            // the black outline round the sprite comes off (on a round figure it would be a dark band
+            // down its sides): dark pixels at the edge, a few deep (one original pixel is 4 here)
+            for (int pass = 0; pass < 5; pass++)
+            {
+                var next = (bool[])on.Clone();
+                for (int y = 0; y < ch; y++)
+                    for (int x = 0; x < TW; x++)
+                    {
+                        int i = y * TW + x;
+                        var c = px[i];
+                        if (!on[i] || c.r + c.g + c.b > 90) continue;
+                        bool edge = x == 0 || x == TW - 1 || y == 0 || y == ch - 1 || x == cw || x == cw - 1
+                                    || !on[i - 1] || !on[i + 1] || !on[i - TW] || !on[i + TW];
+                        if (edge) next[i] = false;
+                    }
+                on = next;
+            }
+            for (int pass = 0; pass < 16; pass++)
             {
                 var next = (bool[])on.Clone();
                 for (int y = 0; y < ch; y++)
@@ -982,7 +1310,7 @@ namespace PhantasyStar2
                     if (!C(x)) { x++; continue; }
                     int x0 = x;
                     while (x < cw && C(x)) x++;
-                    if (x - x0 >= 3) runs.Add((x0, x - 1));
+                    if (x - x0 >= 6) runs.Add((x0, x - 1));
                 }
                 return runs;
             }
@@ -1000,18 +1328,18 @@ namespace PhantasyStar2
                 if (runs.Count >= 2 && runs.Exists(r => (r.x0 + r.x1) / 2f < mid) && runs.Exists(r => (r.x0 + r.x1) / 2f >= mid)) hip = y;
                 else break;
             }
-            if (bottom - hip < 4) hip = bottom + 1;                         // feet apart only: no legs to swing
+            if (bottom - hip < 8) hip = bottom + 1;                         // feet apart only: no legs to swing
 
             var parts = new (List<Vector3> v, List<Vector3> n, List<Vector2> u, List<int> t)[3];
             for (int i = 0; i < 3; i++) parts[i] = (new List<Vector3>(), new List<Vector3>(), new List<Vector2>(), new List<int>());
             const int Half = 6;                                              // slices round half a ring
-            float S = 1 / 64f;                                               // a sprite pixel, in units
+            float S = 1 / 128f;                                              // a (scaled) sprite pixel, in units
             // a ring: front half (Half+1 points) then back half (Half+1)
             int Ring(int part, float y, int x0, int x1)
             {
                 var (v, n, u, _) = parts[part];
                 int first = v.Count;
-                float cx = (x0 + x1 + 1) / 2f, hw = (x1 - x0 + 1) / 2f, hd = Mathf.Min(hw * (part == 0 ? 0.75f : 0.9f), 9f);
+                float cx = (x0 + x1 + 1) / 2f, hw = (x1 - x0 + 1) / 2f, hd = Mathf.Min(hw * (part == 0 ? 0.75f : 0.9f), 18f);
                 for (int side = 0; side < 2; side++)
                     for (int k = 0; k <= Half; k++)
                     {
@@ -1046,7 +1374,7 @@ namespace PhantasyStar2
                 var (v, n, u, _) = parts[part];
                 var c = Vector3.zero; var cu = Vector2.zero;
                 for (int k = 0; k < Half * 2 + 2; k++) { c += v[ring + k]; cu += u[ring + k]; }
-                c /= Half * 2 + 2; cu /= Half * 2 + 2;
+                c /= Half * 2 + 2; cu = u[ring + Half / 2];                   // (the front picture's colour: between the two pictures is nothing)
                 int ci = v.Count;
                 v.Add(c); n.Add(up ? Vector3.up : Vector3.down); u.Add(cu);
                 var tl = parts[part].t;
@@ -1062,7 +1390,7 @@ namespace PhantasyStar2
             // follow each run down the rows: a run goes on from the one above if they overlap one to
             // one (and are the same part); else the one above is closed and a new one starts
             var open = new List<(int part, int x0, int x1, int ring)>();
-            for (int y = top; y <= bottom + 1; y += 2)
+            for (int y = top; y <= bottom + 3; y += 4)
             {
                 var runs = y <= bottom ? Runs(y) : new List<(int x0, int x1)>();
                 var now = new List<(int part, int x0, int x1, int ring)>();
@@ -1110,12 +1438,13 @@ namespace PhantasyStar2
             return kinds[key] = kind;
         }
 
-        /// <summary>A townsperson standing at their feet's place on the map (px): `tex` is their gen2
-        /// sheet of `cells` pictures, `cell` the one the game shows now (which way they face).</summary>
-        public void PersonAt(int slot, string key, Texture2D tex, int cells, int cell, float x, float y)
+        /// <summary>A townsperson standing at their feet's place on the map (px): `sheet` is their
+        /// original sprite sheet, `cell` the picture the game shows now (which way they face).</summary>
+        public void PersonAt(int slot, string key, Ps2Sheet sheet, int cell, float x, float y)
         {
-            if (tex == null) return;
-            var kind = Kind(key, tex, cells);
+            if (sheet == null) return;
+            int cells = Math.Max(1, sheet.frames);
+            var kind = Kind(key, sheet);
             if (!persons.TryGetValue(slot, out var p) || p.kind != kind)
             {
                 if (p != null) UnityEngine.Object.Destroy(p.go);
