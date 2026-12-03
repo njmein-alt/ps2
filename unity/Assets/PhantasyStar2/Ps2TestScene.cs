@@ -241,6 +241,12 @@ namespace PhantasyStar2
                         yield return null; yield return null;
                         Log($"script: shot {w[1]} - " + ScriptState());
                         break;
+                    case "walkshot":                                 // walkshot DIR SECONDS FILE: a picture while still walking
+                        scriptHeld = K(w[1]); yield return new WaitForSecondsRealtime(F(2));
+                        ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, w[3]));
+                        yield return null; yield return null; scriptHeld = Buttons.None;
+                        Log($"script: shot {w[3]} - " + ScriptState());
+                        break;
                     case "state": Log("script: state - " + ScriptState()); break;
                     case "camera":                                   // camera YAW PANX PANY: the 3D view turned and dragged (checking it)
                         if (world3D != null) { world3D.ResetView(); world3D.Yaw = F(1); world3D.PanBy(new Vector2(F(2), F(3))); }

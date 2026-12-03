@@ -1184,7 +1184,8 @@ namespace PhantasyStar2
         // ---- townspeople: the original's sprites, scaled up and made round ----------------------------------------
         // Each row of the sprite's front picture becomes a rounded slice as wide as the figure is
         // there (two slices where the legs part); the front picture is laid on the front, the back
-        // picture on the back. The legs swing from the hip as they walk.
+        // picture on the back. The legs swing from the hip as they walk, and the arms (cut off the body
+        // beside the waist's width, from the shoulder down) swing from the shoulder the other way.
 
         static readonly string[] PersonKeys = { "young_man", "young_woman", "old_man", "child", "dezolian", "motavian", "esper", "earthman" };
 
@@ -1193,15 +1194,15 @@ namespace PhantasyStar2
 
         sealed class PersonKind
         {
-            public Mesh body, legL, legR;
-            public Vector3 hipL, hipR;
+            public Mesh body, legL, legR, armL, armR;
+            public Vector3 hipL, hipR, shoulderL, shoulderR;
             public Material mat;
         }
 
         sealed class Person
         {
             public GameObject go;
-            public Transform legL, legR;
+            public Transform legL, legR, armL, armR;
             public PersonKind kind;
             public float phase, yaw, lastX, lastY, still;
             public bool placed, used;
@@ -1325,18 +1326,79 @@ namespace PhantasyStar2
             float mid = 0; int midN = 0;
             for (int y = top; y <= bottom; y++) foreach (var (x0, x1) in Runs(y)) { mid += (x0 + x1 + 1) / 2f; midN++; }
             mid = midN > 0 ? mid / midN : cw / 2f;
-            // the hip: from where the legs are apart to the feet
-            int hip = bottom + 1;
-            for (int y = bottom; y > top + (bottom - top) * 0.45f; y--)
+            // the legs: the sprites draw them touching, a dark line between them down the middle; the
+            // longest such line in the lower half, figure on both sides, runs from the hip down
+            int hip = bottom + 1, split = -1;
             {
-                var runs = Runs(y);
-                if (runs.Count >= 2 && runs.Exists(r => (r.x0 + r.x1) / 2f < mid) && runs.Exists(r => (r.x0 + r.x1) / 2f >= mid)) hip = y;
-                else break;
+                bool Dark(int x, int y) { var c = P(front, x, y); return c.a > 128 && c.r + c.g + c.b < 90; }
+                int from = top + (bottom - top) / 2, bestLen = 0, bestX = -1, bestTop = 0;
+                for (int x = (int)mid - 8; x <= (int)mid + 8; x++)
+                {
+                    int len = 0;
+                    for (int y = bottom; y >= from; y--)
+                    {
+                        if (Dark(x, y) && Solid(x - 6, y) && Solid(x + 6, y)) { if (++len > bestLen) { bestLen = len; bestX = x; bestTop = y; } }
+                        else len = 0;
+                    }
+                }
+                if (bestLen >= 12 && bestLen >= (bottom - from) / 3)
+                {
+                    int x2 = bestX, at = bestTop + bestLen / 2;
+                    while (x2 < cw - 1 && Dark(x2 + 1, at)) x2++;
+                    hip = bestTop; split = (bestX + x2) / 2;
+                }
             }
-            if (bottom - hip < 8) hip = bottom + 1;                         // feet apart only: no legs to swing
 
-            var parts = new (List<Vector3> v, List<Vector3> n, List<Vector2> u, List<int> t)[3];
-            for (int i = 0; i < 3; i++) parts[i] = (new List<Vector3>(), new List<Vector3>(), new List<Vector2>(), new List<int>());
+            // the arms: below the neck (the narrowest row of the upper body), whatever reaches past
+            // the waist (the narrowest row of the lower body) on either side, down to where nothing does
+            int armTop = -1, armBot = -1, c0 = 0, c1 = cw - 1;
+            {
+                (int a, int b) Ext(int y)
+                {
+                    int a = cw, b = -1;
+                    for (int x = 0; x < cw; x++) if (Solid(x, y)) { if (a == cw) a = x; b = x; }
+                    return (a, b);
+                }
+                int h = bottom - top, neck = -1, core = -1, nw = int.MaxValue, coreW = int.MaxValue;
+                for (int y = top + h * 15 / 100; y <= top + h * 45 / 100; y++) { var (a, b) = Ext(y); if (b >= a && b - a <= nw) { nw = b - a; neck = y; } }
+                for (int y = top + h / 2; y <= bottom - h * 15 / 100; y++) { var (a, b) = Ext(y); if (b >= a && b - a < coreW) { coreW = b - a; core = y; } }
+                if (neck >= 0 && core > neck)
+                {
+                    (c0, c1) = Ext(core);
+                    for (int y = neck + 1; y < core; y++)
+                    {
+                        var (a, b) = Ext(y);
+                        if (a <= c0 - 6 || b >= c1 + 6) { if (armTop < 0) armTop = y; armBot = y; }
+                        else if (armTop >= 0) break;
+                    }
+                    if (armBot >= hip) armBot = hip - 1;
+                    if (armTop < 0 || armBot - armTop < 16) armTop = armBot = -1;
+                }
+            }
+            // a row's runs cut into parts: 0 body, 1 and 2 the legs, 3 and 4 the arms
+            List<(int x0, int x1, int part)> Pieces(int y)
+            {
+                var list = new List<(int x0, int x1, int part)>();
+                foreach (var (x0, x1) in Runs(y))
+                {
+                    if (y >= hip)
+                    {
+                        if (x0 < split - 4 && x1 > split + 5) { list.Add((x0, split, 1)); list.Add((split + 1, x1, 2)); }
+                        else list.Add((x0, x1, (x0 + x1) / 2f <= split ? 1 : 2));
+                        continue;
+                    }
+                    int part = 0;
+                    if (armTop < 0 || y < armTop || y > armBot) { list.Add((x0, x1, part)); continue; }
+                    int b0 = x0, b1 = x1;
+                    if (x0 < c0 && Math.Min(x1, c0 - 1) - x0 >= 5) { list.Add((x0, Math.Min(x1, c0 - 1), 3)); b0 = c0; }
+                    if (x1 > c1 && x1 - Math.Max(x0, c1 + 1) >= 5) { list.Add((Math.Max(x0, c1 + 1), x1, 4)); b1 = c1; }
+                    if (b1 - b0 >= 5) list.Add((b0, b1, part));
+                }
+                return list;
+            }
+
+            var parts = new (List<Vector3> v, List<Vector3> n, List<Vector2> u, List<int> t)[5];
+            for (int i = 0; i < 5; i++) parts[i] = (new List<Vector3>(), new List<Vector3>(), new List<Vector2>(), new List<int>());
             const int Half = 6;                                              // slices round half a ring
             float S = 1 / 128f;                                              // a (scaled) sprite pixel, in units
             // a ring: front half (Half+1 points) then back half (Half+1)
@@ -1397,12 +1459,11 @@ namespace PhantasyStar2
             var open = new List<(int part, int x0, int x1, int ring)>();
             for (int y = top; y <= bottom + 3; y += 4)
             {
-                var runs = y <= bottom ? Runs(y) : new List<(int x0, int x1)>();
+                var runs = y <= bottom ? Pieces(y) : new List<(int x0, int x1, int part)>();
                 var now = new List<(int part, int x0, int x1, int ring)>();
                 var used = new bool[open.Count];
-                foreach (var (x0, x1) in runs)
+                foreach (var (x0, x1, part) in runs)
                 {
-                    int part = y < hip ? 0 : (x0 + x1) / 2f < mid ? 1 : 2;
                     int match = -1, matches = 0;
                     for (int i = 0; i < open.Count; i++)
                         if (open[i].part == part && open[i].x0 <= x1 && x0 <= open[i].x1) { match = i; matches++; }
@@ -1410,7 +1471,7 @@ namespace PhantasyStar2
                     if (matches == 1 && !used[match])
                     {
                         int others = 0;
-                        foreach (var (a0, a1) in runs) if (a0 <= open[match].x1 && open[match].x0 <= a1) others++;
+                        foreach (var (a0, a1, ap) in runs) if (ap == part && a0 <= open[match].x1 && open[match].x0 <= a1) others++;
                         if (others == 1) { Join(part, open[match].ring, ring); used[match] = true; now.Add((part, x0, x1, ring)); continue; }
                     }
                     Cap(part, ring, true);
@@ -1421,7 +1482,7 @@ namespace PhantasyStar2
             }
 
             kind = new PersonKind { mat = new Material(lit) { mainTexture = t } };
-            Mesh Make(int part, out Vector3 pivot)
+            Mesh Make(int part, int pivotRow, out Vector3 pivot)
             {
                 var (v, n, u, tl) = parts[part];
                 pivot = Vector3.zero;
@@ -1429,7 +1490,7 @@ namespace PhantasyStar2
                 if (part != 0)
                 {
                     float x = 0; foreach (var p in v) x += p.x;
-                    pivot = new Vector3(x / v.Count, (bottom + 1 - hip) * S, 0);
+                    pivot = new Vector3(x / v.Count, (bottom + 1 - pivotRow) * S, 0);
                     for (int i = 0; i < v.Count; i++) v[i] -= pivot;
                 }
                 var m = new Mesh { name = key + " " + part };
@@ -1437,9 +1498,11 @@ namespace PhantasyStar2
                 m.RecalculateBounds();
                 return m;
             }
-            kind.body = Make(0, out _);
-            kind.legL = Make(1, out kind.hipL);
-            kind.legR = Make(2, out kind.hipR);
+            kind.body = Make(0, 0, out _);
+            kind.legL = Make(1, hip, out kind.hipL);
+            kind.legR = Make(2, hip, out kind.hipR);
+            kind.armL = Make(3, armTop + 4, out kind.shoulderL);           // (turning a little below the top: the shoulder)
+            kind.armR = Make(4, armTop + 4, out kind.shoulderR);
             return kinds[key] = kind;
         }
 
@@ -1470,6 +1533,8 @@ namespace PhantasyStar2
                 Piece("body", kind.body, Vector3.zero);
                 p.legL = Piece("left leg", kind.legL, kind.hipL);
                 p.legR = Piece("right leg", kind.legR, kind.hipR);
+                p.armL = Piece("left arm", kind.armL, kind.shoulderL);
+                p.armR = Piece("right arm", kind.armR, kind.shoulderR);
                 SetLayer(p.go);
             }
             p.used = true;
@@ -1492,6 +1557,8 @@ namespace PhantasyStar2
             float swing = Mathf.Sin(p.phase * 2 * Mathf.PI) * 26f;
             p.legL.localRotation = Quaternion.Euler(swing, 0, 0);
             p.legR.localRotation = Quaternion.Euler(-swing, 0, 0);
+            p.armL.localRotation = Quaternion.Euler(-swing * 0.8f, 0, 0);    // each arm with the other side's leg
+            p.armR.localRotation = Quaternion.Euler(swing * 0.8f, 0, 0);
             p.go.SetActive(true);
             p.go.transform.position = At(x, y);
             p.go.transform.rotation = Quaternion.Euler(0, p.yaw, 0);
