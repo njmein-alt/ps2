@@ -26,6 +26,15 @@ namespace PhantasyStar2
         public static float Pinch { get; private set; } = 1;
         public static bool Pinching { get; private set; }
 
+        // the 3D map's camera (not in the original): two fingers on the open screen also turn it
+        // (Twist, degrees this frame); one finger drags it about (Drag, pixels this frame, the
+        // screen's way up); two quick taps put it back (DoubleTap, this frame)
+        public static float Twist { get; private set; }
+        public static Vector2 Drag { get; private set; }
+        public static bool DoubleTap { get; private set; }
+        static float angleWas = float.NaN, lastTap = -1;
+        static Vector2 lastTapAt;
+
         public static bool Shown => Application.isMobilePlatform || touched;
 
         /// <summary>Shows the controls without a touch (checking a desktop build: -ps2touch).</summary>
@@ -84,13 +93,30 @@ namespace PhantasyStar2
             }
             Pinching = n >= 2;
             Pinch = 1;
+            Twist = 0;
             if (Pinching)
             {
                 float d = Vector2.Distance(p0, p1);
                 if (pinchWas > 0 && d > 0) Pinch = d / pinchWas;
                 pinchWas = d;
+                float ang = Mathf.Atan2(p1.y - p0.y, p1.x - p0.x) * Mathf.Rad2Deg;
+                if (!float.IsNaN(angleWas)) Twist = Mathf.DeltaAngle(angleWas, ang);
+                angleWas = ang;
             }
-            else pinchWas = 0;
+            else { pinchWas = 0; angleWas = float.NaN; }
+            Drag = Vector2.zero;
+            DoubleTap = false;
+            for (int i = 0; i < Input.touchCount; i++)
+            {
+                var t = Input.GetTouch(i);
+                if (!free.Contains(t.fingerId)) continue;
+                if (n == 1 && t.phase == TouchPhase.Moved) Drag = t.deltaPosition;
+                if (t.phase == TouchPhase.Began && n == 1)
+                {
+                    if (Time.unscaledTime - lastTap < 0.35f && (t.position - lastTapAt).magnitude < Unit) { DoubleTap = true; lastTap = -1; }
+                    else { lastTap = Time.unscaledTime; lastTapAt = t.position; }
+                }
+            }
             for (int i = 0; i < Input.touchCount; i++)
             {
                 var t = Input.GetTouch(i);

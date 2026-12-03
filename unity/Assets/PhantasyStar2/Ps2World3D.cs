@@ -182,6 +182,8 @@ namespace PhantasyStar2
             if (town != null) UnityEngine.Object.Destroy(town);
             foreach (var o in townOwned) UnityEngine.Object.Destroy(o);
             townOwned.Clear();
+            billboards.Clear();
+            pan = Vector3.zero;                                      // a new place: the view back on the party
             builtMap = 1000 + key;
             fieldBack = back;
             town = new GameObject("field " + key);
@@ -778,6 +780,8 @@ namespace PhantasyStar2
             if (town != null) UnityEngine.Object.Destroy(town);
             foreach (var o in townOwned) UnityEngine.Object.Destroy(o);
             townOwned.Clear();
+            billboards.Clear();
+            pan = Vector3.zero;                                      // a new place: the view back on the party
             builtMap = g.map;
             town = new GameObject("town " + g.map);
             town.transform.SetParent(root.transform, false);
@@ -953,8 +957,9 @@ namespace PhantasyStar2
                 mr.sharedMaterial = mat;
                 mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 go.transform.position = At(left + cw / 2f, bottom - 2);
-                go.transform.rotation = Quaternion.Euler(90 - Pitch, 0, 0);
+                go.transform.rotation = Quaternion.Euler(90 - Pitch, Yaw, 0);
                 go.transform.localScale = new Vector3(cw / 32f, ch / 32f, 1);
+                billboards.Add(go.transform);
             }
             SetLayer(town);
         }
@@ -1166,7 +1171,7 @@ namespace PhantasyStar2
             f.mr.SetPropertyBlock(block);
             f.go.SetActive(true);
             f.go.transform.position = At(x, y);
-            f.go.transform.rotation = Quaternion.Euler(90 - Pitch, 0, 0);
+            f.go.transform.rotation = Quaternion.Euler(90 - Pitch, Yaw, 0);
             f.go.transform.localScale = new Vector3(w / 32f, h / 32f, 1);
             f.shade.SetActive(shadow);
             if (shadow)
@@ -1535,10 +1540,40 @@ namespace PhantasyStar2
             cam.pixelRect = new Rect(area.x, Screen.height - area.yMax, area.width, area.height);
             float aspect = area.width / Mathf.Max(1f, area.height);
             float d = across / 64f / (Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad) * aspect);
-            cam.transform.rotation = Quaternion.Euler(Pitch, 0, 0);
-            cam.transform.position = At(x, y) - cam.transform.forward * d;
+            aimDistance = d;
+            cam.transform.rotation = Quaternion.Euler(Pitch, Yaw, 0);
+            cam.transform.position = At(x, y) + pan - cam.transform.forward * d;
             cam.farClipPlane = d * 4 + 100;
             cam.nearClipPlane = Mathf.Max(0.5f, d * 0.2f);
+            var face = Quaternion.Euler(90 - Pitch, Yaw, 0);                  // the flat pictures face the camera
+            foreach (var b in billboards) if (b != null) b.rotation = face;
         }
+
+        // ---- the camera turned and moved by the player (not in the original) ---------------------
+
+        /// <summary>How far the camera is turned round the place it looks at (degrees; 0: from the south).</summary>
+        public float Yaw;
+        Vector3 pan;                                    // how far the place it looks at is moved off the party
+        float aimDistance = 10;
+        readonly List<Transform> billboards = new List<Transform>();
+
+        /// <summary>Moves the view as a finger or the mouse dragged the ground by `screen` pixels
+        /// (the screen's way up).</summary>
+        public void PanBy(Vector2 screen)
+        {
+            float k = 2 * aimDistance * Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad) / Mathf.Max(1f, cam.pixelRect.height);
+            var turn = Quaternion.Euler(0, Yaw, 0);
+            Vector3 right = turn * Vector3.right, ahead = turn * Vector3.forward;
+            pan -= right * screen.x * k + ahead * screen.y * k / Mathf.Sin(Pitch * Mathf.Deg2Rad);
+            if (pan.magnitude > 40) pan = pan.normalized * 40;
+        }
+
+        /// <summary>Eases the view back onto the party (it is walking), `t` of the way.</summary>
+        public void Recentre(float t) => pan *= 1 - Mathf.Clamp01(t);
+
+        /// <summary>The view as it was: from the south, on the party.</summary>
+        public void ResetView() { Yaw = 0; pan = Vector3.zero; }
+
+        public bool Moved => Yaw != 0 || pan != Vector3.zero;
     }
 }

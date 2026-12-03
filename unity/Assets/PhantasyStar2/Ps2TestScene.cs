@@ -242,6 +242,9 @@ namespace PhantasyStar2
                         Log($"script: shot {w[1]} - " + ScriptState());
                         break;
                     case "state": Log("script: state - " + ScriptState()); break;
+                    case "camera":                                   // camera YAW PANX PANY: the 3D view turned and dragged (checking it)
+                        if (world3D != null) { world3D.ResetView(); world3D.Yaw = F(1); world3D.PanBy(new Vector2(F(2), F(3))); }
+                        break;
                     case "log": Log("script: " + line.Substring(4)); break;
                     case "quit": yield return new WaitForSecondsRealtime(1f); Application.Quit(); yield break;
                     default: Log("script: not understood: " + line); break;
@@ -753,8 +756,11 @@ namespace PhantasyStar2
             if (TilesPressed) showTiles = !showTiles;
             if (TweenPressed) Ps2Art.Tweening = !Ps2Art.Tweening;
             ZoomInput();
+            CameraInput();
 
             Buttons held = scriptedInput != null ? scriptedInput() : ReadHeld();
+            if (world3D != null && (held & (Buttons.Up | Buttons.Down | Buttons.Left | Buttons.Right)) != 0)
+                world3D.Recentre(3 * Time.unscaledDeltaTime);   // walking: the 3D view eases back onto the party
             if (scriptedInput == null) PointerInput();
             int n;
             if (paused) { n = stepOnce ? 1 : 0; stepOnce = false; acc = 0; }
@@ -1182,6 +1188,44 @@ namespace PhantasyStar2
                 Zoom *= Mathf.Pow(1.1f, wheel);
                 PlayerPrefs.SetFloat("ps2.zoom", Zoom);
             }
+        }
+
+        // ---- the 3D map's camera (not in the original) -------------------------------------------
+        // Phone: two fingers twist to turn it (and pinch to zoom, above), one finger on the open
+        // screen drags the view about, two quick taps put it back. Computer: the right mouse button
+        // dragged (or Q / E) turns it, the left dragged moves the view, a middle double click or
+        // Home puts it back. Walking eases the view back onto the party.
+        Vector3 mouseWas;
+        bool mouseDragging;
+        float middleWas = -1;
+
+        void CameraInput()
+        {
+            if (world3D == null || !MapView || !(Town3D || Field3D)) { mouseDragging = false; return; }
+            float dt = Time.unscaledDeltaTime;
+            if (Ps2TouchPad.Pinching) world3D.Yaw += Ps2TouchPad.Twist;
+            else if (Ps2TouchPad.Drag != Vector2.zero) world3D.PanBy(Ps2TouchPad.Drag);
+            if (Ps2TouchPad.DoubleTap) world3D.ResetView();
+            if (Input.touchCount == 0)
+            {
+                var m = Input.mousePosition;
+                var delta = m - mouseWas;
+                bool overPad = Ps2TouchPad.OnControls(new Vector2(m.x, Screen.height - m.y));
+                if (Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1)) mouseDragging = !overPad;
+                if (mouseDragging && Input.GetMouseButton(1)) world3D.Yaw += delta.x * 0.3f;
+                else if (mouseDragging && Input.GetMouseButton(0)) world3D.PanBy(new Vector2(delta.x, delta.y));
+                if (!Input.GetMouseButton(0) && !Input.GetMouseButton(1)) mouseDragging = false;
+                if (Input.GetMouseButtonDown(2))
+                {
+                    if (Time.unscaledTime - middleWas < 0.35f) { world3D.ResetView(); middleWas = -1; }
+                    else middleWas = Time.unscaledTime;
+                }
+                mouseWas = m;
+            }
+            if (Input.GetKey(KeyCode.Q)) world3D.Yaw -= 90 * dt;
+            if (Input.GetKey(KeyCode.E)) world3D.Yaw += 90 * dt;
+            if (Input.GetKeyDown(KeyCode.Home)) world3D.ResetView();
+            world3D.Yaw = Mathf.Repeat(world3D.Yaw + 180, 360) - 180;
         }
 
         void Layout(out Rect r, out float scale, out int mx, out int my, out Rect ext, bool zoomed = true)
