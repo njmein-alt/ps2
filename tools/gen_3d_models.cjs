@@ -34,6 +34,7 @@ const jobs = [
     ['b_twin_tower', path.join(B, '05_twin_tower', 'model.glb'), 14000],
     ['b_cone_tower', path.join(B, '06_cone_tower', 'model.glb'), 14000],
     ['b_ribbed_tower', path.join(B, '07_ribbed_tower', 'model.glb'), 12000],
+    ['b_central_tower', path.join(B, '08_central_tower', 'model.glb'), 16000],
     ['b_unit', path.join(B, '09_unit', 'model.glb'), 12000],
     ['s_weapon', path.join(B, 'signs', 'sign_weapon.glb'), 0],
     ['s_item', path.join(B, 'signs', 'sign_item.glb'), 0],

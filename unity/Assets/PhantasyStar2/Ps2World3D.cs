@@ -7,7 +7,7 @@
 //   - the bushes and trees: heaps of lumpy balls made here (BushMesh, TreeMesh), leaves from
 //     tools/gen_3d_bush.py; the town walls stood up (Walls);
 //   - the townspeople: their original sprites scaled up and made round (PersonAt);
-//   - everything else (animals, chests, the central tower): flat cut-outs facing the camera.
+//   - everything else (animals, chests): flat cut-outs facing the camera.
 // One unit is one 32 px block; the map's x goes along X, its y along -Z.
 using System;
 using System.Collections.Generic;
@@ -39,7 +39,7 @@ namespace PhantasyStar2
             new Rule { block = 0x26, bw = 1, bh = 2, model = "b_ribbed_tower", cx = 16, width = 30, turn = -90 },
             new Rule { block = 0x16, bw = 1, bh = 2, model = "b_cone_tower", cx = 16, width = 30, turn = -90 },
             new Rule { block = 0x25, bw = 1, bh = 1, model = "b_unit", cx = 16, width = 28, turn = -90 },
-            new Rule { block = 0x18, bw = 2, bh = 2 },        // the central tower: no model yet, a cut-out
+            new Rule { block = 0x18, bw = 2, bh = 2, model = "b_central_tower", cx = 32, width = 60, turn = -90 },
         };
 
         // the sign by a shop's door: the block at the building's bottom right
