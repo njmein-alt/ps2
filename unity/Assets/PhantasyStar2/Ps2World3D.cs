@@ -797,6 +797,7 @@ namespace PhantasyStar2
         {
             foreach (var h in heroes) if (h != null) h.used = false;
             foreach (var f in figures.Values) f.used = false;
+            foreach (var p in persons.Values) p.used = false;
             lyingUsed = 0;
         }
 
@@ -896,6 +897,274 @@ namespace PhantasyStar2
             }
         }
 
+        // ---- townspeople: their gen2 sprites made round ----------------------------------------
+        // Each row of the sprite's front picture becomes a rounded slice as wide as the figure is
+        // there (two slices where the legs part); the front picture is laid on the front, the back
+        // picture on the back. The legs swing from the hip as they walk.
+
+        static readonly string[] PersonKeys = { "young_man", "young_woman", "old_man", "child", "dezolian", "motavian", "esper", "earthman" };
+
+        /// <summary>The townspeople drawn as 3D figures (the rest, animals, chests and doors, stay flat).</summary>
+        public static bool IsPerson(string key) => key != null && Array.IndexOf(PersonKeys, key) >= 0;
+
+        sealed class PersonKind
+        {
+            public Mesh body, legL, legR;
+            public Vector3 hipL, hipR;
+            public Material mat;
+        }
+
+        sealed class Person
+        {
+            public GameObject go;
+            public Transform legL, legR;
+            public PersonKind kind;
+            public float phase, yaw, lastX, lastY, still;
+            public bool placed, used;
+        }
+
+        readonly Dictionary<string, PersonKind> kinds = new Dictionary<string, PersonKind>();
+        readonly Dictionary<int, Person> persons = new Dictionary<int, Person>();
+
+        PersonKind Kind(string key, Texture2D tex, int cells)
+        {
+            if (kinds.TryGetValue(key, out var kind)) return kind;
+            int cw = tex.width / cells, ch = tex.height;
+            var src = tex.GetPixels32();
+            Color32 P(int cell, int x, int y) => src[(ch - 1 - y) * tex.width + cell * cw + x];       // y from the top
+            int front = cells >= 12 ? 4 : 0, back = cells >= 12 ? 1 : 0;
+            int Count(int cell) { int n = 0; for (int y = 0; y < ch; y++) for (int x = 0; x < cw; x++) if (P(cell, x, y).a > 128) n++; return n; }
+            if (Count(back) < Count(front) * 0.6f) back = front;              // no back picture (the child)
+
+            // the picture: front, then back, the colour spread out past their edges
+            int TW = cw * 2;
+            var px = new Color32[TW * ch];
+            var on = new bool[TW * ch];
+            for (int y = 0; y < ch; y++)
+                for (int x = 0; x < cw; x++)
+                {
+                    var f = P(front, x, y); var b = P(back, x, y);
+                    int i = (ch - 1 - y) * TW;
+                    px[i + x] = f; on[i + x] = f.a > 128;
+                    px[i + cw + x] = b; on[i + cw + x] = b.a > 128;
+                }
+            for (int pass = 0; pass < 8; pass++)
+            {
+                var next = (bool[])on.Clone();
+                for (int y = 0; y < ch; y++)
+                    for (int x = 0; x < TW; x++)
+                    {
+                        int i = y * TW + x;
+                        if (on[i]) continue;
+                        int r = 0, g = 0, b = 0, n = 0;
+                        void Take(int j) { if (on[j]) { r += px[j].r; g += px[j].g; b += px[j].b; n++; } }
+                        if (x > 0 && x != cw) Take(i - 1);
+                        if (x < TW - 1 && x != cw - 1) Take(i + 1);
+                        if (y > 0) Take(i - TW);
+                        if (y < ch - 1) Take(i + TW);
+                        if (n > 0) { px[i] = new Color32((byte)(r / n), (byte)(g / n), (byte)(b / n), 255); next[i] = true; }
+                    }
+                on = next;
+            }
+            for (int i = 0; i < px.Length; i++) px[i].a = 255;
+            var t = new Texture2D(TW, ch, TextureFormat.RGBA32, true) { name = "person " + key, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            t.SetPixels32(px);
+            t.Apply(true, true);
+
+            // the front picture's shape: runs of figure along each row
+            bool Solid(int x, int y) => x >= 0 && x < cw && y >= 0 && y < ch && P(front, x, y).a > 128;
+            List<(int x0, int x1)> Runs(int y)
+            {
+                var runs = new List<(int, int)>();
+                bool C(int x) => Solid(x, y) || Solid(x, y + 1);             // two rows at a time
+                for (int x = 0; x < cw;)
+                {
+                    if (!C(x)) { x++; continue; }
+                    int x0 = x;
+                    while (x < cw && C(x)) x++;
+                    if (x - x0 >= 3) runs.Add((x0, x - 1));
+                }
+                return runs;
+            }
+            int top = 0, bottom = ch - 1;
+            while (top < ch && Runs(top).Count == 0) top++;
+            while (bottom > top && Runs(bottom).Count == 0) bottom--;
+            float mid = 0; int midN = 0;
+            for (int y = top; y <= bottom; y++) foreach (var (x0, x1) in Runs(y)) { mid += (x0 + x1 + 1) / 2f; midN++; }
+            mid = midN > 0 ? mid / midN : cw / 2f;
+            // the hip: from where the legs are apart to the feet
+            int hip = bottom + 1;
+            for (int y = bottom; y > top + (bottom - top) * 0.45f; y--)
+            {
+                var runs = Runs(y);
+                if (runs.Count >= 2 && runs.Exists(r => (r.x0 + r.x1) / 2f < mid) && runs.Exists(r => (r.x0 + r.x1) / 2f >= mid)) hip = y;
+                else break;
+            }
+            if (bottom - hip < 4) hip = bottom + 1;                         // feet apart only: no legs to swing
+
+            var parts = new (List<Vector3> v, List<Vector3> n, List<Vector2> u, List<int> t)[3];
+            for (int i = 0; i < 3; i++) parts[i] = (new List<Vector3>(), new List<Vector3>(), new List<Vector2>(), new List<int>());
+            const int Half = 6;                                              // slices round half a ring
+            float S = 1 / 64f;                                               // a sprite pixel, in units
+            // a ring: front half (Half+1 points) then back half (Half+1)
+            int Ring(int part, float y, int x0, int x1)
+            {
+                var (v, n, u, _) = parts[part];
+                int first = v.Count;
+                float cx = (x0 + x1 + 1) / 2f, hw = (x1 - x0 + 1) / 2f, hd = Mathf.Min(hw * (part == 0 ? 0.75f : 0.9f), 9f);
+                for (int side = 0; side < 2; side++)
+                    for (int k = 0; k <= Half; k++)
+                    {
+                        float a = Mathf.PI * (side == 0 ? 1 + k / (float)Half : k / (float)Half);
+                        float x = cx + Mathf.Cos(a) * hw, z = Mathf.Sin(a) * hd;
+                        v.Add(new Vector3((x - mid) * S, (bottom + 1 - y) * S, z * S));
+                        n.Add(new Vector3(Mathf.Cos(a) / hw, 0, Mathf.Sin(a) / hd).normalized);
+                        float xs = Mathf.Clamp(x, 0.5f, cw - 0.5f);
+                        u.Add(new Vector2(side == 0 ? xs / TW : (cw + cw - xs) / TW, 1 - y / ch));
+                    }
+                return first;
+            }
+            void Join(int part, int a, int b)                                // ring a above ring b
+            {
+                var tl = parts[part].t;
+                for (int side = 0; side < 2; side++)
+                    for (int k = 0; k < Half; k++)
+                    {
+                        int i0 = a + side * (Half + 1) + k, i1 = i0 + 1, j0 = b + side * (Half + 1) + k, j1 = j0 + 1;
+                        Tri(part, i0, i1, j0); Tri(part, i1, j1, j0);
+                    }
+            }
+            void Tri(int part, int a, int b, int c)
+            {
+                var (v, n, _, tl) = parts[part];
+                var out_ = n[a] + n[b] + n[c];
+                if (Vector3.Dot(Vector3.Cross(v[b] - v[a], v[c] - v[a]), out_) >= 0) { tl.Add(a); tl.Add(b); tl.Add(c); }
+                else { tl.Add(a); tl.Add(c); tl.Add(b); }
+            }
+            void Cap(int part, int ring, bool up)
+            {
+                var (v, n, u, _) = parts[part];
+                var c = Vector3.zero; var cu = Vector2.zero;
+                for (int k = 0; k < Half * 2 + 2; k++) { c += v[ring + k]; cu += u[ring + k]; }
+                c /= Half * 2 + 2; cu /= Half * 2 + 2;
+                int ci = v.Count;
+                v.Add(c); n.Add(up ? Vector3.up : Vector3.down); u.Add(cu);
+                var tl = parts[part].t;
+                for (int k = 0; k < Half * 2 + 1; k++)
+                {
+                    int a = ring + k, b = ring + k + 1;
+                    if (k == Half) continue;                                 // the seam between the halves: the same place
+                    if (Vector3.Dot(Vector3.Cross(v[b] - v[a], c - v[a]), up ? Vector3.up : Vector3.down) >= 0) { tl.Add(a); tl.Add(b); tl.Add(ci); }
+                    else { tl.Add(a); tl.Add(ci); tl.Add(b); }
+                }
+            }
+
+            // follow each run down the rows: a run goes on from the one above if they overlap one to
+            // one (and are the same part); else the one above is closed and a new one starts
+            var open = new List<(int part, int x0, int x1, int ring)>();
+            for (int y = top; y <= bottom + 1; y += 2)
+            {
+                var runs = y <= bottom ? Runs(y) : new List<(int x0, int x1)>();
+                var now = new List<(int part, int x0, int x1, int ring)>();
+                var used = new bool[open.Count];
+                foreach (var (x0, x1) in runs)
+                {
+                    int part = y < hip ? 0 : (x0 + x1) / 2f < mid ? 1 : 2;
+                    int match = -1, matches = 0;
+                    for (int i = 0; i < open.Count; i++)
+                        if (open[i].part == part && open[i].x0 <= x1 && x0 <= open[i].x1) { match = i; matches++; }
+                    int ring = Ring(part, y, x0, x1);
+                    if (matches == 1 && !used[match])
+                    {
+                        int others = 0;
+                        foreach (var (a0, a1) in runs) if (a0 <= open[match].x1 && open[match].x0 <= a1) others++;
+                        if (others == 1) { Join(part, open[match].ring, ring); used[match] = true; now.Add((part, x0, x1, ring)); continue; }
+                    }
+                    Cap(part, ring, true);
+                    now.Add((part, x0, x1, ring));
+                }
+                for (int i = 0; i < open.Count; i++) if (!used[i]) Cap(open[i].part, open[i].ring, false);
+                open = now;
+            }
+
+            kind = new PersonKind { mat = new Material(lit) { mainTexture = t } };
+            Mesh Make(int part, out Vector3 pivot)
+            {
+                var (v, n, u, tl) = parts[part];
+                pivot = Vector3.zero;
+                if (v.Count == 0) return null;
+                if (part != 0)
+                {
+                    float x = 0; foreach (var p in v) x += p.x;
+                    pivot = new Vector3(x / v.Count, (bottom + 1 - hip) * S, 0);
+                    for (int i = 0; i < v.Count; i++) v[i] -= pivot;
+                }
+                var m = new Mesh { name = key + " " + part };
+                m.SetVertices(v); m.SetNormals(n); m.SetUVs(0, u); m.SetTriangles(tl, 0);
+                m.RecalculateBounds();
+                return m;
+            }
+            kind.body = Make(0, out _);
+            kind.legL = Make(1, out kind.hipL);
+            kind.legR = Make(2, out kind.hipR);
+            return kinds[key] = kind;
+        }
+
+        /// <summary>A townsperson standing at their feet's place on the map (px): `tex` is their gen2
+        /// sheet of `cells` pictures, `cell` the one the game shows now (which way they face).</summary>
+        public void PersonAt(int slot, string key, Texture2D tex, int cells, int cell, float x, float y)
+        {
+            if (tex == null) return;
+            var kind = Kind(key, tex, cells);
+            if (!persons.TryGetValue(slot, out var p) || p.kind != kind)
+            {
+                if (p != null) UnityEngine.Object.Destroy(p.go);
+                persons[slot] = p = new Person { kind = kind, go = new GameObject("person " + slot) };
+                p.go.transform.SetParent(root.transform, false);
+                Transform Piece(string name, Mesh mesh, Vector3 at)
+                {
+                    var go = new GameObject(name);
+                    go.transform.SetParent(p.go.transform, false);
+                    go.transform.localPosition = at;
+                    if (mesh != null)
+                    {
+                        go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                        go.AddComponent<MeshRenderer>().sharedMaterial = kind.mat;
+                    }
+                    return go.transform;
+                }
+                Piece("body", kind.body, Vector3.zero);
+                p.legL = Piece("left leg", kind.legL, kind.hipL);
+                p.legR = Piece("right leg", kind.legR, kind.hipR);
+                SetLayer(p.go);
+            }
+            p.used = true;
+            int way = cells >= 12 ? cell / 3 : 1;                               // up, down, left, right
+            float want = way == 0 ? 180 : way == 1 ? 0 : way == 2 ? 90 : -90;   // (the figure faces -Z, down the map)
+            float moved = 0;
+            if (!p.placed) p.yaw = want;
+            else
+            {
+                moved = Mathf.Sqrt((x - p.lastX) * (x - p.lastX) + (y - p.lastY) * (y - p.lastY)) / 32f;
+                if (moved > 2f) moved = 0;
+                p.yaw = Mathf.MoveTowardsAngle(p.yaw, want, 900f * Time.unscaledDeltaTime);
+            }
+            p.placed = true; p.lastX = x; p.lastY = y;
+            if (moved > 0) { p.phase = Mathf.Repeat(p.phase + moved / 1.1f, 1f); p.still = 0; }
+            else if ((p.still += Time.unscaledDeltaTime) > 0.08f)
+            {   // standing: the legs come together
+                float rest = p.phase < 0.25f ? 0 : p.phase < 0.75f ? 0.5f : 1f;
+                p.phase = Mathf.Repeat(Mathf.MoveTowards(p.phase, rest, 1.5f * Time.unscaledDeltaTime), 1f);
+            }
+            float swing = Mathf.Sin(p.phase * 2 * Mathf.PI) * 26f;
+            p.legL.localRotation = Quaternion.Euler(swing, 0, 0);
+            p.legR.localRotation = Quaternion.Euler(-swing, 0, 0);
+            p.go.SetActive(true);
+            p.go.transform.position = At(x, y);
+            p.go.transform.rotation = Quaternion.Euler(0, p.yaw, 0);
+            p.go.transform.localScale = Vector3.one * 1.15f;               // as tall as the party beside them
+        }
+
         readonly List<(GameObject go, MeshRenderer mr)> lying = new List<(GameObject, MeshRenderer)>();
         int lyingUsed;
 
@@ -926,6 +1195,7 @@ namespace PhantasyStar2
             for (int i = lyingUsed; i < lying.Count; i++) lying[i].go.SetActive(false);
             foreach (var h in heroes) if (h?.go != null) { h.go.SetActive(h.used); if (!h.used) h.placed = false; }
             foreach (var f in figures.Values) if (!f.used) { f.go.SetActive(false); f.shade.SetActive(false); }
+            foreach (var p in persons.Values) if (!p.used) { p.go.SetActive(false); p.placed = false; }
         }
 
         // ---- the camera -------------------------------------------------------------------------

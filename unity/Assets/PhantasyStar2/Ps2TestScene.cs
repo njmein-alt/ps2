@@ -1704,7 +1704,8 @@ namespace PhantasyStar2
                 if (Ps2Gen2Fields.People(key) is Texture2D ptex)
                 {
                     int cells = Math.Max(1, sheet.frames), col = cell % cells;
-                    world3D.Flat(slot, ptex, new Rect(col / (float)cells, 0, 1f / cells, 1), a.x, a.y + 8,
+                    if (Ps2World3D.IsPerson(key)) world3D.PersonAt(slot, key, ptex, cells, col, a.x, a.y + 8);
+                    else world3D.Flat(slot, ptex, new Rect(col / (float)cells, 0, 1f / cells, 1), a.x, a.y + 8,
                                  ptex.width / (float)cells / 2, ptex.height / 2f, Array.IndexOf(Shadowed, key) >= 0);
                 }
                 else
