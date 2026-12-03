@@ -26,6 +26,7 @@ fs.mkdirSync(work, { recursive: true });
 
 const B = path.join(root, 'tripo', 'buildings', 'motavia');
 const P = path.join(root, 'assets', 'gen2', 'tripo', 'party');
+const O = path.join(root, 'tripo', 'overland', 'motavia');
 const jobs = [
     ['b_red_shop', path.join(B, '01_red_shop', 'model.glb'), 12000],
     ['b_blue_shop', path.join(B, '02_blue_shop', 'model.glb'), 12000],
@@ -37,6 +38,7 @@ const jobs = [
     ['b_central_tower', path.join(B, '08_central_tower', 'model.glb'), 16000],
     ['b_unit', path.join(B, '09_unit', 'model.glb'), 12000],
     ['b_flower_pot', path.join(B, '10_flower_pot', 'model.glb'), 10000],
+    ['o_mountain', path.join(O, '01_mountain', 'model.glb'), 6000],   // (the overworld's tubes are made in Ps2World3D)
     ['s_weapon', path.join(B, 'signs', 'sign_weapon.glb'), 0],
     ['s_item', path.join(B, 'signs', 'sign_item.glb'), 0],
     ['s_armor', path.join(B, 'signs', 'sign_armor.glb'), 0],

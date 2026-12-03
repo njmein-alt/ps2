@@ -251,6 +251,20 @@ namespace PhantasyStar2
                     case "camera":                                   // camera YAW PANX PANY: the 3D view turned and dragged (checking it)
                         if (world3D != null) { world3D.ResetView(); world3D.Yaw = F(1); world3D.PanBy(new Vector2(F(2), F(3))); }
                         break;
+                    case "layout":                                   // layout FILE: the map's blocks (width, height, then back and front layers in hex)
+                    {
+                        var g = game.Game;
+                        int across = g.camera_max_x >> 5, down = g.camera_max_y >> 5;
+                        var sb = new System.Text.StringBuilder($"{g.map} {across} {down}\n");
+                        foreach (var lay in new[] { g.layout_bg, g.layout_fg })
+                            for (int y = 0; y < down; y++)
+                            {
+                                for (int x = 0; x < across; x++) sb.Append(lay[y * across + x].ToString("X2")).Append(' ');
+                                sb.Append('\n');
+                            }
+                        System.IO.File.WriteAllText(System.IO.Path.Combine(dir, w[1]), sb.ToString());
+                        break;
+                    }
                     case "log": Log("script: " + line.Substring(4)); break;
                     case "quit": yield return new WaitForSecondsRealtime(1f); Application.Quit(); yield break;
                     default: Log("script: not understood: " + line); break;
@@ -621,6 +635,7 @@ namespace PhantasyStar2
             switch (front.Choice)
             {
                 case FrontChoice.NewGame:
+                    Ps2World3D.ClearFog();                // the overworld's fog of war: nothing explored yet
                     bool afterIntro = front.Kind == FrontKind.Intro;
                     if (afterIntro)
                     {
@@ -1202,11 +1217,13 @@ namespace PhantasyStar2
         void ZoomInput()
         {
             if (!MapView) { wasPinching = false; return; }
-            if (Ps2TouchPad.Pinching) Zoom *= Ps2TouchPad.Pinch;
+            // (the 3D overworld's fog of war: no zooming out past the explored land)
+            bool capped = world3D != null && view3D && world3D.ZoomCapped;
+            if (Ps2TouchPad.Pinching) { if (!(capped && Ps2TouchPad.Pinch < 1)) Zoom *= Ps2TouchPad.Pinch; }
             else if (wasPinching) { PlayerPrefs.SetFloat("ps2.zoom", Zoom); PlayerPrefs.Save(); }
             wasPinching = Ps2TouchPad.Pinching;
             float wheel = WheelSteps;
-            if (wheel != 0)
+            if (wheel != 0 && !(capped && wheel < 0))
             {
                 Zoom *= Mathf.Pow(1.1f, wheel);
                 PlayerPrefs.SetFloat("ps2.zoom", Zoom);
@@ -1764,6 +1781,7 @@ namespace PhantasyStar2
                 int character = slot < 16 ? Ps2.ps2_get_party_member(g, slot) : 0;
                 if (a.id == Ids.OBJ_MAP_CHARACTER || a.id == Ids.OBJ_FOLLOWING_CHARACTER)
                 {
+                    if (a.id == Ids.OBJ_MAP_CHARACTER) world3D.Explore(a.x, a.y);   // the overworld's fog of war
                     // the original's sprite, scaled up and made round, as the townspeople (its sheet's
                     // columns are down, up, left, right, 3 each)
                     if (Ps2Art.Sprite(a.id, character, a.frame, out var ps, out int pc))

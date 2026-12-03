@@ -193,6 +193,10 @@ namespace PhantasyStar2
             Lying("ground", back, lit, w / 2, h / 2, w, h, 0f, Vector2.one);
             if (top != null) Lying("top", top, blend, w / 2, h / 2, w, h, 0.03f, Vector2.one);
             cam.backgroundColor = back.GetPixel(2, 2);
+            fogOn = false;
+            mountains.Clear();
+            tubeMats = null;
+            if ((key & 255) == Ids.MAP_MOTA_OVERWORLD) StartFog("g", w, h);
             SetLayer(town);
         }
         Texture2D fieldBack;
@@ -794,6 +798,10 @@ namespace PhantasyStar2
             // a town's blocks (the rules, walls, trees and bushes go by them); another map (the
             // original's own field, with the original's graphics) is its flat picture with the people on it
             bool townBlocks = Covers(g.map);
+            bool overland = g.map == Ids.MAP_MOTA_OVERWORLD;       // its mountains and tubes, and the fog of war
+            fogOn = false;
+            mountains.Clear();
+            tubeMats = null;
 
             // what stands on the ground: those blocks are left off the ground's picture
             var standing = new bool[across * down];
@@ -839,7 +847,7 @@ namespace PhantasyStar2
                 {
                     int k = (y >> 6) * across + (x >> 6);
                     Color32 c = default;
-                    if (!standing[k] && !(townBlocks && fg[k] == FrontGrass) && !(bushes && (fg[k] == Bushes || IsTree(fg[k]))) && !(townBlocks && IsWall(fg[k]))) c = Px(1, fg[k], x & 63, y & 63);
+                    if (!standing[k] && !(overland && IsMountain(fg[k])) && !(townBlocks && fg[k] == FrontGrass) && !(bushes && (fg[k] == Bushes || IsTree(fg[k]))) && !(townBlocks && IsWall(fg[k]))) c = Px(1, fg[k], x & 63, y & 63);
                     if (c.a == 0 && townBlocks && fg[k] == FlowerPot) c = Px(0, Paving, x & 63, y & 63);   // (the pot stands on paving, not the grass under it)
                     if (field && c.a != 0 && IsMeadow(k))
                         grassy[(H2 - 1 - y) * W2 + x] = GrassColour(c) || (fg[k] == Tree || fg[k] == Bushes) && Ledge(c);
@@ -891,6 +899,7 @@ namespace PhantasyStar2
 
             if (townBlocks) Walls(g, across, down, Px);
             if (bushes) Trees(g, across, down, Px);
+            if (overland) { Overland(across, down, bg, fg); StartFog("0", w, h); }
 
             if (bushes)
             {   // two bushes a block, where the block's picture has them (one above the other, right of
@@ -1013,6 +1022,267 @@ namespace PhantasyStar2
             go.transform.position = At(cx, cy, up);
             go.transform.localScale = new Vector3(w / 32f, 1, h / 32f);
         }
+
+        // ---- the Motavia overworld (not in the original) -----------------------------------------
+        // With the original's graphics its mountains are the Tripo peak (o_mountain, one a block,
+        // turned and sized each its own way) and its tubes are glass over the original's tube floor,
+        // joined block to block as the floor runs. (The Blender tube pieces in
+        // tripo/overland/motavia/tubes are thin pipes, a third of a block across; the party walks
+        // inside these tubes, a whole block wide, so they are made here in the same colours.)
+        static bool IsMountain(int b) => b >= 0x4C && b <= 0x4F || b >= 0x82 && b <= 0x86;
+        static bool IsTubeFloor(int b) => b >= 0x8D && b <= 0x91 || b >= 0x96 && b <= 0x99 || b >= 0xA2 && b <= 0xA5;   // (back layer)
+        const float TubeR = 0.44f;
+        readonly List<(GameObject go, int bx, int by)> mountains = new List<(GameObject, int, int)>();
+        Shader glass, fogShader;
+
+        void Overland(int across, int down, byte[] bg, byte[] fg)
+        {
+            var rnd = new System.Random(4242);
+            for (int by = 0; by < down; by++)
+                for (int bx = 0; bx < across; bx++)
+                {
+                    if (!IsMountain(fg[by * across + bx])) continue;
+                    var m = Place("o_mountain", town.transform, rnd.Next(360), 1.45f * (0.85f + 0.35f * (float)rnd.NextDouble()));
+                    if (m == null) return;
+                    m.transform.position = At(bx * 32 + 16 + rnd.Next(-4, 5), by * 32 + 30 + rnd.Next(0, 6));
+                    mountains.Add((m, bx, by));
+                }
+
+            if (glass == null) glass = Resources.Load<Shader>("Ps23D/Ps2Glass");
+            if (glass == null) return;
+            bool T(int x, int y) => x >= 0 && y >= 0 && x < across && y < down && IsTubeFloor(bg[y * across + x]);
+            var gm = new MeshBits(); var bm = new MeshBits();
+            for (int by = 0; by < down; by++)
+                for (int bx = 0; bx < across; bx++)
+                {
+                    if (!T(bx, by)) continue;
+                    var c = At(bx * 32 + 16, by * 32 + 16, TubeR);
+                    var dirs = new List<Vector3>();
+                    if (T(bx, by - 1)) dirs.Add(Vector3.forward);
+                    if (T(bx + 1, by)) dirs.Add(Vector3.right);
+                    if (T(bx, by + 1)) dirs.Add(Vector3.back);
+                    if (T(bx - 1, by)) dirs.Add(Vector3.left);
+                    if (dirs.Count == 2 && Vector3.Dot(dirs[0], dirs[1]) > -0.5f)
+                    {   // a bend: a quarter round the corner between the two ways
+                        Vector3 a = dirs[0], b = dirs[1], k = c + (a + b) * 0.5f;
+                        var rings = new List<(Vector3 p, Vector3 t)>();
+                        for (int i = 0; i <= 12; i++)
+                        {
+                            float f = i / 12f * Mathf.PI / 2;
+                            var p = k + 0.5f * (Mathf.Cos(f) * -b + Mathf.Sin(f) * -a);
+                            var t = (-Mathf.Sin(f) * -b + Mathf.Cos(f) * -a).normalized;
+                            rings.Add((p, t));
+                        }
+                        gm.Sweep(rings, TubeR);
+                    }
+                    else
+                    {
+                        foreach (var d in dirs) gm.Sweep(new List<(Vector3, Vector3)> { (c, d), (c + d * 0.5f, d) }, TubeR);
+                        if (dirs.Count != 2) gm.Ball(c, TubeR);            // a meeting of three or four, or an end
+                    }
+                    foreach (var d in dirs)                                 // the bands where blocks join (once a join)
+                        if (d == Vector3.right || d == Vector3.back)
+                            bm.Sweep(new List<(Vector3, Vector3)> { (c + d * 0.46f, d), (c + d * 0.54f, d) }, TubeR * 1.07f);
+                }
+            var mat = new Material(glass);
+            var band = new Material(glass) { color = new Color(0.16f, 0.27f, 0.31f, 1f) };
+            band.SetFloat("_Solid", 1);
+            townOwned.Add(mat); townOwned.Add(band);
+            tubeMats = new[] { mat, band };
+            foreach (var (bits, m, name) in new[] { (gm, mat, "tubes"), (bm, band, "tube bands") })
+            {
+                if (bits.v.Count == 0) continue;
+                var mesh = bits.Mesh();
+                townOwned.Add(mesh);
+                var go = new GameObject(name);
+                go.transform.SetParent(town.transform, false);
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var mr = go.AddComponent<MeshRenderer>();
+                mr.sharedMaterial = m;
+                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+        }
+        Material[] tubeMats;
+
+        /// <summary>A mesh put together from tubes swept along a line and balls.</summary>
+        sealed class MeshBits
+        {
+            public readonly List<Vector3> v = new List<Vector3>(), n = new List<Vector3>();
+            public readonly List<int> i = new List<int>();
+            const int Round = 20;
+
+            /// <summary>A tube of radius r through the points (each with the way it runs there).</summary>
+            public void Sweep(List<(Vector3 p, Vector3 t)> line, float r) => Rings(line.ConvertAll(q => (q.p, q.t, r)), null);
+
+            public void Ball(Vector3 c, float r)
+            {
+                var line = new List<(Vector3, Vector3, float)>();
+                for (int k = 0; k <= 10; k++)
+                {
+                    float f = Mathf.PI * (1 - k / 10f);
+                    line.Add((c + Vector3.up * r * Mathf.Cos(f), Vector3.up, Mathf.Max(0.0001f, r * Mathf.Sin(f))));
+                }
+                Rings(line, c);
+            }
+
+            // rings round each point, joined: outward faces front (Unity's Cross(b - a, c - a))
+            void Rings(List<(Vector3 p, Vector3 t, float r)> line, Vector3? centre)
+            {
+                int first = v.Count;
+                foreach (var (p, t, r) in line)
+                {
+                    var u = Mathf.Abs(Vector3.Dot(t, Vector3.up)) > 0.9f ? Vector3.right : Vector3.up;
+                    u = (u - t * Vector3.Dot(u, t)).normalized;
+                    var w = Vector3.Cross(t, u);
+                    for (int j = 0; j < Round; j++)
+                    {
+                        float f = j * Mathf.PI * 2 / Round;
+                        var o = u * Mathf.Cos(f) + w * Mathf.Sin(f);
+                        v.Add(p + o * r);
+                        n.Add(centre.HasValue ? (p + o * r - centre.Value).normalized : o);
+                    }
+                }
+                for (int k = 0; k + 1 < line.Count; k++)
+                    for (int j = 0; j < Round; j++)
+                    {
+                        int a = first + k * Round + j, b = first + k * Round + (j + 1) % Round, c = a + Round, d = b + Round;
+                        i.Add(a); i.Add(b); i.Add(c);
+                        i.Add(b); i.Add(d); i.Add(c);
+                    }
+            }
+
+            public Mesh Mesh()
+            {
+                var m = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+                m.SetVertices(v); m.SetNormals(n); m.SetTriangles(i, 0);
+                m.RecalculateBounds();
+                return m;
+            }
+        }
+
+        // ---- the fog of war on the overworld (not in the original; owner 2026-12-03) -----------
+        // Black where the party has not been near yet; the view does not zoom out past, or drag
+        // away from, what is explored. Kept between plays (PlayerPrefs "ps2.fog.0", the original's
+        // map, "ps2.fog.g", gen2's), cleared by a new game.
+        const int SeeBlocks = 6;                        // how far round the party is explored (blocks)
+        bool fogOn;
+        bool[] seen;
+        int fogW, fogH, seenX0, seenY0, seenX1, seenY1;
+        string fogKey;
+        Texture2D fogTex;
+        Color32[] fogPx;
+        int fogEpochHere;
+        static int fogEpoch;
+
+        /// <summary>A new game: nothing explored.</summary>
+        public static void ClearFog()
+        {
+            PlayerPrefs.DeleteKey("ps2.fog.0");
+            PlayerPrefs.DeleteKey("ps2.fog.g");
+            fogEpoch++;
+        }
+
+        void StartFog(string key, float w, float h)
+        {
+            if (fogShader == null) fogShader = Resources.Load<Shader>("Ps23D/Ps2Fog");
+            if (fogShader == null) return;
+            fogKey = key;
+            fogW = Mathf.CeilToInt(w / 32); fogH = Mathf.CeilToInt(h / 32);
+            seen = new bool[fogW * fogH];
+            fogPx = new Color32[fogW * fogH];
+            fogEpochHere = fogEpoch;
+            var bits = PlayerPrefs.GetString("ps2.fog." + key, "");
+            if (bits.Length > 0)
+                try
+                {
+                    var b = Convert.FromBase64String(bits);
+                    for (int k = 0; k < seen.Length && (k >> 3) < b.Length; k++) seen[k] = (b[k >> 3] >> (k & 7) & 1) != 0;
+                }
+                catch (FormatException) { }
+            seenX0 = seenY0 = int.MaxValue; seenX1 = seenY1 = int.MinValue;
+            for (int y = 0; y < fogH; y++)
+                for (int x = 0; x < fogW; x++)
+                    if (seen[y * fogW + x]) Widen(x, y);
+            for (int k = 0; k < seen.Length; k++) fogPx[(fogH - 1 - k / fogW) * fogW + k % fogW] = seen[k] ? new Color32(255, 255, 255, 255) : new Color32(0, 0, 0, 255);
+            fogTex = new Texture2D(fogW, fogH, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, name = "fog" };
+            fogTex.SetPixels32(fogPx);
+            fogTex.Apply(false);
+            townOwned.Add(fogTex);
+            // the black lies over the map and the land round it (the map's edge blocks reach out)
+            const int Out = 80;
+            var go = new GameObject("fog");
+            go.transform.SetParent(town.transform, false);
+            go.AddComponent<MeshFilter>().sharedMesh = flat;
+            var mat = new Material(fogShader) { mainTexture = fogTex };
+            mat.mainTextureScale = new Vector2((fogW + 2f * Out) / fogW, (fogH + 2f * Out) / fogH);
+            mat.mainTextureOffset = new Vector2(-(float)Out / fogW, -(float)Out / fogH);
+            townOwned.Add(mat);
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = mat;
+            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            mr.receiveShadows = false;
+            go.transform.position = At(fogW * 16, fogH * 16, 0.02f);
+            go.transform.localScale = new Vector3(fogW + 2f * Out, 1, fogH + 2f * Out);
+            if (tubeMats != null)
+                foreach (var m in tubeMats)
+                {
+                    m.SetTexture("_Fog", fogTex);
+                    m.SetVector("_FogRect", new Vector4(0, -fogH, 1f / fogW, 1f / fogH));
+                }
+            cam.backgroundColor = Color.black;
+            fogOn = true;
+            ShowMountains();
+        }
+
+        void Widen(int x, int y)
+        {
+            seenX0 = Math.Min(seenX0, x); seenX1 = Math.Max(seenX1, x);
+            seenY0 = Math.Min(seenY0, y); seenY1 = Math.Max(seenY1, y);
+        }
+
+        bool Seen(int x, int y) => seen[Mathf.Clamp(y, 0, fogH - 1) * fogW + Mathf.Clamp(x, 0, fogW - 1)];
+
+        void ShowMountains()
+        {
+            foreach (var (go, bx, by) in mountains) if (go != null) go.SetActive(!fogOn || Seen(bx, by));
+        }
+
+        /// <summary>The party leader is at (x, y) on the map (px): what is round it is explored.</summary>
+        public void Explore(float x, float y)
+        {
+            if (!fogOn) return;
+            if (fogEpochHere != fogEpoch)
+            {   // a new game since: all dark again
+                fogEpochHere = fogEpoch;
+                Array.Clear(seen, 0, seen.Length);
+                for (int k = 0; k < fogPx.Length; k++) fogPx[k] = new Color32(0, 0, 0, 255);
+                seenX0 = seenY0 = int.MaxValue; seenX1 = seenY1 = int.MinValue;
+            }
+            int cx = Mathf.FloorToInt(x / 32), cy = Mathf.FloorToInt(y / 32);
+            bool more = false;
+            for (int dy = -SeeBlocks; dy <= SeeBlocks; dy++)
+                for (int dx = -SeeBlocks; dx <= SeeBlocks; dx++)
+                {
+                    int bx = cx + dx, by = cy + dy;
+                    if (bx < 0 || by < 0 || bx >= fogW || by >= fogH || dx * dx + dy * dy > SeeBlocks * SeeBlocks + 1) continue;
+                    int k = by * fogW + bx;
+                    if (seen[k]) continue;
+                    seen[k] = true;
+                    fogPx[(fogH - 1 - by) * fogW + bx] = new Color32(255, 255, 255, 255);
+                    Widen(bx, by);
+                    more = true;
+                }
+            if (!more) return;
+            fogTex.SetPixels32(fogPx);
+            fogTex.Apply(false);
+            ShowMountains();
+            var b = new byte[(seen.Length + 7) / 8];
+            for (int k = 0; k < seen.Length; k++) if (seen[k]) b[k >> 3] |= (byte)(1 << (k & 7));
+            PlayerPrefs.SetString("ps2.fog." + fogKey, Convert.ToBase64String(b));
+        }
+
+        /// <summary>The view is as far out as the explored land allows (zooming out stops).</summary>
+        public bool ZoomCapped { get; private set; }
 
         // ---- the party --------------------------------------------------------------------------
 
@@ -1695,7 +1965,14 @@ namespace PhantasyStar2
             foreach (var h in heroes) if (h?.go != null) { h.go.SetActive(h.used); if (!h.used) h.placed = false; }
             foreach (var f in figures.Values) if (!f.used) { f.go.SetActive(false); f.shade.SetActive(false); }
             foreach (var p in persons.Values) if (!p.used) { p.go.SetActive(false); p.placed = false; }
+            if (fogOn)
+            {   // the fog of war: no one shows where it is still dark
+                foreach (var f in figures.Values) if (f.used && !SeenAt(f.go.transform.position)) { f.go.SetActive(false); f.shade.SetActive(false); }
+                foreach (var p in persons.Values) if (p.used && !SeenAt(p.go.transform.position)) p.go.SetActive(false);
+            }
         }
+
+        bool SeenAt(Vector3 w) => Seen(Mathf.FloorToInt(w.x), Mathf.FloorToInt(-w.z));
 
         // ---- the camera -------------------------------------------------------------------------
 
@@ -1705,6 +1982,16 @@ namespace PhantasyStar2
         {
             cam.pixelRect = new Rect(area.x, Screen.height - area.yMax, area.width, area.height);
             float aspect = area.width / Mathf.Max(1f, area.height);
+            ZoomCapped = false;
+            if (fogOn && seenX1 >= seenX0)
+            {   // the fog of war: no further out than the explored land, the view kept over it
+                float most = Mathf.Max(320f, Mathf.Max((seenX1 - seenX0 + 1) * 32f, (seenY1 - seenY0 + 1) * 32f * aspect));
+                if (across >= most) { across = most; ZoomCapped = true; }
+                var look = At(x, y) + pan;
+                look.x = Mathf.Clamp(look.x, seenX0, seenX1 + 1);
+                look.z = Mathf.Clamp(look.z, -(seenY1 + 1), -seenY0);
+                pan = look - At(x, y);
+            }
             float d = across / 64f / (Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad) * aspect);
             aimDistance = d;
             cam.transform.rotation = Quaternion.Euler(Pitch, Yaw, 0);
@@ -1740,6 +2027,6 @@ namespace PhantasyStar2
         /// <summary>The view as it was: from the south, on the party.</summary>
         public void ResetView() { Yaw = 0; pan = Vector3.zero; }
 
-        public bool Moved => Yaw != 0 || pan != Vector3.zero;
+        public bool Moved => Yaw != 0 || pan.sqrMagnitude > 1e-6f;
     }
 }
