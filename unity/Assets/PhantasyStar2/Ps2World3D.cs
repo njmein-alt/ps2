@@ -4,6 +4,7 @@
 //   - the buildings: the Tripo models (Resources/Ps23D/b_*.glb, tools/gen_3d_models.cjs), placed
 //     by the map's building blocks;
 //   - the party: the Tripo models (p_N.glb), walking;
+//   - the bushes: heaps of lumpy balls made here (BushMesh), leaves from tools/gen_3d_bush.py;
 //   - everything else (townspeople, trees, the central tower): flat cut-outs facing the camera.
 // One unit is one 32 px block; the map's x goes along X, its y along -Z.
 using System;
@@ -55,6 +56,7 @@ namespace PhantasyStar2
             root = new GameObject("Ps2World3D");
             lit = Resources.Load<Shader>("Ps23D/Ps2Lit");
             litCut = Resources.Load<Shader>("Ps23D/Ps2LitCut");
+            leaf = Resources.Load<Shader>("Ps23D/Ps2Leaf");
             sprite = Resources.Load<Shader>("Ps23D/Ps2Sprite");
             blend = Resources.Load<Shader>("Ps23D/Ps2Blend");
 
@@ -206,6 +208,158 @@ namespace PhantasyStar2
             return meadow3D = t;
         }
 
+        // ---- the bushes (the bush block, 0x7D) --------------------------------------------------
+        Shader leaf;
+        static Texture2D leaves3D;
+        const int BushShapes = 6;
+        static readonly Mesh[] bushMeshes = new Mesh[BushShapes];
+
+        /// <summary>The leaf picture (tools/gen_3d_bush.py; kept for the whole game).</summary>
+        static Texture2D Leaves3D()
+        {
+            if (leaves3D != null) return leaves3D;
+            var bytes = Resources.Load<TextAsset>("Ps23D/bush.jpg");
+            if (bytes == null) return null;
+            var t = new Texture2D(2, 2, TextureFormat.RGB24, true) { name = "leaves" };
+            if (!t.LoadImage(bytes.bytes, true)) { UnityEngine.Object.Destroy(t); return null; }
+            t.wrapMode = TextureWrapMode.Repeat;
+            t.filterMode = FilterMode.Trilinear;
+            t.anisoLevel = 4;
+            return leaves3D = t;
+        }
+
+        /// <summary>A bush about 1 unit across with its foot at the origin: a round heap of lumpy
+        /// balls of leaves, its outer lumps lower, darker low down and where the lumps meet. Shape
+        /// `n` of BushShapes (each made once).</summary>
+        static Mesh BushMesh(int n)
+        {
+            if (bushMeshes[n] != null) return bushMeshes[n];
+            var rnd = new System.Random(1234 + n * 101);
+            float R() => (float)rnd.NextDouble();
+
+            // the balls: a big one in the middle, a low ring round it, a higher ring, one on top
+            var balls = new List<(Vector3 c, float r)> { (new Vector3(0, 0.3f, 0), 0.3f) };
+            void Ring(int count, float dist, float y, float r)
+            {
+                float a0 = R() * 6.283f;
+                for (int i = 0; i < count; i++)
+                {
+                    float a = a0 + i * 6.283f / count + (R() - 0.5f) * 0.4f, d = dist * (0.9f + 0.2f * R());
+                    balls.Add((new Vector3(Mathf.Cos(a) * d, y + (R() - 0.5f) * 0.05f, Mathf.Sin(a) * d), r * (0.85f + 0.3f * R())));
+                }
+            }
+            Ring(7 + rnd.Next(2), 0.25f, 0.16f, 0.17f);
+            Ring(5, 0.15f, 0.36f, 0.16f);
+            balls.Add((new Vector3((R() - 0.5f) * 0.1f, 0.5f, (R() - 0.5f) * 0.1f), 0.14f));
+
+            // little bumps on the balls: waves each way, the same across the whole bush
+            var waves = new (Vector3 k, float phase, float amp)[14];
+            for (int i = 0; i < waves.Length; i++)
+            {
+                var k = new Vector3(R() - 0.5f, R() - 0.5f, R() - 0.5f).normalized * (i < 7 ? 24f + R() * 8 : 45f + R() * 14);
+                waves[i] = (k, R() * 6.283f, i < 7 ? 0.014f : 0.008f);
+            }
+            float Bump(Vector3 p)
+            {
+                float s = 0;
+                foreach (var w in waves) s += Mathf.Sin(Vector3.Dot(p, w.k) + w.phase) * w.amp;
+                return s;
+            }
+
+            var (sv, st) = Sphere();
+            var verts = new List<Vector3>();
+            var cols = new List<Color>();
+            var tris = new List<int>();
+            var centre = new Vector3(0, 0.3f, 0);
+            for (int b = 0; b < balls.Count; b++)
+            {
+                var (c, r) = balls[b];
+                int first = verts.Count;
+                var inside = new bool[sv.Length];
+                for (int i = 0; i < sv.Length; i++)
+                {
+                    var p = c + sv[i] * r;
+                    p += sv[i] * Bump(p) * (r / 0.3f);
+                    if (p.y < 0.02f) p.y = 0.02f + (p.y - 0.02f) * 0.15f;        // the bottom sits on the ground
+                    float deep = 1f;                                            // in the dark where another ball is near
+                    for (int o = 0; o < balls.Count; o++)
+                    {
+                        if (o == b) continue;
+                        float q = (p - balls[o].c).magnitude / balls[o].r;
+                        if (q < 0.97f) inside[i] = true;
+                        deep = Mathf.Min(deep, Mathf.Lerp(0.7f, 1f, Mathf.Clamp01((q - 0.95f) / 0.35f)));
+                    }
+                    float low = Mathf.Lerp(0.55f, 1f, Mathf.Clamp01(p.y / 0.45f));
+                    float v = deep * low * (0.92f + 0.16f * R());
+                    verts.Add(p);
+                    cols.Add(new Color(v, v, v * 0.95f, 1));
+                }
+                for (int i = 0; i < st.Length; i += 3)
+                    if (!(inside[st[i]] && inside[st[i + 1]] && inside[st[i + 2]]))
+                    {
+                        tris.Add(first + st[i]); tris.Add(first + st[i + 1]); tris.Add(first + st[i + 2]);
+                    }
+            }
+            var m = new Mesh { name = "bush " + n };
+            m.SetVertices(verts);
+            m.SetColors(cols);
+            m.SetTriangles(tris, 0);
+            m.RecalculateNormals();
+            // the normals lean out from the bush's middle, so it is lit as one round heap
+            var norms = m.normals;
+            for (int i = 0; i < norms.Length; i++)
+                norms[i] = Vector3.Lerp(norms[i], (verts[i] - centre).normalized, 0.4f).normalized;
+            m.normals = norms;
+            m.RecalculateBounds();
+            // made 1 unit across
+            float wide = Mathf.Max(m.bounds.size.x, m.bounds.size.z);
+            for (int i = 0; i < verts.Count; i++) verts[i] /= wide;
+            m.SetVertices(verts);
+            m.RecalculateBounds();
+            return bushMeshes[n] = m;
+        }
+
+        static Vector3[] sphereV;
+        static int[] sphereT;
+
+        /// <summary>A unit ball: an icosahedron split three times (642 points).</summary>
+        static (Vector3[] v, int[] t) Sphere()
+        {
+            if (sphereV != null) return (sphereV, sphereT);
+            float f = (1 + Mathf.Sqrt(5)) / 2;
+            var v = new List<Vector3>
+            {
+                new Vector3(-1, f, 0), new Vector3(1, f, 0), new Vector3(-1, -f, 0), new Vector3(1, -f, 0),
+                new Vector3(0, -1, f), new Vector3(0, 1, f), new Vector3(0, -1, -f), new Vector3(0, 1, -f),
+                new Vector3(f, 0, -1), new Vector3(f, 0, 1), new Vector3(-f, 0, -1), new Vector3(-f, 0, 1),
+            };
+            for (int i = 0; i < v.Count; i++) v[i] = v[i].normalized;
+            var t = new List<int> { 0,11,5, 0,5,1, 0,1,7, 0,7,10, 0,10,11, 1,5,9, 5,11,4, 11,10,2, 10,7,6, 7,1,8,
+                                    3,9,4, 3,4,2, 3,2,6, 3,6,8, 3,8,9, 4,9,5, 2,4,11, 6,2,10, 8,6,7, 9,8,1 };
+            for (int s = 0; s < 3; s++)
+            {
+                var mid = new Dictionary<long, int>();
+                int Mid(int a, int b)
+                {
+                    long key = a < b ? (long)a << 32 | (uint)b : (long)b << 32 | (uint)a;
+                    if (mid.TryGetValue(key, out int i)) return i;
+                    v.Add((v[a] + v[b]).normalized);
+                    return mid[key] = v.Count - 1;
+                }
+                var nt = new List<int>();
+                for (int i = 0; i < t.Count; i += 3)
+                {
+                    int a = t[i], b = t[i + 1], c = t[i + 2], ab = Mid(a, b), bc = Mid(b, c), ca = Mid(c, a);
+                    nt.AddRange(new[] { a, ab, ca, b, bc, ab, c, ca, bc, ab, bc, ca });
+                }
+                t = nt;
+            }
+            if (Vector3.Dot(Vector3.Cross(v[t[1]] - v[t[0]], v[t[2]] - v[t[0]]), v[t[0]]) < 0)   // front faces outwards (Unity's way round)
+                for (int i = 0; i < t.Count; i += 3) (t[i + 1], t[i + 2]) = (t[i + 2], t[i + 1]);
+            sphereV = v.ToArray(); sphereT = t.ToArray();
+            return (sphereV, sphereT);
+        }
+
         /// <summary>Builds the town the game is on (once a map).</summary>
         public void Build(Ps2Game g)
         {
@@ -255,6 +409,8 @@ namespace PhantasyStar2
             Color32 Meadow(int x, int y) => field ? meadowColour : Px(0, Grass, x & 63, y & 63);
 
             bool IsMeadow(int k) => bg[k] == 0 || bg[k] == Grass || bg[k] == FrontGrass;
+            var leaves = Leaves3D();
+            bool bushes = leaves != null && leaf != null;               // the bush blocks: 3D bushes, off the ground's picture
 
             // the ground
             int W2 = w * 2, H2 = h * 2;
@@ -265,7 +421,7 @@ namespace PhantasyStar2
                 {
                     int k = (y >> 6) * across + (x >> 6);
                     Color32 c = default;
-                    if (!standing[k] && fg[k] != FrontGrass) c = Px(1, fg[k], x & 63, y & 63);
+                    if (!standing[k] && fg[k] != FrontGrass && !(bushes && fg[k] == Bushes)) c = Px(1, fg[k], x & 63, y & 63);
                     if (field && c.a != 0 && IsMeadow(k))
                         grassy[(H2 - 1 - y) * W2 + x] = GrassColour(c) || (fg[k] == Tree || fg[k] == Bushes) && Ledge(c);
                     bool see = false;                                       // the meadow shows here
@@ -313,6 +469,31 @@ namespace PhantasyStar2
             // (from 64 blocks before the town's corner, a whole number of pictures: it lines up with the town's own grass)
             int wide = (across + Around * 2 + each - 1) / each * each, deep = (down + Around * 2 + each - 1) / each * each;
             Lying("around", etex, lit, (wide / 2f - Around) * 32, (deep / 2f - Around) * 32, wide * 32, deep * 32, -0.02f, new Vector2(wide / (float)each, deep / (float)each));
+
+            if (bushes)
+            {   // two bushes a block, where the block's picture has them (one above the other, right of
+                // the middle), a little bigger or smaller and turned each way
+                var bmat = new Material(leaf) { mainTexture = leaves };
+                bmat.SetFloat("_Scale", 0.3f);
+                townOwned.Add(bmat);
+                var rnd = new System.Random(g.map * 7919 + 17);
+                for (int by = 0; by < down; by++)
+                    for (int bx = 0; bx < across; bx++)
+                    {
+                        if (fg[by * across + bx] != Bushes) continue;
+                        for (int j = 0; j < 2; j++)
+                        {
+                            var go = new GameObject("bush");
+                            go.transform.SetParent(town.transform, false);
+                            go.AddComponent<MeshFilter>().sharedMesh = BushMesh(rnd.Next(BushShapes));
+                            go.AddComponent<MeshRenderer>().sharedMaterial = bmat;
+                            float s = 0.52f * (0.9f + 0.2f * (float)rnd.NextDouble());
+                            go.transform.localScale = new Vector3(s, s * (0.9f + 0.15f * (float)rnd.NextDouble()), s);
+                            go.transform.rotation = Quaternion.Euler(0, rnd.Next(360), 0);
+                            go.transform.position = At(bx * 32 + 17.5f + (float)rnd.NextDouble() - 0.5f, by * 32 + (j == 0 ? 10 : 26));
+                        }
+                    }
+            }
 
             foreach (var (rule, bx, by) in found)
             {
