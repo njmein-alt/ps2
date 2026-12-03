@@ -1751,17 +1751,22 @@ namespace PhantasyStar2
                     // columns are down, up, left, right, 3 each)
                     if (Ps2Art.Sprite(a.id, character, a.frame, out var ps, out int pc))
                     {
-                        int row = pc / 12 * 12, pcol = pc % 12 / 3;
-                        world3D.PersonAt(slot, "hero " + (character & 7), ps, row + 1, row + 4, pcol == 0 ? 1 : pcol == 1 ? 0 : pcol, a.x, a.y + 8);
+                        int row = pc / 12 * 12, pcol = pc % 12 / 3, way = pcol == 0 ? 1 : pcol == 1 ? 0 : pcol;
+                        var g2 = Ps2Art.Gen2 ? Ps2World3D.Gen2Sheet("party", ps) : null;     // (gen2's sprites with its graphics, the same cells)
+                        if (g2 != null) world3D.PersonAt(slot, "gen2 hero " + (character & 7), g2, row + 1, row + 4, way, a.x, a.y + 8, ps, row + 1);
+                        else world3D.PersonAt(slot, "hero " + (character & 7), ps, row + 1, row + 4, way, a.x, a.y + 8);
                     }
                     continue;
                 }
                 if (!Ps2Art.Sprite(a.id, character, a.frame, out var sheet, out int cell)) continue;
                 string key = Ps2Art.SheetFor(a.id);
-                if (Ps2World3D.IsPerson(key))                 // (the original's picture, scaled up)
+                if (Ps2World3D.IsPerson(key))                 // (the original's picture scaled up, or gen2's with its graphics)
                 {
                     bool turns = sheet.frames >= 12;
-                    world3D.PersonAt(slot, key, sheet, turns ? 4 : 0, turns ? 1 : 0, turns ? cell % 12 / 3 : 1, a.x, a.y + 8);
+                    int front = turns ? 4 : 0, back = turns ? 1 : 0, way = turns ? cell % 12 / 3 : 1;
+                    var g2 = Ps2Art.Gen2 ? Ps2World3D.Gen2Sheet("people_" + key, sheet) : null;
+                    if (g2 != null) world3D.PersonAt(slot, "gen2 " + key, g2, front, back, way, a.x, a.y + 8, sheet, front);
+                    else world3D.PersonAt(slot, key, sheet, front, back, way, a.x, a.y + 8);
                     continue;
                 }
                 if (Ps2Art.Gen2 && Ps2Gen2Fields.People(key) is Texture2D ptex)

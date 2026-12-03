@@ -1194,6 +1194,20 @@ namespace PhantasyStar2
 
         static readonly string[] PersonKeys = { "young_man", "young_woman", "old_man", "child", "dezolian", "motavian", "esper", "earthman" };
 
+        static readonly Dictionary<string, Ps2Sheet> gen2Sheets = new Dictionary<string, Ps2Sheet>();
+
+        /// <summary>gen2's map sprites as a sheet laid out as the original's `like` (one cell for each
+        /// of its frames): Resources/Ps2Gen2/`name`.png, or null.</summary>
+        public static Ps2Sheet Gen2Sheet(string name, Ps2Sheet like)
+        {
+            if (gen2Sheets.TryGetValue(name, out var s)) return s;
+            var img = Ps2Art.LoadImage("Ps2Gen2/" + name + ".png");
+            int cols = like.cols, frames = Math.Max(1, like.frames), rows = Math.Max(1, (frames + cols - 1) / cols);
+            if (img != null && img.w % cols == 0 && img.h % rows == 0)
+                s = new Ps2Sheet { img = img, key = "gen2 " + name, cols = cols, rows = rows, cellW = img.w / cols, cellH = img.h / rows, frames = frames };
+            return gen2Sheets[name] = s;
+        }
+
         /// <summary>The townspeople drawn as 3D figures (the rest, animals, chests and doors, stay flat).</summary>
         public static bool IsPerson(string key) => key != null && Array.IndexOf(PersonKeys, key) >= 0;
 
@@ -1238,8 +1252,11 @@ namespace PhantasyStar2
 
         /// <summary>A kind of townsperson, from the original's sprite sheet (Ps2Art), scaled up four
         /// times (Scale2x twice): 128 px a unit.</summary>
-        PersonKind Kind(string key, Ps2Sheet sheet, int frontCell, int backCell)
+        PersonKind Kind(string key, Ps2Sheet sheet, int frontCell, int backCell, Ps2Sheet sizeOf = null, int sizeCell = 0)
         {
+            // the original's sprites go up four times; gen2's (sizeOf: the original's sheet, whose
+            // figure's height it takes) are drawn at about twice the size, and go up twice
+            int up = sizeOf == null ? 4 : 2;
             if (kinds.TryGetValue(key, out var kind)) return kind;
             int cells = Math.Max(1, sheet.frames);
             int ow = sheet.cellW, oh = sheet.cellH;
@@ -1249,9 +1266,9 @@ namespace PhantasyStar2
                 int cx = (c % sheet.cols) * ow, cy = (c / sheet.cols) * oh;
                 for (int y = 0; y < oh; y++)
                     for (int x = 0; x < ow; x++) a[y * ow + x] = sheet.img.px[(cy + y) * sheet.img.w + cx + x];
-                return Scale2x(Scale2x(a, ow, oh), ow * 2, oh * 2);
+                return up == 4 ? Scale2x(Scale2x(a, ow, oh), ow * 2, oh * 2) : Scale2x(a, ow, oh);
             }
-            int cw = ow * 4, ch = oh * 4;
+            int cw = ow * up, ch = oh * up;
             var pics = new[] { Cell(frontCell), Cell(backCell) };
             Color32 P(int cell, int x, int y) => pics[cell][y * cw + x];                          // y from the top
             int front = 0, back = 1;
@@ -1272,7 +1289,7 @@ namespace PhantasyStar2
                 }
             // the black outline round the sprite comes off (on a round figure it would be a dark band
             // down its sides): dark pixels at the edge, a few deep (one original pixel is 4 here)
-            for (int pass = 0; pass < 5; pass++)
+            for (int pass = 0; pass < (up == 4 ? 5 : 3); pass++)
             {
                 var next = (bool[])on.Clone();
                 for (int y = 0; y < ch; y++)
@@ -1335,6 +1352,7 @@ namespace PhantasyStar2
             // longest such line in the lower half, figure on both sides, runs from the hip down
             int hip = bottom + 1, split = -1;
             {
+                // (gen2's draw a gap between the legs instead: see-through counts as the line)
                 bool Dark(int x, int y) { var c = P(front, x, y); return c.a > 128 && c.r + c.g + c.b < 90; }
                 int from = top + (bottom - top) / 2, bestLen = 0, bestX = -1, bestTop = 0;
                 for (int x = (int)mid - 8; x <= (int)mid + 8; x++)
@@ -1342,7 +1360,7 @@ namespace PhantasyStar2
                     int len = 0;
                     for (int y = bottom; y >= from; y--)
                     {
-                        if (Dark(x, y) && Solid(x - 6, y) && Solid(x + 6, y)) { if (++len > bestLen) { bestLen = len; bestX = x; bestTop = y; } }
+                        if ((Dark(x, y) || !Solid(x, y)) && Solid(x - 6, y) && Solid(x + 6, y)) { if (++len > bestLen) { bestLen = len; bestX = x; bestTop = y; } }
                         else len = 0;
                     }
                 }
@@ -1406,6 +1424,15 @@ namespace PhantasyStar2
             for (int i = 0; i < 5; i++) parts[i] = (new List<Vector3>(), new List<Vector3>(), new List<Vector2>(), new List<int>());
             const int Half = 6;                                              // slices round half a ring
             float S = 1 / 128f;                                              // a (scaled) sprite pixel, in units
+            if (sizeOf != null)
+            {   // as tall as the original's figure (its rows at 4 times, 128 a unit)
+                int rows = 0;
+                int sx = sizeCell % sizeOf.cols * sizeOf.cellW, sy = sizeCell / sizeOf.cols * sizeOf.cellH;
+                for (int y = 0; y < sizeOf.cellH; y++)
+                    for (int x = 0; x < sizeOf.cellW; x++)
+                        if (sizeOf.img.px[(sy + y) * sizeOf.img.w + sx + x].a > 128) { rows++; break; }
+                if (rows > 0) S = rows * 4 / 128f / (bottom - top + 1);
+            }
             // a ring: front half (Half+1 points) then back half (Half+1)
             int Ring(int part, float y, int x0, int x1)
             {
@@ -1514,10 +1541,11 @@ namespace PhantasyStar2
         /// <summary>A townsperson or one of the party standing at their feet's place on the map (px):
         /// `sheet` is their original sprite sheet, `frontCell` and `backCell` their pictures from the
         /// front and back, `way` where they face now (0 up, 1 down, 2 left, 3 right).</summary>
-        public void PersonAt(int slot, string key, Ps2Sheet sheet, int frontCell, int backCell, int way, float x, float y)
+        public void PersonAt(int slot, string key, Ps2Sheet sheet, int frontCell, int backCell, int way, float x, float y,
+                             Ps2Sheet sizeOf = null, int sizeCell = 0)
         {
             if (sheet == null) return;
-            var kind = Kind(key, sheet, frontCell, backCell);
+            var kind = Kind(key, sheet, frontCell, backCell, sizeOf, sizeCell);
             if (!persons.TryGetValue(slot, out var p) || p.kind != kind)
             {
                 if (p != null) UnityEngine.Object.Destroy(p.go);
