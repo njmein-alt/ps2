@@ -1250,6 +1250,62 @@ namespace PhantasyStar2
             return o;
         }
 
+        /// <summary>Each flat colour darker towards its edge: by up to `dark` where it meets another
+        /// colour, nothing from `reach` pixels in.</summary>
+        static void Rounded(Color32[] px, int w, int h, int reach, float dark)
+        {
+            bool Same(Color32 a, Color32 b) => a.r == b.r && a.g == b.g && a.b == b.b;
+            var dist = new int[px.Length];
+            var todo = new Queue<int>();
+            for (int i = 0; i < px.Length; i++)
+            {
+                int x = i % w, y = i / w;
+                bool edge = x > 0 && !Same(px[i], px[i - 1]) || x < w - 1 && !Same(px[i], px[i + 1])
+                         || y > 0 && !Same(px[i], px[i - w]) || y < h - 1 && !Same(px[i], px[i + w]);
+                dist[i] = edge ? 0 : int.MaxValue;
+                if (edge) todo.Enqueue(i);
+            }
+            while (todo.Count > 0)
+            {
+                int i = todo.Dequeue(), d = dist[i] + 1, x = i % w;
+                if (d > reach) continue;
+                void Go(int j) { if (dist[j] > d) { dist[j] = d; todo.Enqueue(j); } }
+                if (x > 0) Go(i - 1);
+                if (x < w - 1) Go(i + 1);
+                if (i >= w) Go(i - w);
+                if (i + w < px.Length) Go(i + w);
+            }
+            for (int i = 0; i < px.Length; i++)
+            {
+                float t = 1 - Mathf.Min(dist[i], reach) / (float)reach, f = 1 - dark * t * t;
+                var c = px[i];
+                px[i] = new Color32((byte)(c.r * f), (byte)(c.g * f), (byte)(c.b * f), 255);
+            }
+        }
+
+        /// <summary>Each pixel with the 8 round it (1 2 1 each way), not across `half` (where the
+        /// front picture meets the back one).</summary>
+        static Color32[] Smooth(Color32[] px, int w, int h, int half)
+        {
+            var o = new Color32[px.Length];
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    int r = 0, g = 0, b = 0, n = 0;
+                    for (int dy = -1; dy <= 1; dy++)
+                        for (int dx = -1; dx <= 1; dx++)
+                        {
+                            int xx = x + dx, yy = y + dy;
+                            if (xx < 0 || yy < 0 || xx >= w || yy >= h || (xx < half) != (x < half)) continue;
+                            int k = (dx == 0 ? 2 : 1) * (dy == 0 ? 2 : 1);
+                            var c = px[yy * w + xx];
+                            r += c.r * k; g += c.g * k; b += c.b * k; n += k;
+                        }
+                    o[y * w + x] = new Color32((byte)(r / n), (byte)(g / n), (byte)(b / n), 255);
+                }
+            return o;
+        }
+
         /// <summary>A kind of townsperson, from the original's sprite sheet (Ps2Art), scaled up four
         /// times (Scale2x twice): 128 px a unit.</summary>
         PersonKind Kind(string key, Ps2Sheet sheet, int frontCell, int backCell, Ps2Sheet sizeOf = null, int sizeCell = 0)
@@ -1323,8 +1379,18 @@ namespace PhantasyStar2
                 on = next;
             }
             for (int i = 0; i < px.Length; i++) px[i].a = 255;
-            var t = new Texture2D(TW, ch, TextureFormat.RGBA32, true) { name = "person " + key, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
-            t.SetPixels32(px);
+            // the original's (4 times up): its picture twice as fine again, each flat colour shaded
+            // darker towards where it meets another (so it looks rounded, as a painted one), and
+            // the steps along its edges smoothed (each picture on its own)
+            var tpx = px; int tw = TW, th = ch;
+            if (up == 4)
+            {
+                tpx = Scale2x(px, TW, ch); tw = TW * 2; th = ch * 2;
+                Rounded(tpx, tw, th, 10, 0.25f);
+                tpx = Smooth(tpx, tw, th, cw * 2);
+            }
+            var t = new Texture2D(tw, th, TextureFormat.RGBA32, true) { name = "person " + key, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear, anisoLevel = 4 };
+            t.SetPixels32(tpx);
             t.Apply(true, true);
 
             // the front picture's shape: runs of figure along each row
