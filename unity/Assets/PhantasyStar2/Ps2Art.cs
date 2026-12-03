@@ -259,14 +259,15 @@ namespace PhantasyStar2
         }
         static int gen2 = -1;
 
-        /// <summary>The 3D graphics mode (not in the original; kept: PlayerPrefs "ps2.3d"): the Gen 2
-        /// mode, with the maps Ps2World3D covers drawn as 3D scenes on the original's own maps.</summary>
+        /// <summary>The 3D mode (not in the original; kept: PlayerPrefs "ps2.3d"), on its own switch
+        /// beside the graphics (original or Gen 2): the maps Ps2World3D covers drawn as 3D scenes on
+        /// the original's own maps, everything else in the graphics chosen.</summary>
         public static bool ThreeD
         {
             get
             {
                 if (threeD < 0) threeD = PlayerPrefs.GetInt("ps2.3d", 0);
-                return threeD != 0 && Gen2;
+                return threeD != 0;
             }
             set
             {
@@ -277,15 +278,10 @@ namespace PhantasyStar2
         }
         static int threeD = -1;
 
-        /// <summary>The graphics option's next choice: original, Gen 2, 3D.</summary>
-        public static void NextGraphics()
-        {
-            if (!Gen2) { Gen2 = true; ThreeD = false; }
-            else if (!ThreeD) ThreeD = true;
-            else { ThreeD = false; Gen2 = false; }
-        }
+        /// <summary>The graphics option's next choice: original, Gen 2 (3D is its own switch).</summary>
+        public static void NextGraphics() => Gen2 = !Gen2;
 
-        public static string GraphicsName => !Gen2 ? "ORIGINAL" : ThreeD ? "3D" : "GEN 2";
+        public static string GraphicsName => Gen2 ? "GEN 2" : "ORIGINAL";
 
         sealed class Gen2Art { public Ps2Image small; public Texture2D full; }
         static readonly Dictionary<string, Gen2Art> gen2Art = new Dictionary<string, Gen2Art>();

@@ -99,7 +99,7 @@ namespace PhantasyStar2
             for (int i = 0; i < a.Length; i++)
             {
                 if (a[i] == "-ps2gen2" && i + 1 < a.Length) Ps2Art.Gen2 = a[i + 1] == "1";
-                if (a[i] == "-ps23d" && i + 1 < a.Length) { if (a[i + 1] == "1") Ps2Art.Gen2 = true; Ps2Art.ThreeD = a[i + 1] == "1"; }   // the 3D mode
+                if (a[i] == "-ps23d" && i + 1 < a.Length) Ps2Art.ThreeD = a[i + 1] == "1";   // the 3D mode (with -ps2gen2 for its graphics)
                 if (a[i] == "-ps2touch") Ps2TouchPad.Show();
                 if (a[i] == "-ps2fill" && i + 1 < a.Length) Ps2Art.FillScreen = a[i + 1] == "1";
                 if (a[i] == "-ps2zoom" && i + 1 < a.Length) Zoom = float.Parse(a[i + 1], System.Globalization.CultureInfo.InvariantCulture);
@@ -1682,7 +1682,8 @@ namespace PhantasyStar2
         Rect area3D;
         readonly Dictionary<Ps2Sheet, Texture2D> sheetTextures = new Dictionary<Ps2Sheet, Texture2D>();
 
-        bool Town3D => Ps2Art.ThreeD && !showTiles && game.Game.gen2 == null && Ps2World3D.Covers(MapNumber());
+        bool Town3D => Ps2Art.ThreeD && !showTiles && game.Game.gen2 == null
+                       && (Ps2World3D.Covers(MapNumber()) || MapNumber() == Ids.MAP_MOTA_OVERWORLD);   // (with the original's graphics, its own field too)
 
         // the Motavia overworld: gen2's own field, its picture laid flat
         bool Field3D => Ps2Art.ThreeD && !showTiles && game.Game.gen2 != null && MapNumber() == Ids.MAP_MOTA_OVERWORLD;
@@ -1763,7 +1764,7 @@ namespace PhantasyStar2
                     world3D.PersonAt(slot, key, sheet, turns ? 4 : 0, turns ? 1 : 0, turns ? cell % 12 / 3 : 1, a.x, a.y + 8);
                     continue;
                 }
-                if (Ps2Gen2Fields.People(key) is Texture2D ptex)
+                if (Ps2Art.Gen2 && Ps2Gen2Fields.People(key) is Texture2D ptex)
                 {
                     int cells = Math.Max(1, sheet.frames), col = cell % cells;
                     world3D.Flat(slot, ptex, new Rect(col / (float)cells, 0, 1f / cells, 1), a.x, a.y + 8,

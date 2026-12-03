@@ -12,7 +12,7 @@
 // Given the save slots, the menu also offers SAVE (not in the original, where only a town's
 // Data Memory saves): the game is saved where the party stands, in the same slots. And OPTION
 // (not in the original): the title menu's switches - smooth animation, the graphics, fill screen,
-// speed walk - during the game; the graphics switch closes the menu (GraphicsSwitched: the host
+// speed walk, 3D - during the game; the graphics and 3D switches close the menu (GraphicsSwitched: the host
 // then plays on in the other graphics, Ps2TestScene.SwitchGraphics).
 using System.Collections.Generic;
 using static PhantasyStar2.Consts;
@@ -113,7 +113,7 @@ namespace PhantasyStar2
             while (!close)
             {
                 var m = Menu("OPTION").Add(Ps2FrontEnd.SmoothLabel, 0).Add(Ps2FrontEnd.GraphicsLabel, 1)
-                                      .Add(Ps2FrontEnd.FillLabel, 2).Add(Ps2FrontEnd.WalkLabel, 3);
+                                      .Add(Ps2FrontEnd.ThreeDLabel, 2).Add(Ps2FrontEnd.FillLabel, 3).Add(Ps2FrontEnd.WalkLabel, 4);
                 m.start = at;                          // the cursor stays on the line switched
                 yield return m;
                 if (picked < 0) yield break;
@@ -122,8 +122,9 @@ namespace PhantasyStar2
                 {
                     case 0: Ps2Art.Tweening = !Ps2Art.Tweening; break;
                     case 1: Ps2Art.NextGraphics(); GraphicsSwitched = true; close = true; break;
-                    case 2: Ps2Art.FillScreen = !Ps2Art.FillScreen; break;
-                    case 3: Ps2Art.SpeedWalk = !Ps2Art.SpeedWalk; break;
+                    case 3: Ps2Art.FillScreen = !Ps2Art.FillScreen; break;
+                    case 4: Ps2Art.SpeedWalk = !Ps2Art.SpeedWalk; break;
+                    case 2: Ps2Art.ThreeD = !Ps2Art.ThreeD; GraphicsSwitched = true; close = true; break;   // (the towns' maps change with it)
                 }
             }
         }

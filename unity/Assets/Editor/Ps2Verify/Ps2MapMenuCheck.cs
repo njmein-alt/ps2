@@ -256,30 +256,36 @@ namespace PhantasyStar2.EditorTools
                    $"title smooth option: {title.Choice} {Ps2Art.Tweening} {title.Options[1]}");
             title.Press(Buttons.A);
             Expect(Ps2Art.Tweening == was, "title smooth option: switched back");
-            // the graphics option, switched in place too: original, Gen 2, 3D and round again
+            // the graphics option, switched in place too: original, Gen 2 and round again
             string graphics = Ps2Art.GraphicsName;
-            var order = new System.Collections.Generic.List<string> { "ORIGINAL", "GEN 2", "3D" };
             title.Press(Buttons.Down);
-            for (int step = 1; step <= 3; step++)
+            for (int step = 1; step <= 2; step++)
             {
                 title.Press(Buttons.A);
-                string want = order[(order.IndexOf(graphics) + step) % 3];
+                string want = (step == 1) == (graphics == "ORIGINAL") ? "GEN 2" : "ORIGINAL";
                 Expect(title.Choice == FrontChoice.None && Ps2Art.GraphicsName == want && title.Options[2] == "GRAPHICS " + want,
                        $"title graphics option, press {step}: {title.Choice} {Ps2Art.GraphicsName} {title.Options[2]}");
             }
             Expect(Ps2Art.GraphicsName == graphics, "title graphics option: round to where it was");
-            // the fill screen option, last on the menu, switched in place too
+            // the 3D option, its own switch: the graphics stay as they were
+            bool threeD = Ps2Art.ThreeD;
+            title.Press(Buttons.Down); title.Press(Buttons.A);
+            Expect(title.Choice == FrontChoice.None && Ps2Art.ThreeD != threeD && Ps2Art.GraphicsName == graphics && title.Options[3] == (threeD ? "3D OFF" : "3D ON"),
+                   $"title 3D option: {title.Choice} {Ps2Art.ThreeD} {Ps2Art.GraphicsName} {title.Options[3]}");
+            title.Press(Buttons.A);
+            Expect(Ps2Art.ThreeD == threeD, "title 3D option: switched back");
+            // the fill screen option, switched in place too
             bool fill = Ps2Art.FillScreen;
             title.Press(Buttons.Down); title.Press(Buttons.A);
-            Expect(title.Choice == FrontChoice.None && Ps2Art.FillScreen != fill && title.Options[3] == (fill ? "SCREEN FIT" : "SCREEN FILL"),
-                   $"title fill option: {title.Choice} {Ps2Art.FillScreen} {title.Options[3]}");
+            Expect(title.Choice == FrontChoice.None && Ps2Art.FillScreen != fill && title.Options[4] == (fill ? "SCREEN FIT" : "SCREEN FILL"),
+                   $"title fill option: {title.Choice} {Ps2Art.FillScreen} {title.Options[4]}");
             title.Press(Buttons.A);
             Expect(Ps2Art.FillScreen == fill, "title fill option: switched back");
             // the speed walk option, last on the menu, switched in place too
             bool walk = Ps2Art.SpeedWalk;
             title.Press(Buttons.Down); title.Press(Buttons.A);
-            Expect(title.Choice == FrontChoice.None && Ps2Art.SpeedWalk != walk && title.Options[4] == (walk ? "WALK NORMAL" : "WALK FAST"),
-                   $"title walk option: {title.Choice} {Ps2Art.SpeedWalk} {title.Options[4]}");
+            Expect(title.Choice == FrontChoice.None && Ps2Art.SpeedWalk != walk && title.Options[5] == (walk ? "WALK NORMAL" : "WALK FAST"),
+                   $"title walk option: {title.Choice} {Ps2Art.SpeedWalk} {title.Options[5]}");
             title.Press(Buttons.A);
             Expect(Ps2Art.SpeedWalk == walk, "title walk option: switched back");
             title.Press(Buttons.Down); title.Press(Buttons.A);

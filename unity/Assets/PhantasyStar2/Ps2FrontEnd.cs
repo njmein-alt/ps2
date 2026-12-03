@@ -13,7 +13,7 @@ using System.Collections.Generic;
 namespace PhantasyStar2
 {
     public enum FrontKind { Title, Intro, Ending, GameOver }
-    public enum FrontChoice { None, NewGame, Continue, ToTitle, Smooth, Graphics, Fill, Walk }
+    public enum FrontChoice { None, NewGame, Continue, ToTitle, Smooth, Graphics, ThreeD, Fill, Walk }
 
     public sealed class Ps2FrontEnd
     {
@@ -71,6 +71,8 @@ namespace PhantasyStar2
             f.Add(SmoothLabel, FrontChoice.Smooth);
             // not in the original: the generation:2 remake's pictures (Ps2Art.Gen2)
             f.Add(GraphicsLabel, FrontChoice.Graphics);
+            // not in the original: the towns and the field in 3D (Ps2Art.ThreeD), with either graphics
+            f.Add(ThreeDLabel, FrontChoice.ThreeD);
             // not in the original: the whole screen filled (Ps2Art.FillScreen)
             f.Add(FillLabel, FrontChoice.Fill);
             // not in the original: walking twice as fast (Ps2Art.SpeedWalk)
@@ -151,6 +153,11 @@ namespace PhantasyStar2
                         Ps2Art.NextGraphics();
                         options[Cursor] = GraphicsLabel;
                     }
+                    else if (choices[Cursor] == FrontChoice.ThreeD)
+                    {
+                        Ps2Art.ThreeD = !Ps2Art.ThreeD;
+                        options[Cursor] = ThreeDLabel;
+                    }
                     else if (choices[Cursor] == FrontChoice.Fill)
                     {
                         Ps2Art.FillScreen = !Ps2Art.FillScreen;
@@ -172,6 +179,8 @@ namespace PhantasyStar2
         }
 
         internal static string GraphicsLabel => "GRAPHICS " + Ps2Art.GraphicsName;
+
+        internal static string ThreeDLabel => Ps2Art.ThreeD ? "3D ON" : "3D OFF";
 
         internal static string FillLabel => Ps2Art.FillScreen ? "SCREEN FILL" : "SCREEN FIT";
 

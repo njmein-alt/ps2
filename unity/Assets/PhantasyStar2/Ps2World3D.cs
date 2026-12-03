@@ -790,6 +790,9 @@ namespace PhantasyStar2
             var sheet = Ps2Art.Blocks(g.map);
             if (sheet == null || across <= 0 || down <= 0) return;
             byte[] bg = g.layout_bg, fg = g.layout_fg;
+            // a town's blocks (the rules, walls, trees and bushes go by them); another map (the
+            // original's own field, with the original's graphics) is its flat picture with the people on it
+            bool townBlocks = Covers(g.map);
 
             // what stands on the ground: those blocks are left off the ground's picture
             var standing = new bool[across * down];
@@ -798,7 +801,7 @@ namespace PhantasyStar2
                 for (int bx = 0; bx < across; bx++)
                     foreach (var rule in Rules)
                     {
-                        if (fg[by * across + bx] != rule.block || bx + rule.bw > across || by + rule.bh > down) continue;
+                        if (!townBlocks || fg[by * across + bx] != rule.block || bx + rule.bw > across || by + rule.bh > down) continue;
                         if (rule.bw == 2 && fg[by * across + bx + 1] != rule.block + 1) continue;
                         found.Add((rule, bx, by));
                         for (int y = 0; y < rule.bh; y++)
@@ -822,9 +825,9 @@ namespace PhantasyStar2
             var meadowColour = new Color32(122, 176, 60, 0);
             Color32 Meadow(int x, int y) => field ? meadowColour : Px(0, Grass, x & 63, y & 63);
 
-            bool IsMeadow(int k) => bg[k] == 0 || bg[k] == Grass || bg[k] == FrontGrass;
+            bool IsMeadow(int k) => townBlocks && (bg[k] == 0 || bg[k] == Grass || bg[k] == FrontGrass);
             var leaves = Leaves3D();
-            bool bushes = leaves != null && leaf != null;               // the bush blocks: 3D bushes, off the ground's picture
+            bool bushes = townBlocks && leaves != null && leaf != null;               // the bush blocks: 3D bushes, off the ground's picture
 
             // the ground
             int W2 = w * 2, H2 = h * 2;
@@ -835,7 +838,7 @@ namespace PhantasyStar2
                 {
                     int k = (y >> 6) * across + (x >> 6);
                     Color32 c = default;
-                    if (!standing[k] && fg[k] != FrontGrass && !(bushes && (fg[k] == Bushes || IsTree(fg[k]))) && !IsWall(fg[k])) c = Px(1, fg[k], x & 63, y & 63);
+                    if (!standing[k] && !(townBlocks && fg[k] == FrontGrass) && !(bushes && (fg[k] == Bushes || IsTree(fg[k]))) && !(townBlocks && IsWall(fg[k]))) c = Px(1, fg[k], x & 63, y & 63);
                     if (field && c.a != 0 && IsMeadow(k))
                         grassy[(H2 - 1 - y) * W2 + x] = GrassColour(c) || (fg[k] == Tree || fg[k] == Bushes) && Ledge(c);
                     bool see = false;                                       // the meadow shows here
@@ -872,7 +875,7 @@ namespace PhantasyStar2
                 for (int y = 0; y < 64; y++)
                     for (int x = 0; x < 64; x++)
                     {
-                        var c = Px(0, Grass, x, y); c.a = 255;
+                        var c = Px(0, townBlocks ? Grass : bg[0], x, y); c.a = 255;
                         epx[(63 - y) * 64 + x] = c;
                     }
                 etex.SetPixels32(epx);
@@ -884,7 +887,7 @@ namespace PhantasyStar2
             int wide = (across + Around * 2 + each - 1) / each * each, deep = (down + Around * 2 + each - 1) / each * each;
             Lying("around", etex, lit, (wide / 2f - Around) * 32, (deep / 2f - Around) * 32, wide * 32, deep * 32, -0.02f, new Vector2(wide / (float)each, deep / (float)each));
 
-            Walls(g, across, down, Px);
+            if (townBlocks) Walls(g, across, down, Px);
             if (bushes) Trees(g, across, down, Px);
 
             if (bushes)
