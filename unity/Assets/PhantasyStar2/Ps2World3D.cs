@@ -597,8 +597,8 @@ namespace PhantasyStar2
         }
 
         // ---- the town walls (blocks 0x2C to 0x51: straight pieces, ends and corners) -------------
-        const float WallUp = 0.9f;                     // how tall, in units (a 32 px block)
-        const int WallThin = 14;                       // how thick, in px at 64 a block (the painted wall is thicker)
+        const float WallUp = 1.5f;                     // how tall, in units (a 32 px block)
+        const int WallThin = 6;                       // how thick, in px at 64 a block (the painted wall is thicker)
 
         static bool IsWall(int block) => block >= 0x2C && block <= 0x51;
 
@@ -1227,7 +1227,7 @@ namespace PhantasyStar2
 
         /// <summary>A kind of townsperson, from the original's sprite sheet (Ps2Art), scaled up four
         /// times (Scale2x twice): 128 px a unit.</summary>
-        PersonKind Kind(string key, Ps2Sheet sheet)
+        PersonKind Kind(string key, Ps2Sheet sheet, int frontCell, int backCell)
         {
             if (kinds.TryGetValue(key, out var kind)) return kind;
             int cells = Math.Max(1, sheet.frames);
@@ -1241,7 +1241,7 @@ namespace PhantasyStar2
                 return Scale2x(Scale2x(a, ow, oh), ow * 2, oh * 2);
             }
             int cw = ow * 4, ch = oh * 4;
-            var pics = new[] { Cell(cells >= 12 ? 4 : 0), Cell(cells >= 12 ? 1 : 0) };
+            var pics = new[] { Cell(frontCell), Cell(backCell) };
             Color32 P(int cell, int x, int y) => pics[cell][y * cw + x];                          // y from the top
             int front = 0, back = 1;
             int Count(int cell) { int n = 0; for (int y = 0; y < ch; y++) for (int x = 0; x < cw; x++) if (P(cell, x, y).a > 128) n++; return n; }
@@ -1438,13 +1438,13 @@ namespace PhantasyStar2
             return kinds[key] = kind;
         }
 
-        /// <summary>A townsperson standing at their feet's place on the map (px): `sheet` is their
-        /// original sprite sheet, `cell` the picture the game shows now (which way they face).</summary>
-        public void PersonAt(int slot, string key, Ps2Sheet sheet, int cell, float x, float y)
+        /// <summary>A townsperson or one of the party standing at their feet's place on the map (px):
+        /// `sheet` is their original sprite sheet, `frontCell` and `backCell` their pictures from the
+        /// front and back, `way` where they face now (0 up, 1 down, 2 left, 3 right).</summary>
+        public void PersonAt(int slot, string key, Ps2Sheet sheet, int frontCell, int backCell, int way, float x, float y)
         {
             if (sheet == null) return;
-            int cells = Math.Max(1, sheet.frames);
-            var kind = Kind(key, sheet);
+            var kind = Kind(key, sheet, frontCell, backCell);
             if (!persons.TryGetValue(slot, out var p) || p.kind != kind)
             {
                 if (p != null) UnityEngine.Object.Destroy(p.go);
@@ -1468,7 +1468,6 @@ namespace PhantasyStar2
                 SetLayer(p.go);
             }
             p.used = true;
-            int way = cells >= 12 ? cell / 3 : 1;                               // up, down, left, right
             float want = way == 0 ? 180 : way == 1 ? 0 : way == 2 ? 90 : -90;   // (the figure faces -Z, down the map)
             float moved = 0;
             if (!p.placed) p.yaw = want;

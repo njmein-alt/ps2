@@ -1696,12 +1696,23 @@ namespace PhantasyStar2
                 int character = slot < 16 ? Ps2.ps2_get_party_member(g, slot) : 0;
                 if (a.id == Ids.OBJ_MAP_CHARACTER || a.id == Ids.OBJ_FOLLOWING_CHARACTER)
                 {
-                    world3D.Party(slot, character, a.x, a.y + 8, a.facing);
+                    // the original's sprite, scaled up and made round, as the townspeople (its sheet's
+                    // columns are down, up, left, right, 3 each)
+                    if (Ps2Art.Sprite(a.id, character, a.frame, out var ps, out int pc))
+                    {
+                        int row = pc / 12 * 12, pcol = pc % 12 / 3;
+                        world3D.PersonAt(slot, "hero " + (character & 7), ps, row + 1, row + 4, pcol == 0 ? 1 : pcol == 1 ? 0 : pcol, a.x, a.y + 8);
+                    }
                     continue;
                 }
                 if (!Ps2Art.Sprite(a.id, character, a.frame, out var sheet, out int cell)) continue;
                 string key = Ps2Art.SheetFor(a.id);
-                if (Ps2World3D.IsPerson(key)) { world3D.PersonAt(slot, key, sheet, cell, a.x, a.y + 8); continue; }   // (the original's picture, scaled up)
+                if (Ps2World3D.IsPerson(key))                 // (the original's picture, scaled up)
+                {
+                    bool turns = sheet.frames >= 12;
+                    world3D.PersonAt(slot, key, sheet, turns ? 4 : 0, turns ? 1 : 0, turns ? cell % 12 / 3 : 1, a.x, a.y + 8);
+                    continue;
+                }
                 if (Ps2Gen2Fields.People(key) is Texture2D ptex)
                 {
                     int cells = Math.Max(1, sheet.frames), col = cell % cells;
