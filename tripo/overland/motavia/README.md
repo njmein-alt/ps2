@@ -8,6 +8,7 @@ textures, delight. Models are meshopt-compressed GLB; `npx @gltf-transform/cli c
 | Folder | Object | Tripo model id |
 |---|---|---|
 | `01_mountain/` | sandstone peak (overworld mountain tile) | 01a23d40-c07d-717f-b4da-3dac19f54d21 |
+| `02_pines/` | clump of pine trees | 01a23d4b-ec5c-7511-aa39-b3b83980f424 |
 | `tubes/` | see-through tube pieces, built in Blender (see its README) | — |
 
 Each Tripo folder holds `tile.png` (game tile), `render.png` (free render) and `model.glb`.
