@@ -39,6 +39,7 @@ namespace PhantasyStar2
             new Rule { block = 0x26, bw = 1, bh = 2, model = "b_ribbed_tower", cx = 16, width = 30, turn = -90 },
             new Rule { block = 0x16, bw = 1, bh = 2, model = "b_cone_tower", cx = 16, width = 30, turn = -90 },
             new Rule { block = 0x25, bw = 1, bh = 1, model = "b_unit", cx = 16, width = 28, turn = -90 },
+            new Rule { block = 0x7C, bw = 1, bh = 1, model = "b_flower_pot", cx = 16, width = 24, turn = -90 },
             new Rule { block = 0x18, bw = 2, bh = 2, model = "b_central_tower", cx = 32, width = 60, turn = -90 },
         };
 
@@ -814,7 +815,7 @@ namespace PhantasyStar2
             Color32 Px(int band, int blk, int x, int y) =>
                 hi != null ? hi.px[(band * 1024 + (blk >> 4) * 64 + y) * 1024 + (blk & 15) * 64 + x]
                            : Ps2Art.BlockPixel(sheet, band, blk, x >> 1, y >> 1);
-            const int Grass = 0x52, Paving = 0x56, Tree = 0x23, Bushes = 0x7D;
+            const int Grass = 0x52, Paving = 0x56, Tree = 0x23, Bushes = 0x7D, FlowerPot = 0x7C;
             const int FrontGrass = 0x53;        // the other grass block; on the front layer (some towns) the Gen 2 repaint has none, the back layer's shows
 
             // the meadow (tools/gen_3d_grass.py): one seamless picture 16 blocks a side at 128 px a
@@ -839,6 +840,7 @@ namespace PhantasyStar2
                     int k = (y >> 6) * across + (x >> 6);
                     Color32 c = default;
                     if (!standing[k] && !(townBlocks && fg[k] == FrontGrass) && !(bushes && (fg[k] == Bushes || IsTree(fg[k]))) && !(townBlocks && IsWall(fg[k]))) c = Px(1, fg[k], x & 63, y & 63);
+                    if (c.a == 0 && townBlocks && fg[k] == FlowerPot) c = Px(0, Paving, x & 63, y & 63);   // (the pot stands on paving, not the grass under it)
                     if (field && c.a != 0 && IsMeadow(k))
                         grassy[(H2 - 1 - y) * W2 + x] = GrassColour(c) || (fg[k] == Tree || fg[k] == Bushes) && Ledge(c);
                     bool see = false;                                       // the meadow shows here

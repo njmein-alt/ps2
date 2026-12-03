@@ -36,6 +36,7 @@ const jobs = [
     ['b_ribbed_tower', path.join(B, '07_ribbed_tower', 'model.glb'), 12000],
     ['b_central_tower', path.join(B, '08_central_tower', 'model.glb'), 16000],
     ['b_unit', path.join(B, '09_unit', 'model.glb'), 12000],
+    ['b_flower_pot', path.join(B, '10_flower_pot', 'model.glb'), 10000],
     ['s_weapon', path.join(B, 'signs', 'sign_weapon.glb'), 0],
     ['s_item', path.join(B, 'signs', 'sign_item.glb'), 0],
     ['s_armor', path.join(B, 'signs', 'sign_armor.glb'), 0],
@@ -70,9 +71,9 @@ function triangles(doc) {
         }
         await doc.transform(dequantize());
         if (want > 0 && before > want) {
-            // the towers came through Blender, which split every corner by its normal: the
-            // normals off first, so the corners join again and the shape can be cut down
-            const split = /tower/.test(name);
+            // the towers and the flower pot came through Blender, which split every corner by its
+            // normal: the normals off first, so the corners join again and the shape can be cut down
+            const split = /tower|flower/.test(name);
             if (split)
                 for (const m of doc.getRoot().listMeshes())
                     for (const p of m.listPrimitives()) p.setAttribute('NORMAL', null);
