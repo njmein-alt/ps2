@@ -188,6 +188,7 @@ namespace PhantasyStar2
             SetLayer(town);
         }
         Texture2D fieldBack;
+        static Ps2Image meadow;
 
         /// <summary>Builds the town the game is on (once a map).</summary>
         public void Build(Ps2Game g)
@@ -227,7 +228,13 @@ namespace PhantasyStar2
                 hi != null ? hi.px[(band * 1024 + (blk >> 4) * 64 + y) * 1024 + (blk & 15) * 64 + x]
                            : Ps2Art.BlockPixel(sheet, band, blk, x >> 1, y >> 1);
             const int Grass = 0x52, Paving = 0x56;
-            const int FrontGrass = 0x53;        // plain grass on the front layer (some towns): the Gen 2 repaint has none, the back layer's shows
+            const int FrontGrass = 0x53;        // the other grass block; on the front layer (some towns) the Gen 2 repaint has none, the back layer's shows
+
+            // the meadow (tools/gen_3d_grass.py): one seamless picture 8 blocks a side, in place of
+            // the grass block over and over (which has the same bush on every square)
+            if (meadow == null) meadow = Ps2Art.LoadImage("Ps23D/grass.png");
+            bool field = hi != null && meadow != null && meadow.w == 512;
+            Color32 Meadow(int x, int y) => field ? meadow.px[(y & 511) * 512 + (x & 511)] : Px(0, Grass, x & 63, y & 63);
 
             // the ground
             int W2 = w * 2, H2 = h * 2;
@@ -238,7 +245,7 @@ namespace PhantasyStar2
                     int k = (y >> 6) * across + (x >> 6);
                     Color32 c = default;
                     if (!standing[k] && fg[k] != FrontGrass) c = Px(1, fg[k], x & 63, y & 63);
-                    if (c.a == 0) c = Px(0, bg[k] == 0 ? Grass : bg[k], x & 63, y & 63);   // (block 0 is nothing: under a tree, past the town's edge)
+                    if (c.a == 0) c = bg[k] == 0 || bg[k] == Grass || bg[k] == FrontGrass ? Meadow(x, y) : Px(0, bg[k], x & 63, y & 63);   // (block 0 is nothing: under a tree, past the town's edge)
                     c.a = 255;
                     px[(H2 - 1 - y) * W2 + x] = c;
                 }
@@ -249,19 +256,22 @@ namespace PhantasyStar2
             Lying("ground", gtex, lit, w / 2f, h / 2f, w, h, 0f, Vector2.one);
 
             // the land around the town: grass, over and over
-            var etex = new Texture2D(64, 64, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 8 };
-            var epx = new Color32[64 * 64];
-            for (int y = 0; y < 64; y++)
-                for (int x = 0; x < 64; x++)
+            int E = field ? 512 : 64, each = E / 64;                    // the picture's size, in pixels and in blocks
+            var etex = new Texture2D(E, E, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 8 };
+            var epx = new Color32[E * E];
+            for (int y = 0; y < E; y++)
+                for (int x = 0; x < E; x++)
                 {
-                    var c = Px(0, Grass, x, y); c.a = 255;
-                    epx[(63 - y) * 64 + x] = c;
+                    var c = Meadow(x, y); c.a = 255;
+                    epx[(E - 1 - y) * E + x] = c;
                 }
             etex.SetPixels32(epx);
             etex.Apply(true, true);
             townOwned.Add(etex);
             const int Around = 64;                                      // blocks of land each way
-            Lying("around", etex, lit, w / 2f, h / 2f, w + Around * 64, h + Around * 64, -0.02f, new Vector2(across + Around * 2, down + Around * 2));
+            // (from 64 blocks before the town's corner, a whole number of pictures: it lines up with the town's own grass)
+            int wide = (across + Around * 2 + each - 1) / each * each, deep = (down + Around * 2 + each - 1) / each * each;
+            Lying("around", etex, lit, (wide / 2f - Around) * 32, (deep / 2f - Around) * 32, wide * 32, deep * 32, -0.02f, new Vector2(wide / (float)each, deep / (float)each));
 
             foreach (var (rule, bx, by) in found)
             {

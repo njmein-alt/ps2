@@ -56,7 +56,7 @@ namespace PhantasyStar2
             }
         }
 
-        static Ps2Image LoadImage(string resource)
+        internal static Ps2Image LoadImage(string resource)
         {
             var bytes = Resources.Load<TextAsset>(resource);
             if (bytes == null) return null;
