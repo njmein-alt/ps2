@@ -886,10 +886,27 @@ namespace PhantasyStar2
             }
 
             bool busy = messages.Count > 0;
+            if (view3D && world3D != null && !busy)
+            {   // the 3D view turned (not in the original): the directions turn with it, so Up walks away from the camera
+                held = TurnedWithCamera(held, world3D.Yaw);
+                pressed = TurnedWithCamera(pressed, world3D.Yaw);
+            }
             var f = game.MapFrame(held, pressed, busy);
             Ps2Art.MapFrame(game.Game);
             if (game.WaitingForAnswer) return;     // the frame finishes when the player answers
             AfterFrame(f);
+        }
+
+        /// <summary>The directions in `b` as the 3D camera, turned `yaw` degrees (to the nearest
+        /// quarter), sees them: at 90 (looking east) Up is east, Right is south and so on.</summary>
+        static Buttons TurnedWithCamera(Buttons b, float yaw)
+        {
+            int k = ((int)Mathf.Round(yaw / 90f) % 4 + 4) % 4;
+            if (k == 0) return b;
+            var dirs = new[] { Buttons.Up, Buttons.Right, Buttons.Down, Buttons.Left };   // clockwise
+            var o = b & ~(Buttons.Up | Buttons.Right | Buttons.Down | Buttons.Left);
+            for (int i = 0; i < 4; i++) if ((b & dirs[i]) != 0) o |= dirs[(i + k) % 4];
+            return o;
         }
 
         int menuWanted;                         // Start / C pressed this many frames ago at most (MapFrame)
