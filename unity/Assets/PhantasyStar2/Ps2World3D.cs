@@ -981,9 +981,7 @@ namespace PhantasyStar2
                 if (aslot >= 0) GroundLayer("around textures", new[] { (byte)(aslot + 1) }, 1, 1, (wide / 2f - Around) * 32, (deep / 2f - Around) * 32, wide * 32, deep * 32, -0.016f);
             }
 
-            WalkwayCount = 0;
             CatwalkCount = 0;
-            if (gmask != null && townBlocks) Walkways(across, down, bg, fg);
             ceiling = under = overhead = null;
             if (dungeon)
             {

@@ -301,37 +301,6 @@ namespace PhantasyStar2
             go.transform.localScale = new Vector3(w / 32f, 1, h / 32f);
         }
 
-        /// <summary>The walkway bridge (tripo/textures/walkway, b_walkway): one a walkway block
-        /// (0x54 runs up and down, 0x55 across), its rails along the run's sides, so only on runs one
-        /// block wide; its deck just over the ground, its beams below it.</summary>
-        void Walkways(int across, int down, byte[] bg, byte[] fg)
-        {
-            const int Down = 0x54, Across = 0x55;
-            int Walk(int bx, int by)
-            {
-                if (bx < 0 || by < 0 || bx >= across || by >= down) return 0;
-                int k = by * across + bx, b = fg[k] == Down || fg[k] == Across ? fg[k] : bg[k];
-                return b == Down || b == Across ? b : 0;
-            }
-            int n = 0;
-            for (int by = 0; by < down; by++)
-                for (int bx = 0; bx < across; bx++)
-                {
-                    int b = Walk(bx, by);
-                    if (b == 0) continue;
-                    bool upDown = b == Down;
-                    if (upDown ? Walk(bx - 1, by) == b || Walk(bx + 1, by) == b : Walk(bx, by - 1) == b || Walk(bx, by + 1) == b) continue;
-                    var h = Place("b_walkway", town.transform, upDown ? 0 : 90, 1f);
-                    if (h == null) return;
-                    h.transform.position = At(bx * 32 + 16, by * 32 + 32, -0.2f);   // (its deck is 0.21 over its foot)
-                    n++;
-                }
-            WalkwayCount = n;
-        }
-
-        /// <summary>Walkway bridges on the map built last (for the checks).</summary>
-        public int WalkwayCount { get; private set; }
-
         /// <summary>How many of the map's pixels a ground texture covers (for the checks), by slot.</summary>
         public int[] GroundCounts { get; private set; }
     }
