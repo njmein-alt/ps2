@@ -7,6 +7,9 @@
 // dungeon_n.jpg, dungeon_slots.txt saying which tileset, palette and block each is) over their whole
 // block, one tile a block; the pipe catwalk (front-layer blocks 40 and 41) is a model
 // (tripo/textures/dungeon_catwalk).
+// Walls and the rest (tripo/textures/walls, packed into walls_c.jpg and walls_n.jpg, walls_slots.txt
+// saying which tileset, palette and block each is): the same, a tile over its whole block, on any
+// map whose sheet has them, where no ground or floor texture is.
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -29,6 +32,62 @@ namespace PhantasyStar2
         const int DungeonTile = 32;
         bool IsCatwalk(int blk) => (blk == 40 || blk == 41) && catwalkModel;
         bool catwalkModel;                                   // the dungeon's catwalk model is there
+
+        static Texture2DArray wallColour, wallNormal;
+        static Dictionary<int, int> wallSlots;               // ((tileset * 256 + palette) * 256 + block) -> slot
+        static readonly HashSet<int> wallSheets = new HashSet<int>();
+        // this map's wall tiles: the mask's 128 + i is wallList[i]'s slot
+        readonly Dictionary<int, int> wallLocal = new Dictionary<int, int>();
+        readonly float[] wallList = new float[128];
+
+        static bool WallArrays()
+        {
+            if (!GroundArrays()) return false;
+            if (wallColour == null) wallColour = Resources.Load<Texture2DArray>("Ps23D/walls_c");
+            if (wallNormal == null) wallNormal = Resources.Load<Texture2DArray>("Ps23D/walls_n");
+            if (wallSlots == null)
+            {
+                var txt = Resources.Load<TextAsset>("Ps23D/walls_slots");
+                if (txt == null) return false;
+                wallSlots = new Dictionary<int, int>();
+                int slot = 0;
+                foreach (var line in txt.text.Split('\n'))
+                {
+                    var f = line.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                    if (f.Length < 3) continue;
+                    int sheet = int.Parse(f[0]) * 256 + int.Parse(f[1]);
+                    wallSlots[sheet * 256 + int.Parse(f[2])] = slot++;
+                    wallSheets.Add(sheet);
+                }
+            }
+            return wallColour != null && wallNormal != null;
+        }
+
+        /// <summary>A map's sheet (tileset * 256 + palette) if it has wall tiles, else -1.</summary>
+        static int WallSheet(int map)
+        {
+            var info = Ps2.ps2_maps[map % Consts.PS2_MAP_COUNT];
+            int sheet = (info.tileset & 0x0F) * 256 + info.palette;
+            return WallArrays() && wallSheets.Contains(sheet) ? sheet : -1;
+        }
+
+        /// <summary>The mask's value for a wall tile on a pixel from block `blk` (128 + its place in
+        /// this map's list), or 0.</summary>
+        int WallMask(int sheet, int blk, Color32 c)
+        {
+            if (sheet < 0 || blk < 0 || c.a == 0 || !wallSlots.TryGetValue(sheet * 256 + blk, out var s)) return 0;
+            if (!wallLocal.TryGetValue(s, out var i))
+            {
+                if (wallLocal.Count >= wallList.Length) return 0;
+                i = wallLocal.Count;
+                wallLocal[s] = i;
+                wallList[i] = s;
+            }
+            return 128 + i;
+        }
+
+        /// <summary>How many of the map's pixels a wall tile covers (for the checks).</summary>
+        public int WallPixels { get; private set; }
 
         static bool DungeonArrays()
         {
@@ -65,7 +124,7 @@ namespace PhantasyStar2
         public static bool Dungeon(int map)
         {
             int sheet = DungeonSheet(map);
-            return sheet >= 0 && DungeonArrays() && dungeonSheets.Contains(sheet);
+            return sheet >= 0 && DungeonArrays() && (dungeonSheets.Contains(sheet) || WallArrays() && wallSheets.Contains(sheet));
         }
 
         /// <summary>The dungeon texture for a pixel from block `blk`, or -1. (Either layer: both draw
@@ -293,6 +352,11 @@ namespace PhantasyStar2
             mat.SetTexture("_Ground", colours ?? groundColour);
             mat.SetTexture("_Bump", normals ?? groundNormal);
             mat.SetVector("_Tiles", new Vector4(w / tile, h / tile, 0, 0));
+            bool walls = wallColour != null && wallNormal != null;
+            mat.SetTexture("_Walls", walls ? wallColour : colours ?? groundColour);
+            mat.SetTexture("_WallBump", walls ? wallNormal : normals ?? groundNormal);
+            mat.SetVector("_WallTiles", new Vector4(w / 32f, h / 32f, 0, 0));
+            mat.SetFloatArray("_WallSlot", wallList);
             townOwned.Add(mat);
             var mr = go.AddComponent<MeshRenderer>();
             mr.sharedMaterial = mat;

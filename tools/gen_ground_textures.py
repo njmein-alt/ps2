@@ -11,6 +11,9 @@ Dungeons: tripo/textures/dungeon (one 192 px tile a block and dungeon colour) in
 The pipe catwalk is a model instead (tripo/textures/dungeon_catwalk); the ice and the pool's
 normal maps are made weaker (the textures' README).
 
+Walls and the rest: tripo/textures/walls (one 128 px tile a block and palette, tiles.csv saying
+which) in two 21 x 20 grids (walls_c.jpg, walls_n.jpg) and walls_slots.txt, the same lines.
+
     python tools/gen_ground_textures.py            (from the repo root)
 """
 import os
@@ -88,6 +91,33 @@ def dungeons(root):
     print("dungeon_c.jpg, dungeon_n.jpg:", len(names), "slots")
 
 
+W, WCOLS, WROWS = 128, 21, 20
+
+
+def walls(root):
+    import csv
+    src = os.path.join(root, "tripo", "textures", "walls")
+    out = os.path.join(root, "unity", "Assets", "PhantasyStar2", "Resources", "Ps23D")
+    with open(os.path.join(src, "tiles.csv"), newline="", encoding="utf-8") as f:
+        rows = sorted(csv.DictReader(f), key=lambda r: (int(r["set"]), int(r["palette"]), int(r["block"])))
+    assert len(rows) <= WCOLS * WROWS, len(rows)
+    colour = Image.new("RGB", (W * WCOLS, W * WROWS), (0, 0, 0))
+    normal = Image.new("RGB", (W * WCOLS, W * WROWS), (128, 128, 255))
+    lines = []
+    for k, r in enumerate(rows):
+        name = r["file"]
+        lines.append(f"{r['set']} {r['palette']} {r['block']}  {name}")
+        at = ((k % WCOLS) * W, (k // WCOLS) * W)
+        colour.paste(Image.open(os.path.join(src, "tiles", name + ".png")).convert("RGB").resize((W, W), Image.LANCZOS), at)
+        normal.paste(Image.open(os.path.join(src, "maps", name + "_normal.png")).convert("RGB").resize((W, W), Image.LANCZOS), at)
+    colour.save(os.path.join(out, "walls_c.jpg"), quality=90)
+    normal.save(os.path.join(out, "walls_n.jpg"), quality=90)
+    with open(os.path.join(out, "walls_slots.txt"), "w", newline=chr(10)) as f:
+        f.write(chr(10).join(lines) + chr(10))
+    print("walls_c.jpg, walls_n.jpg:", len(rows), "slots")
+
+
 if __name__ == "__main__":
     main(sys.argv[1] if len(sys.argv) > 1 else ".")
     dungeons(sys.argv[1] if len(sys.argv) > 1 else ".")
+    walls(sys.argv[1] if len(sys.argv) > 1 else ".")

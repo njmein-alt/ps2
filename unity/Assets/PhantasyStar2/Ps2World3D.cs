@@ -871,7 +871,10 @@ namespace PhantasyStar2
                 return overBlock[blk] = o;
             }
             Color32[] cover = null;
-            byte[] gmask = gsheet >= 0 && GroundArrays() || dungeon ? new byte[w * h] : null;
+            int wsheet = hi == null ? WallSheet(g.map) : -1;              // (its wall tiles, a block each)
+            wallLocal.Clear();
+            System.Array.Clear(wallList, 0, wallList.Length);
+            byte[] gmask = gsheet >= 0 && GroundArrays() || dungeon || wsheet >= 0 ? new byte[w * h] : null;
             var deepCache = new Dictionary<int, bool>();
             bool Deep(int band, int blk)
             {
@@ -915,7 +918,9 @@ namespace PhantasyStar2
                     {
                         int slot = dungeon ? (srcBlk < 0 ? -1 : DungeonSlot(dsheet, srcBlk, c))
                                            : GroundSlot(gsheet, srcBlk, c, srcBand, deepOf);
-                        gmask[(h - 1 - (y >> 1)) * w + (x >> 1)] = (byte)(slot + 1);
+                        int v = slot + 1;
+                        if (v == 0) v = WallMask(wsheet, srcBlk, c);
+                        gmask[(h - 1 - (y >> 1)) * w + (x >> 1)] = (byte)v;
                     }
                     c.a = see ? (byte)0 : (byte)255;
                     px[(H2 - 1 - y) * W2 + x] = c;
@@ -924,10 +929,13 @@ namespace PhantasyStar2
             if (gmask != null)
             {
                 var counts = new int[64];
-                foreach (var v in gmask) if (v > 0) counts[v - 1]++;
+                int walls = 0;
+                foreach (var v in gmask) if (v >= 128) walls++; else if (v > 0) counts[v - 1]++;
                 GroundCounts = counts;
+                WallPixels = walls;
+                if (walls > 0) Debug.Log($"[ps2] 3D map {g.map}: {wallLocal.Count} wall tiles over {walls} px");
             }
-            else GroundCounts = null;
+            else { GroundCounts = null; WallPixels = 0; }
             if (field)
             {   // the painted grass round a tree or a bush comes off where it touches the meadow
                 var todo = new Stack<int>();
@@ -949,6 +957,7 @@ namespace PhantasyStar2
             if (gmask != null)
             {
                 if (dungeon) GroundLayer("ground textures", gmask, w, h, w / 2f, h / 2f, w, h, 0.006f, dungeonColour, dungeonNormal, DungeonTile);
+                else if (gsheet < 0) GroundLayer("ground textures", gmask, w, h, w / 2f, h / 2f, w, h, 0.006f, null, null, 32);
                 else GroundLayer("ground textures", gmask, w, h, w / 2f, h / 2f, w, h, 0.006f);
             }
 
