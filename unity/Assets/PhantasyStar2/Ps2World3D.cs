@@ -17,7 +17,7 @@ using UnityEngine.Playables;
 
 namespace PhantasyStar2
 {
-    public sealed class Ps2World3D
+    public sealed partial class Ps2World3D
     {
         public const int Layer = 30;
         const float Pitch = 42f, Fov = 30f;
@@ -103,6 +103,7 @@ namespace PhantasyStar2
                 : new[] { new Vector3(-0.5f, 0, 0), new Vector3(0.5f, 0, 0), new Vector3(0.5f, 1, 0), new Vector3(-0.5f, 1, 0) };
             m.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1) };
             m.normals = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up };
+            if (lying) m.tangents = new[] { new Vector4(1, 0, 0, -1), new Vector4(1, 0, 0, -1), new Vector4(1, 0, 0, -1), new Vector4(1, 0, 0, -1) };   // u along +x, v along +z
             m.triangles = new[] { 0, 2, 1, 0, 3, 2 };
             m.RecalculateBounds();
             return m;
@@ -843,20 +844,52 @@ namespace PhantasyStar2
             int W2 = w * 2, H2 = h * 2;
             var px = new Color32[W2 * H2];
             var grassy = field ? new bool[W2 * H2] : null;                  // a thing's own painted grass, on the meadow
+            // the owner's ground textures over the original's graphics (Ps2World3DGround.cs): which
+            // one each of the map's own pixels takes, from the block and band it came from
+            int gsheet = hi == null ? GroundSheet(g.map) : -1;
+            byte[] gmask = gsheet >= 0 && GroundArrays() ? new byte[w * h] : null;
+            var deepCache = new Dictionary<int, bool>();
+            bool Deep(int band, int blk)
+            {
+                if (deepCache.TryGetValue(band * 256 + blk, out var d)) return d;
+                int deepN = 0, seaN = 0;
+                for (int yy = 0; yy < 32; yy++)
+                    for (int xx = 0; xx < 32; xx++)
+                    {
+                        var q = Ps2Art.BlockPixel(sheet, band, blk, xx, yy);
+                        if (Rgb(q, 0, 36, 72)) deepN++; else if (Rgb(q, 0, 0, 109) || Rgb(q, 72, 109, 145)) seaN++;
+                    }
+                return deepCache[band * 256 + blk] = deepN > seaN;
+            }
+            Func<int, int, bool> deepOf = Deep;
             for (int y = 0; y < H2; y++)
                 for (int x = 0; x < W2; x++)
                 {
                     int k = (y >> 6) * across + (x >> 6);
                     Color32 c = default;
+                    int srcBand = 1, srcBlk = fg[k];
                     if (!standing[k] && !(overland && IsModelled(fg[k])) && !(townBlocks && fg[k] == FrontGrass) && !(bushes && (fg[k] == Bushes || IsTree(fg[k]))) && !(townBlocks && IsWall(fg[k]))) c = Px(1, fg[k], x & 63, y & 63);
-                    if (c.a == 0 && townBlocks && fg[k] == FlowerPot) c = Px(0, Paving, x & 63, y & 63);   // (the pot stands on paving, not the grass under it)
+                    if (c.a == 0 && townBlocks && fg[k] == FlowerPot) { c = Px(0, Paving, x & 63, y & 63); srcBand = 0; srcBlk = Paving; }   // (the pot stands on paving, not the grass under it)
                     if (field && c.a != 0 && IsMeadow(k))
                         grassy[(H2 - 1 - y) * W2 + x] = GrassColour(c) || (fg[k] == Tree || fg[k] == Bushes) && Ledge(c);
                     bool see = false;                                       // the meadow shows here
-                    if (c.a == 0) { see = field && IsMeadow(k); c = IsMeadow(k) ? Meadow(x, y) : Px(0, bg[k], x & 63, y & 63); }   // (block 0 is nothing: under a tree, past the town's edge)
+                    if (c.a == 0) { see = field && IsMeadow(k); c = IsMeadow(k) ? Meadow(x, y) : Px(0, bg[k], x & 63, y & 63); srcBand = 0; srcBlk = IsMeadow(k) ? Grass : bg[k]; }   // (block 0 is nothing: under a tree, past the town's edge)
+                    if (gmask != null && ((x | y) & 1) == 0)
+                    {
+                        int slot = GroundSlot(gsheet, srcBlk, c, srcBand, deepOf);
+                        gmask[(h - 1 - (y >> 1)) * w + (x >> 1)] = (byte)(slot + 1);
+                    }
                     c.a = see ? (byte)0 : (byte)255;
                     px[(H2 - 1 - y) * W2 + x] = c;
                 }
+            if (gmask != null && gsheet == SheetOverworld) GrassOrDirt(gmask, w, h);
+            if (gmask != null)
+            {
+                var counts = new int[16];
+                foreach (var v in gmask) if (v > 0) counts[v - 1]++;
+                GroundCounts = counts;
+            }
+            else GroundCounts = null;
             if (field)
             {   // the painted grass round a tree or a bush comes off where it touches the meadow
                 var todo = new Stack<int>();
@@ -875,6 +908,7 @@ namespace PhantasyStar2
             gtex.Apply(true, true);
             townOwned.Add(gtex);
             Lying("ground", gtex, field ? litCut : lit, w / 2f, h / 2f, w, h, 0f, Vector2.one);
+            if (gmask != null) GroundLayer("ground textures", gmask, w, h, w / 2f, h / 2f, w, h, 0.006f);
 
             // the land around the town and under it: the meadow, over and over
             int each = field ? meadow.width / 128 : 1;                  // blocks a picture
@@ -897,7 +931,16 @@ namespace PhantasyStar2
             // (from 64 blocks before the town's corner, a whole number of pictures: it lines up with the town's own grass)
             int wide = (across + Around * 2 + each - 1) / each * each, deep = (down + Around * 2 + each - 1) / each * each;
             Lying("around", etex, lit, (wide / 2f - Around) * 32, (deep / 2f - Around) * 32, wide * 32, deep * 32, -0.02f, new Vector2(wide / (float)each, deep / (float)each));
+            if (gmask != null)
+            {   // and its texture, where the land's block has one
+                int ab = townBlocks ? Grass : bg[0];
+                int aslot = GroundSlot(gsheet, ab, Px(0, ab, 0, 0), 0, (_, __) => false);
+                if (aslot == GGrassDirt) aslot = GGrass;
+                if (aslot >= 0) GroundLayer("around textures", new[] { (byte)(aslot + 1) }, 1, 1, (wide / 2f - Around) * 32, (deep / 2f - Around) * 32, wide * 32, deep * 32, -0.016f);
+            }
 
+            WalkwayCount = 0;
+            if (gmask != null && townBlocks) Walkways(across, down, bg, fg);
             if (townBlocks) Walls(g, across, down, Px);
             if (bushes) Trees(g, across, down, Px);
             if (overland) { Overland(across, down, bg, fg); StartFog("0", w, h); }

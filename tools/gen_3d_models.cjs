@@ -48,6 +48,7 @@ const jobs = [
     ['o_pod', path.join(O, '07_machine_pod', 'model.glb'), 5000],
     ['o_turret', path.join(O, '08_machine_turret', 'model.glb'), 5000],
     ['o_console', path.join(O, '09_machine_console', 'model.glb'), 6000],
+    ['b_walkway', path.join(root, 'tripo', 'textures', 'walkway', 'walkway.glb'), 5000],   // (one a walkway block)
     ['s_weapon', path.join(B, 'signs', 'sign_weapon.glb'), 0],
     ['s_item', path.join(B, 'signs', 'sign_item.glb'), 0],
     ['s_armor', path.join(B, 'signs', 'sign_armor.glb'), 0],
@@ -88,9 +89,10 @@ function triangles(doc) {
             if (split)
                 for (const m of doc.getRoot().listMeshes())
                     for (const p of m.listPrimitives()) p.setAttribute('NORMAL', null);
-            if (/pines/.test(name)) {
+            if (/pines|walkway/.test(name)) {
                 // the pine clump: thousands of needles, each cut apart by the texture's seams, which
                 // the careful cut keeps (15,000 at best); the sloppy one ignores them
+                // (the walkway's grating the same: 18,000 at best)
                 await doc.transform(weld());
                 for (const m of doc.getRoot().listMeshes())
                     for (const p of m.listPrimitives()) {
