@@ -847,7 +847,10 @@ namespace PhantasyStar2
             // the owner's ground textures over the original's graphics (Ps2World3DGround.cs): which
             // one each of the map's own pixels takes, from the block and band it came from
             int gsheet = hi == null ? GroundSheet(g.map) : -1;
-            byte[] gmask = gsheet >= 0 && GroundArrays() ? new byte[w * h] : null;
+            int dsheet = hi == null ? DungeonSheet(g.map) : -1;            // (a dungeon: its tiles, a block each)
+            bool dungeon = dsheet >= 0 && DungeonArrays();
+            CatwalkModel(dungeon ? dsheet : -1);
+            byte[] gmask = gsheet >= 0 && GroundArrays() || dungeon ? new byte[w * h] : null;
             var deepCache = new Dictionary<int, bool>();
             bool Deep(int band, int blk)
             {
@@ -868,7 +871,7 @@ namespace PhantasyStar2
                     int k = (y >> 6) * across + (x >> 6);
                     Color32 c = default;
                     int srcBand = 1, srcBlk = fg[k];
-                    if (!standing[k] && !(overland && IsModelled(fg[k])) && !(townBlocks && fg[k] == FrontGrass) && !(bushes && (fg[k] == Bushes || IsTree(fg[k]))) && !(townBlocks && IsWall(fg[k]))) c = Px(1, fg[k], x & 63, y & 63);
+                    if (!standing[k] && !(overland && IsModelled(fg[k])) && !(townBlocks && fg[k] == FrontGrass) && !(bushes && (fg[k] == Bushes || IsTree(fg[k]))) && !(townBlocks && IsWall(fg[k])) && !(dungeon && IsCatwalk(fg[k]))) c = Px(1, fg[k], x & 63, y & 63);
                     if (c.a == 0 && townBlocks && fg[k] == FlowerPot) { c = Px(0, Paving, x & 63, y & 63); srcBand = 0; srcBlk = Paving; }   // (the pot stands on paving, not the grass under it)
                     if (field && c.a != 0 && IsMeadow(k))
                         grassy[(H2 - 1 - y) * W2 + x] = GrassColour(c) || (fg[k] == Tree || fg[k] == Bushes) && Ledge(c);
@@ -876,7 +879,8 @@ namespace PhantasyStar2
                     if (c.a == 0) { see = field && IsMeadow(k); c = IsMeadow(k) ? Meadow(x, y) : Px(0, bg[k], x & 63, y & 63); srcBand = 0; srcBlk = IsMeadow(k) ? Grass : bg[k]; }   // (block 0 is nothing: under a tree, past the town's edge)
                     if (gmask != null && ((x | y) & 1) == 0)
                     {
-                        int slot = GroundSlot(gsheet, srcBlk, c, srcBand, deepOf);
+                        int slot = dungeon ? DungeonSlot(dsheet, srcBlk, c)
+                                           : GroundSlot(gsheet, srcBlk, c, srcBand, deepOf);
                         gmask[(h - 1 - (y >> 1)) * w + (x >> 1)] = (byte)(slot + 1);
                     }
                     c.a = see ? (byte)0 : (byte)255;
@@ -885,7 +889,7 @@ namespace PhantasyStar2
             if (gmask != null && gsheet == SheetOverworld) GrassOrDirt(gmask, w, h);
             if (gmask != null)
             {
-                var counts = new int[16];
+                var counts = new int[64];
                 foreach (var v in gmask) if (v > 0) counts[v - 1]++;
                 GroundCounts = counts;
             }
@@ -908,7 +912,11 @@ namespace PhantasyStar2
             gtex.Apply(true, true);
             townOwned.Add(gtex);
             Lying("ground", gtex, field ? litCut : lit, w / 2f, h / 2f, w, h, 0f, Vector2.one);
-            if (gmask != null) GroundLayer("ground textures", gmask, w, h, w / 2f, h / 2f, w, h, 0.006f);
+            if (gmask != null)
+            {
+                if (dungeon) GroundLayer("ground textures", gmask, w, h, w / 2f, h / 2f, w, h, 0.006f, dungeonColour, dungeonNormal, DungeonTile);
+                else GroundLayer("ground textures", gmask, w, h, w / 2f, h / 2f, w, h, 0.006f);
+            }
 
             // the land around the town and under it: the meadow, over and over
             int each = field ? meadow.width / 128 : 1;                  // blocks a picture
@@ -931,7 +939,7 @@ namespace PhantasyStar2
             // (from 64 blocks before the town's corner, a whole number of pictures: it lines up with the town's own grass)
             int wide = (across + Around * 2 + each - 1) / each * each, deep = (down + Around * 2 + each - 1) / each * each;
             Lying("around", etex, lit, (wide / 2f - Around) * 32, (deep / 2f - Around) * 32, wide * 32, deep * 32, -0.02f, new Vector2(wide / (float)each, deep / (float)each));
-            if (gmask != null)
+            if (gmask != null && !dungeon)
             {   // and its texture, where the land's block has one
                 int ab = townBlocks ? Grass : bg[0];
                 int aslot = GroundSlot(gsheet, ab, Px(0, ab, 0, 0), 0, (_, __) => false);
@@ -940,7 +948,14 @@ namespace PhantasyStar2
             }
 
             WalkwayCount = 0;
+            CatwalkCount = 0;
             if (gmask != null && townBlocks) Walkways(across, down, bg, fg);
+            if (dungeon)
+            {
+                Catwalks(dsheet, across, down, fg);
+                int tex = 0; foreach (var v in gmask) if (v > 0) tex++;
+                Debug.Log($"[ps2] 3D dungeon map {g.map} (sheet {dsheet >> 8}/{dsheet & 0xFF}): textures on {tex} of {gmask.Length} px, {CatwalkCount} catwalks");
+            }
             if (townBlocks) Walls(g, across, down, Px);
             if (bushes) Trees(g, across, down, Px);
             if (overland) { Overland(across, down, bg, fg); StartFog("0", w, h); }

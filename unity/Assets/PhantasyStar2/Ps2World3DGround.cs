@@ -3,6 +3,10 @@
 // ground_n.jpg, imported as texture arrays) drawn over the map's own flat blocks wherever the
 // block's pixel is that ground's colour, so the original's shapes (river banks, coasts, paths,
 // paving shadows) stay. Each tile is two blocks a side (the 2 x 2 originals they were made from).
+// Dungeons: the owner's dungeon tiles (tripo/textures/dungeon, packed into dungeon_c.jpg and
+// dungeon_n.jpg, dungeon_slots.txt saying which tileset, palette and block each is) over their whole
+// block, one tile a block; the pipe catwalk (front-layer blocks 40 and 41) is a model
+// (tripo/textures/dungeon_catwalk).
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -19,7 +23,101 @@ namespace PhantasyStar2
         // the block sheets that have ground textures: tileset * 256 + palette
         const int SheetOverworld = 0x003, SheetDezolis = 0x104, SheetTowns = 0x205, SheetSnowTowns = 0x24C;
 
-        static Texture2DArray groundColour, groundNormal;
+        static Texture2DArray groundColour, groundNormal, dungeonColour, dungeonNormal;
+        static Dictionary<int, int> dungeonSlots;            // ((tileset * 256 + palette) * 256 + block) -> slot
+        static readonly HashSet<int> dungeonSheets = new HashSet<int>();
+        const int DungeonTile = 32;
+        bool IsCatwalk(int blk) => (blk == 40 || blk == 41) && catwalkModel;
+        bool catwalkModel;                                   // the dungeon's catwalk model is there
+
+        static bool DungeonArrays()
+        {
+            if (!GroundArrays()) return false;
+            if (dungeonColour == null) dungeonColour = Resources.Load<Texture2DArray>("Ps23D/dungeon_c");
+            if (dungeonNormal == null) dungeonNormal = Resources.Load<Texture2DArray>("Ps23D/dungeon_n");
+            if (dungeonSlots == null)
+            {
+                var txt = Resources.Load<TextAsset>("Ps23D/dungeon_slots");
+                if (txt == null) return false;
+                dungeonSlots = new Dictionary<int, int>();
+                int slot = 0;
+                foreach (var line in txt.text.Split('\n'))
+                {
+                    var f = line.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                    if (f.Length < 3) continue;
+                    int sheet = int.Parse(f[0]) * 256 + int.Parse(f[1]);
+                    dungeonSlots[sheet * 256 + int.Parse(f[2])] = slot++;
+                    dungeonSheets.Add(sheet);
+                }
+            }
+            return dungeonColour != null && dungeonNormal != null;
+        }
+
+        /// <summary>A dungeon's sheet (tileset * 256 + palette), or -1.</summary>
+        static int DungeonSheet(int map)
+        {
+            var info = Ps2.ps2_maps[map % Consts.PS2_MAP_COUNT];
+            int set = info.tileset & 0x0F;
+            return set == 3 || set == 5 || set == 6 ? set * 256 + info.palette : -1;
+        }
+
+        /// <summary>A dungeon the 3D mode shows (with the original's graphics): one with the owner's floor textures.</summary>
+        public static bool Dungeon(int map)
+        {
+            int sheet = DungeonSheet(map);
+            return sheet >= 0 && DungeonArrays() && dungeonSheets.Contains(sheet);
+        }
+
+        /// <summary>The dungeon texture for a pixel from block `blk`, or -1. (Either layer: both draw
+        /// the same blocks, and some dungeons have their floors on the front one.)</summary>
+        static int DungeonSlot(int sheet, int blk, Color32 c) =>
+            c.a != 0 && dungeonSlots.TryGetValue(sheet * 256 + blk, out var s) ? s : -1;
+
+        /// <summary>The dungeon's catwalk model, if it has one (before its ground is drawn).</summary>
+        void CatwalkModel(int sheet) => catwalkModel = sheet >= 0 && Resources.Load<GameObject>("Ps23D/d_catwalk_" + (sheet & 0xFF)) != null;
+
+        /// <summary>The pipe catwalks (tripo/textures/dungeon_catwalk, d_catwalk_<palette>): one on each
+        /// front-layer block 40 and 41 (the pipe's housings with their lights, the owner's tile being 41;
+        /// 39, the plain pipe, and 42, two thin pipes up and down, stay flat), the pipe across as the
+        /// blocks draw it. Its floor plate is left off: the front layer is see-through round the pipe.</summary>
+        void Catwalks(int sheet, int across, int down, byte[] fg)
+        {
+            CatwalkCount = 0;
+            string name = "d_catwalk_" + (sheet & 0xFF);
+            if (!catwalkModel) return;
+            Material light = null;
+            var names = Resources.Load<GameObject>("Ps23D/" + name).GetComponentsInChildren<Renderer>(true);
+            for (int by = 0; by < down; by++)
+                for (int bx = 0; bx < across; bx++)
+                {
+                    if (!IsCatwalk(fg[by * across + bx])) continue;
+                    var h = Place(name, town.transform, 180, 1f);        // (the model's X is the map's across, turned as glTFast imports it)
+                    if (h == null) return;
+                    var rs = h.GetComponentsInChildren<Renderer>();
+                    for (int i = 0; i < rs.Length && i < names.Length; i++)
+                    {
+                        var mats = (Material[])names[i].sharedMaterials.Clone();
+                        for (int j = 0; j < mats.Length; j++)
+                        {
+                            if (mats[j] != null && mats[j].name.StartsWith("light"))
+                            {
+                                if (light == null) { light = new Material(sprite) { color = new Color(0.35f, 1f, 0.45f) }; light.SetFloat("_Cutoff", 0); townOwned.Add(light); }
+                                mats[j] = light;
+                            }
+                            else mats[j] = rs[i].sharedMaterial;
+                        }
+                        rs[i].sharedMaterials = mats;
+                        if (names[i].gameObject.name == "base") rs[i].enabled = false;
+                    }
+                    h.transform.position = At(bx * 32 + 16, by * 32 + 32, CatwalkUp);
+                    CatwalkCount++;
+                }
+        }
+
+        const float CatwalkUp = 0f;
+
+        /// <summary>Pipe catwalks on the map built last (for the checks).</summary>
+        public int CatwalkCount { get; private set; }
         static Shader groundShader;
 
         static bool GroundArrays()
@@ -111,7 +209,8 @@ namespace PhantasyStar2
 
         /// <summary>The textures over the ground where the mask says: a quad w x h px with its middle
         /// at (cx, cy) on the map; `mask` rows bottom up, `maskW` x `maskH` texels across it.</summary>
-        void GroundLayer(string name, byte[] mask, int maskW, int maskH, float cx, float cy, float w, float h, float up)
+        void GroundLayer(string name, byte[] mask, int maskW, int maskH, float cx, float cy, float w, float h, float up,
+                         Texture2DArray colours = null, Texture2DArray normals = null, int tile = GroundTile)
         {
             var mt = new Texture2D(maskW, maskH, TextureFormat.R8, false, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Point };
             mt.LoadRawTextureData(mask);
@@ -121,9 +220,9 @@ namespace PhantasyStar2
             go.transform.SetParent(town.transform, false);
             go.AddComponent<MeshFilter>().sharedMesh = flat;
             var mat = new Material(groundShader) { mainTexture = mt };
-            mat.SetTexture("_Ground", groundColour);
-            mat.SetTexture("_Bump", groundNormal);
-            mat.SetVector("_Tiles", new Vector4(w / GroundTile, h / GroundTile, 0, 0));
+            mat.SetTexture("_Ground", colours ?? groundColour);
+            mat.SetTexture("_Bump", normals ?? groundNormal);
+            mat.SetVector("_Tiles", new Vector4(w / tile, h / tile, 0, 0));
             townOwned.Add(mat);
             var mr = go.AddComponent<MeshRenderer>();
             mr.sharedMaterial = mat;

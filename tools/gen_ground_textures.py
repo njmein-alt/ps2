@@ -1,8 +1,15 @@
 """The 3D mode's ground textures (original graphics): the owner's seamless tiles in
-tripo/textures packed into two 4 x 4 grids of 1024 px squares, which Unity imports as
-texture arrays (Resources/Ps23D/ground_c.jpg: colour, ground_n.jpg: normal map, OpenGL
-convention, linear). Slot order is Ps2World3D's Ground* constants; slot 6 is the walkway
-turned a quarter (the original's up-and-down walkway block), slots 13-15 are spare.
+tripo/textures packed into grids that Unity imports as texture arrays.
+
+Towns and overworld: two 4 x 4 grids of 1024 px squares (Resources/Ps23D/ground_c.jpg: colour,
+ground_n.jpg: normal map, OpenGL convention, linear). Slot order is Ps2World3D's Ground*
+constants; slot 6 is the walkway turned a quarter (the original's up-and-down walkway block),
+slots 13-15 are spare.
+
+Dungeons: tripo/textures/dungeon (one 192 px tile a block and dungeon colour) in two 8 x 6 grids
+(dungeon_c.jpg, dungeon_n.jpg) and dungeon_slots.txt, a line a slot: tileset, palette, block.
+The pipe catwalk is a model instead (tripo/textures/dungeon_catwalk); the ice and the pool's
+normal maps are made weaker (the textures' README).
 
     python tools/gen_ground_textures.py            (from the repo root)
 """
@@ -41,5 +48,46 @@ def main(root):
     print("ground_c.jpg, ground_n.jpg:", len(SLOTS), "slots")
 
 
+# the dungeon tiles: their type's tileset and block, their dungeon's palette (tripo/textures/dungeon/README.md)
+DUNGEON_TYPES = {"plank_floor": (5, 22), "octagon_plate": (5, 48), "machine_grating": (5, 82), "pool_water": (5, 111),
+                 "orange_tile_floor": (5, 119), "brick_floor": (6, 10), "cracked_stone_floor": (6, 5), "ice_floor": (6, 1),
+                 "crevice_ice_floor": (3, 2)}
+DUNGEON_PALETTES = {"Tube": 9, "Blue_Dam-Roron": 10, "Yellow_Dam": 11, "Green_Dam": 12, "Red_Dam": 13, "Shure-Nido": 14,
+                    "Climatrol": 15, "Biosystems": 51, "Control_Twr": 52, "Gaira": 56, "Esper_Mansion": 61, "Noah": 62,
+                    "Naval": 63, "Menobe": 64, "Ikuto": 65, "Guaron": 66, "Crevice": 55}
+WEAK = {"ice_floor": 0.4, "crevice_ice_floor": 0.4, "pool_water": 0.5}
+D, DCOLS, DROWS = 192, 8, 6
+
+
+def dungeons(root):
+    src = os.path.join(root, "tripo", "textures", "dungeon")
+    out = os.path.join(root, "unity", "Assets", "PhantasyStar2", "Resources", "Ps23D")
+    names = sorted(f[:-4] for f in os.listdir(src)
+                   if f.endswith(".png") and not f.endswith(("_height.png", "_normal.png")) and "__" in f)
+    names = [n for n in names if n.split("__")[0] in DUNGEON_TYPES]
+    assert len(names) <= DCOLS * DROWS, len(names)
+    colour = Image.new("RGB", (D * DCOLS, D * DROWS), (0, 0, 0))
+    normal = Image.new("RGB", (D * DCOLS, D * DROWS), (128, 128, 255))
+    lines = []
+    for k, name in enumerate(names):
+        kind, where = name.split("__")
+        tileset, block = DUNGEON_TYPES[kind]
+        lines.append(f"{tileset} {DUNGEON_PALETTES[where]} {block}  {name}")
+        at = ((k % DCOLS) * D, (k // DCOLS) * D)
+        colour.paste(Image.open(os.path.join(src, name + ".png")).convert("RGB").resize((D, D), Image.LANCZOS), at)
+        n = Image.open(os.path.join(src, name + "_normal.png")).convert("RGB").resize((D, D), Image.LANCZOS)
+        if kind in WEAK:                                    # x and y towards flat
+            f = WEAK[kind]
+            r, g, b = n.split()
+            n = Image.merge("RGB", (r.point(lambda v: round(128 + (v - 128) * f)), g.point(lambda v: round(128 + (v - 128) * f)), b))
+        normal.paste(n, at)
+    colour.save(os.path.join(out, "dungeon_c.jpg"), quality=90)
+    normal.save(os.path.join(out, "dungeon_n.jpg"), quality=90)
+    with open(os.path.join(out, "dungeon_slots.txt"), "w", newline=chr(10)) as f:
+        f.write(chr(10).join(lines) + chr(10))
+    print("dungeon_c.jpg, dungeon_n.jpg:", len(names), "slots")
+
+
 if __name__ == "__main__":
     main(sys.argv[1] if len(sys.argv) > 1 else ".")
+    dungeons(sys.argv[1] if len(sys.argv) > 1 else ".")

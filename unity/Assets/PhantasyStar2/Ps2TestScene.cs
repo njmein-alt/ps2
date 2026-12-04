@@ -1783,7 +1783,8 @@ namespace PhantasyStar2
         readonly Dictionary<Ps2Sheet, Texture2D> sheetTextures = new Dictionary<Ps2Sheet, Texture2D>();
 
         bool Town3D => Ps2Art.ThreeD && !showTiles && game.Game.gen2 == null
-                       && (Ps2World3D.Covers(MapNumber()) || MapNumber() == Ids.MAP_MOTA_OVERWORLD);   // (with the original's graphics, its own field too)
+                       && (Ps2World3D.Covers(MapNumber()) || MapNumber() == Ids.MAP_MOTA_OVERWORLD   // (with the original's graphics, its own field too,
+                           || !Ps2Art.Gen2 && Ps2World3D.Dungeon(MapNumber()));                      //  and the dungeons, with the owner's floor textures)
 
         // the Motavia overworld: gen2's own field, its picture laid flat
         bool Field3D => Ps2Art.ThreeD && !showTiles && game.Game.gen2 != null && MapNumber() == Ids.MAP_MOTA_OVERWORLD;
