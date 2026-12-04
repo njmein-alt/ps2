@@ -14,6 +14,9 @@ normal maps are made weaker (the textures' README).
 Walls and the rest: tripo/textures/walls (one 128 px tile a block and palette, tiles.csv saying
 which) in two 21 x 20 grids (walls_c.jpg, walls_n.jpg) and walls_slots.txt, the same lines.
 
+Every normal map's blue channel holds the tile's height map instead (white = high): the shaders
+rebuild the normal's z from its x and y, and darken the low parts with the height.
+
     python tools/gen_ground_textures.py            (from the repo root)
 """
 import os
@@ -31,6 +34,12 @@ def turned_normal(im):
     return Image.merge("RGB", (g, r.point(lambda v: 255 - v), b))
 
 
+def with_height(n, h):
+    """A normal map (RGB) with the height map (greyscale, same size or resized) in its blue."""
+    r, g, _ = n.split()
+    return Image.merge("RGB", (r, g, h.convert("L").resize(n.size, Image.LANCZOS)))
+
+
 def main(root):
     src = os.path.join(root, "tripo", "textures")
     out = os.path.join(root, "unity", "Assets", "PhantasyStar2", "Resources", "Ps23D")
@@ -40,9 +49,12 @@ def main(root):
         name, turn = (slot.split("@") + [None])[:2]
         c = Image.open(os.path.join(src, name + ".png")).convert("RGB")
         n = Image.open(os.path.join(src, name + "_normal.png")).convert("RGB")
+        h = Image.open(os.path.join(src, name + "_height.png")).convert("L")
         if turn:
             c = c.rotate(-90, expand=True)
             n = turned_normal(n)
+            h = h.rotate(-90, expand=True)
+        n = with_height(n, h)
         at = ((k % 4) * SIZE, (k // 4) * SIZE)     # Unity's flipbook order: left to right, top to bottom
         colour.paste(c.resize((SIZE, SIZE), Image.LANCZOS), at)
         normal.paste(n.resize((SIZE, SIZE), Image.LANCZOS), at)
@@ -83,7 +95,7 @@ def dungeons(root):
             f = WEAK[kind]
             r, g, b = n.split()
             n = Image.merge("RGB", (r.point(lambda v: round(128 + (v - 128) * f)), g.point(lambda v: round(128 + (v - 128) * f)), b))
-        normal.paste(n, at)
+        normal.paste(with_height(n, Image.open(os.path.join(src, name + "_height.png"))), at)
     colour.save(os.path.join(out, "dungeon_c.jpg"), quality=90)
     normal.save(os.path.join(out, "dungeon_n.jpg"), quality=90)
     with open(os.path.join(out, "dungeon_slots.txt"), "w", newline=chr(10)) as f:
@@ -109,7 +121,8 @@ def walls(root):
         lines.append(f"{r['set']} {r['palette']} {r['block']}  {name}")
         at = ((k % WCOLS) * W, (k // WCOLS) * W)
         colour.paste(Image.open(os.path.join(src, "tiles", name + ".png")).convert("RGB").resize((W, W), Image.LANCZOS), at)
-        normal.paste(Image.open(os.path.join(src, "maps", name + "_normal.png")).convert("RGB").resize((W, W), Image.LANCZOS), at)
+        n = Image.open(os.path.join(src, "maps", name + "_normal.png")).convert("RGB").resize((W, W), Image.LANCZOS)
+        normal.paste(with_height(n, Image.open(os.path.join(src, "maps", name + "_height.png"))), at)
     colour.save(os.path.join(out, "walls_c.jpg"), quality=90)
     normal.save(os.path.join(out, "walls_n.jpg"), quality=90)
     with open(os.path.join(out, "walls_slots.txt"), "w", newline=chr(10)) as f:

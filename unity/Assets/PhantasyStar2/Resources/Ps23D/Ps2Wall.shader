@@ -1,5 +1,6 @@
 // The 3D mode's raised dungeon walls (Ps2World3DWalls.cs): the owner's wall tile from the wall
-// array (slot in the mesh's second UV's x), with its normal map. Lit as Ps2/Lit.
+// array (slot in the mesh's second UV's x), with its normal map (the height map in its blue) and
+// height shading. Lit as Ps2/Lit.
 Shader "Ps2/Wall"
 {
     Properties
@@ -7,6 +8,7 @@ Shader "Ps2/Wall"
         _Walls ("Wall colour array", 2DArray) = "" {}
         _WallBump ("Wall normal array (linear, OpenGL)", 2DArray) = "" {}
         _BumpScale ("Normal strength", Float) = 1
+        _Depth ("Height shading", Float) = 0.25
         _Shade ("Sides darker", Float) = 0.8
     }
     SubShader
@@ -19,6 +21,7 @@ Shader "Ps2/Wall"
         #pragma require 2darray
         UNITY_DECLARE_TEX2DARRAY(_Walls);
         UNITY_DECLARE_TEX2DARRAY(_WallBump);
+        float _Depth;
         float _BumpScale, _Shade;
         struct Input { float2 tuv; float slot; float side; };
         void vert(inout appdata_full v, out Input o)
@@ -32,8 +35,12 @@ Shader "Ps2/Wall"
         {
             float3 uvw = float3(IN.tuv, floor(IN.slot + 0.5));
             fixed3 c = UNITY_SAMPLE_TEX2DARRAY(_Walls, uvw).rgb * lerp(1, _Shade, saturate(IN.side));
-            float3 n = UNITY_SAMPLE_TEX2DARRAY(_WallBump, uvw).rgb * 2 - 1;
+            float3 m = UNITY_SAMPLE_TEX2DARRAY(_WallBump, uvw).rgb;
+            float3 n;                       // (the blue holds the height: the normal's z from its x and y)
+            n.xy = m.rg * 2 - 1;
+            n.z = sqrt(saturate(1 - dot(n.xy, n.xy)));
             n.xy *= _BumpScale;
+            c *= 1 + _Depth * (m.b * 2 - 1);   // low parts darker, high ones lighter
             o.Albedo = c;
             o.Emission = c * 0.42;          // the light from all round (Unity's own is left off)
             o.Normal = normalize(n);
