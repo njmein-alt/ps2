@@ -25,6 +25,7 @@ How each was made:
 | `08_central_tower` | Central Tower (Paseo) | 01a23368-614b-7cdb-8995-e3652d7a7492 | Made from front + back views only; the two crossed rings came out whole. Texture darkened in Blender (a little darker and more navy than the other towers), so this `model.glb` is a Blender export (no meshopt). |
 | `09_unit` | Small blue unit | 01a22f92-a679-7878-aedf-3e8eb1999135 | No door; the front view was used for all four sides, so every wall has the vent hatch. |
 | `10_flower_pot` | Flower pot (round planter) | 01a23c86-5699-7c2f-9af4-00fb7daea88e | Round, so the front view was used for all four sides. The gravel pad from the render was cut off in Blender and the bottom closed; the pot's base sits at height 0. Blender export (no meshopt). |
+| `11_gravestone` | Gravestone (Arima graveyard) | 01a23cc9-92d4-7491-8905-98820ddf0f69 | Made from the front and back views; the back view had its cross painted out, but a faint cross still shows on the back and a shallow one on the front. |
 
 ## Shop signs
 
