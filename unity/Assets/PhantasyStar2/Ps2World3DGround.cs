@@ -79,42 +79,112 @@ namespace PhantasyStar2
         /// <summary>The pipe catwalks (tripo/textures/dungeon_catwalk, d_catwalk_<palette>): one on each
         /// front-layer block 40 and 41 (the pipe's housings with their lights, the owner's tile being 41;
         /// 39, the plain pipe, and 42, two thin pipes up and down, stay flat), the pipe across as the
-        /// blocks draw it. Its floor plate is left off: the front layer is see-through round the pipe.</summary>
-        void Catwalks(int sheet, int across, int down, byte[] fg)
+        /// blocks draw it, at `spots` (blocks' top left corners, px) under `parent`. Its floor plate is
+        /// left off: the layer is see-through round the pipe.</summary>
+        void Catwalks(int sheet, List<Vector2> spots, Transform parent)
         {
-            CatwalkCount = 0;
             string name = "d_catwalk_" + (sheet & 0xFF);
             if (!catwalkModel) return;
             Material light = null;
             var names = Resources.Load<GameObject>("Ps23D/" + name).GetComponentsInChildren<Renderer>(true);
-            for (int by = 0; by < down; by++)
-                for (int bx = 0; bx < across; bx++)
+            foreach (var p in spots)
+            {
+                var h = Place(name, parent, 180, 1f);                // (the model's X is the map's across, turned as glTFast imports it)
+                if (h == null) return;
+                var rs = h.GetComponentsInChildren<Renderer>();
+                for (int i = 0; i < rs.Length && i < names.Length; i++)
                 {
-                    if (!IsCatwalk(fg[by * across + bx])) continue;
-                    var h = Place(name, town.transform, 180, 1f);        // (the model's X is the map's across, turned as glTFast imports it)
-                    if (h == null) return;
-                    var rs = h.GetComponentsInChildren<Renderer>();
-                    for (int i = 0; i < rs.Length && i < names.Length; i++)
+                    var mats = (Material[])names[i].sharedMaterials.Clone();
+                    for (int j = 0; j < mats.Length; j++)
                     {
-                        var mats = (Material[])names[i].sharedMaterials.Clone();
-                        for (int j = 0; j < mats.Length; j++)
+                        if (mats[j] != null && mats[j].name.StartsWith("light"))
                         {
-                            if (mats[j] != null && mats[j].name.StartsWith("light"))
-                            {
-                                if (light == null) { light = new Material(sprite) { color = new Color(0.35f, 1f, 0.45f) }; light.SetFloat("_Cutoff", 0); townOwned.Add(light); }
-                                mats[j] = light;
-                            }
-                            else mats[j] = rs[i].sharedMaterial;
+                            if (light == null) { light = new Material(sprite) { color = new Color(0.35f, 1f, 0.45f) }; light.SetFloat("_Cutoff", 0); townOwned.Add(light); }
+                            mats[j] = light;
                         }
-                        rs[i].sharedMaterials = mats;
-                        if (names[i].gameObject.name == "base") rs[i].enabled = false;
+                        else mats[j] = rs[i].sharedMaterial;
                     }
-                    h.transform.position = At(bx * 32 + 16, by * 32 + 32, CatwalkUp);
-                    CatwalkCount++;
+                    rs[i].sharedMaterials = mats;
+                    if (names[i].gameObject.name == "base") rs[i].enabled = false;
                 }
+                h.transform.localPosition = At(p.x + 16, p.y + 32);
+                CatwalkCount++;
+            }
         }
 
-        const float CatwalkUp = 0f;
+        // ---- the strips: a dungeon's separate plane (not in the original as height) -------------------
+        // In many dungeons one layer is only a 16 x 8 block strip, a whole hardware plane repeated over
+        // the screen: the front one overhead (pipes, the sparkle over Esper Mansion), drawn over the
+        // people and scrolled with the camera, twice as fast in some; the back one under the floor
+        // (Gaira's and Noah's space). Here the front strip is a ceiling high over the floor and the
+        // back one a floor far under it, so they slide past by themselves as the view moves. Their
+        // heights go with the camera's (Aim), so the slide stays the same at any zoom: the ceiling at
+        // Ceiling of the camera's height, the floor under at Below of it. The ceiling (with its
+        // catwalk models) is only a window of strips round the view, moved a whole strip at a time.
+        const float Ceiling = 0.42f, Below = 0.6f;
+        const int StripW = 16, StripH = 8;                   // blocks
+        const int WinW = 3, WinH = 5;                        // the ceiling's window, in strips, round where the view meets it
+        Transform ceiling, under, overhead;                  // (overhead: a whole front layer's over-the-people blocks)
+
+        /// <summary>A strip's picture (band 1 the front, 0 the back) on a lying, lit, see-through quad
+        /// from (x0, y0) px, qw x qh px (whole strips from the map's corner), under a new holder.</summary>
+        Transform Strip(string name, Ps2Image sheet, int band, byte[] layer, float x0, float y0, float qw, float qh, bool catwalksOff)
+        {
+            var px = new Color32[StripW * 64 * StripH * 64];
+            for (int y = 0; y < StripH * 64; y++)
+                for (int x = 0; x < StripW * 64; x++)
+                {
+                    int blk = layer[(y >> 6) * StripW + (x >> 6)];
+                    if (catwalksOff && IsCatwalk(blk)) continue;
+                    px[(StripH * 64 - 1 - y) * StripW * 64 + x] = Ps2Art.BlockPixel(sheet, band, blk, (x >> 1) & 31, (y >> 1) & 31);
+                }
+            var tex = new Texture2D(StripW * 64, StripH * 64, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 8 };
+            tex.SetPixels32(px);
+            tex.Apply(true, true);
+            townOwned.Add(tex);
+            var holder = new GameObject(name).transform;
+            holder.SetParent(town.transform, false);
+            var go = new GameObject(name + " picture");
+            go.transform.SetParent(holder, false);
+            go.AddComponent<MeshFilter>().sharedMesh = flat;
+            var mat = new Material(litCut) { mainTexture = tex, mainTextureScale = new Vector2(qw / (StripW * 32), qh / (StripH * 32)) };
+            townOwned.Add(mat);
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = mat;
+            mr.shadowCastingMode = band == 1 ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
+            go.transform.localPosition = At(x0 + qw / 2, y0 + qh / 2);
+            go.transform.localScale = new Vector3(qw / 32f, 1, qh / 32f);
+            return holder;
+        }
+
+        /// <summary>The ceiling: the front strip's window, its catwalks as models (merged).</summary>
+        Transform CeilingWindow(Ps2Image sheet, int dsheet, byte[] fg)
+        {
+            var holder = Strip("ceiling", sheet, 1, fg, 0, 0, WinW * StripW * 32, WinH * StripH * 32, catwalkModel);
+            var spots = new List<Vector2>();
+            for (int sy = 0; sy < StripH; sy++)
+                for (int sx = 0; sx < StripW; sx++)
+                    if (IsCatwalk(fg[sy * StripW + sx]))
+                        for (int wy = 0; wy < WinH; wy++)
+                            for (int wx = 0; wx < WinW; wx++) spots.Add(new Vector2((wx * StripW + sx) * 32, (wy * StripH + sy) * 32));
+            Catwalks(dsheet, spots, holder);
+            if (spots.Count > 0) StaticBatchingUtility.Combine(holder.gameObject);
+            return holder;
+        }
+
+        /// <summary>The strips for a camera `high` units over the ground looking at `look`.</summary>
+        void StripHeights(float high, Vector3 look)
+        {
+            if (ceiling != null)
+            {
+                // the line from the camera to `look` meets the ceiling nearer the camera (south)
+                float south = Ceiling * high / Mathf.Tan(Pitch * Mathf.Deg2Rad);
+                float sx = Mathf.Floor(look.x / StripW) - (WinW - 1) / 2, sy = Mathf.Floor((-look.z + south) / StripH) - (WinH - 1) / 2;
+                ceiling.localPosition = new Vector3(sx * StripW, high * Ceiling, -sy * StripH);
+            }
+            if (overhead != null) overhead.localPosition = new Vector3(0, high * Ceiling, 0);
+            if (under != null) under.localPosition = new Vector3(0, -high * Below, 0);
+        }
 
         /// <summary>Pipe catwalks on the map built last (for the checks).</summary>
         public int CatwalkCount { get; private set; }
