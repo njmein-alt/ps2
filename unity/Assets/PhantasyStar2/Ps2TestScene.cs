@@ -467,8 +467,27 @@ namespace PhantasyStar2
             sfx.PlayOneShot(clip);
         }
 
+        // With MUSIC ORIGINAL the sounds are the original's too: Ps2SfxMd/sfx_XX (XX = the sound's
+        // number, $A0-$D6), rendered from the Mega Drive sound driver by ps2cs/tools/gen_sfx_md.py.
+        readonly Dictionary<int, AudioClip> mdSfx = new Dictionary<int, AudioClip>();
+
         void PlaySfx(int id)
         {
+            if (Ps2Art.Music == 1 && !demo)
+            {
+                if (!mdSfx.TryGetValue(id, out var md)) mdSfx[id] = md = Resources.Load<AudioClip>($"Ps2SfxMd/sfx_{id:X2}");
+                if (md != null)
+                {
+                    if (sfx == null)
+                    {
+                        sfx = gameObject.AddComponent<AudioSource>();
+                        sfx.volume = 0.8f;
+                        if (FindObjectOfType<AudioListener>() == null) gameObject.AddComponent<AudioListener>();
+                    }
+                    sfx.PlayOneShot(md);
+                    return;
+                }
+            }
             if (sfxSample == null)
             {
                 sfxSample = new Dictionary<int, int>();
@@ -504,7 +523,7 @@ namespace PhantasyStar2
                 bool gen2 = false;
                 int actor = battleView.Actor, from = fresh ? -1 : sfxT;
                 due.Clear();
-                if (Ps2Art.Gen2 && actor >= 0 && battleView.ActorEnd > 0)
+                if (Ps2Art.Gen2 && Ps2Art.Music != 1 && actor >= 0 && battleView.ActorEnd > 0)   // (MUSIC ORIGINAL: the original's sounds)
                 {
                     var all = new List<int>();
                     if (actor >= 8)
