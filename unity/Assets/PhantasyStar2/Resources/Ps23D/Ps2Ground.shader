@@ -3,7 +3,7 @@
 // wall tile: _WallSlot[k - 128] in the wall array, one a block), the owner's tile from the texture
 // array, with its normal map (the height map in its blue) and height shading. Lit as Ps2/Lit.
 // Water (the slots _Wet marks): its ripples in two layers moving each way, the picture wobbling
-// under them, and the sun's glints off them.
+// under them, the sky's colour on them, and the sun's glints off them.
 Shader "Ps2/Ground"
 {
     Properties
@@ -20,6 +20,8 @@ Shader "Ps2/Ground"
         _Cutoff ("Cut off", Range(0, 1)) = 0.5
         _SpecColor ("Glint colour", Color) = (0.9, 0.95, 1, 1)
         _WaterBump ("Water ripple strength", Float) = 2.5
+        _Sky ("Sky on the water", Color) = (0.62, 0.80, 1, 1)
+        _SkyAmount ("Sky on the water: how much", Float) = 1.3
     }
     SubShader
     {
@@ -37,10 +39,11 @@ Shader "Ps2/Ground"
         float4 _Tiles, _WallTiles;
         float _WallSlot[128];
         float _Wet[64];
-        float _WaterBump;
+        float _WaterBump, _SkyAmount;
+        fixed4 _Sky;
         float _Depth;
         float _BumpScale;
-        struct Input { float2 uv_MainTex; };
+        struct Input { float2 uv_MainTex; float3 viewDir; };
         void surf(Input IN, inout SurfaceOutput o)
         {
             float k = floor(tex2D(_MainTex, IN.uv_MainTex).r * 255 + 0.5);
@@ -63,6 +66,10 @@ Shader "Ps2/Ground"
             n.z = sqrt(saturate(1 - dot(n.xy, n.xy)));
             n.xy *= lerp(_BumpScale, _WaterBump, wet);
             c.rgb *= 1 + _Depth * (1 - wet) * (m.b * 2 - 1);   // low parts darker, high ones lighter (not water)
+            // the sky on the water: more of it the flatter the ripple lies to the eye
+            float3 nw = normalize(n);
+            float fres = 1 - saturate(dot(normalize(IN.viewDir), nw));
+            c.rgb = lerp(c.rgb, _Sky.rgb, saturate(wet * fres * fres * _SkyAmount));
             o.Specular = 0.35;
             o.Gloss = wet;                  // (glints on the water only)
             o.Albedo = c.rgb;

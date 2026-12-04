@@ -89,7 +89,8 @@ namespace PhantasyStar2
         /// <summary>How many of the map's pixels a wall tile covers (for the checks).</summary>
         public int WallPixels { get; private set; }
 
-        static readonly float[] groundWet = new float[64], dungeonWet = new float[64];
+        static readonly float[] groundWet = Wet(GRiver, GSea, GDeep), dungeonWet = new float[64];
+        static float[] Wet(params int[] slots) { var a = new float[64]; foreach (int k in slots) a[k] = 1; return a; }
 
         static bool DungeonArrays()
         {
@@ -371,7 +372,6 @@ namespace PhantasyStar2
             mat.SetTexture("_WallBump", walls ? wallNormal : normals ?? groundNormal);
             mat.SetVector("_WallTiles", new Vector4(w / 32f, h / 32f, 0, 0));
             mat.SetFloatArray("_WallSlot", wallList);
-            groundWet[GRiver] = groundWet[GSea] = groundWet[GDeep] = 1;
             mat.SetFloatArray("_Wet", colours != null && colours == dungeonColour ? dungeonWet : colours == null ? groundWet : new float[64]);
             townOwned.Add(mat);
             var mr = go.AddComponent<MeshRenderer>();

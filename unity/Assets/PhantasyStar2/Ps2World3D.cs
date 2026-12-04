@@ -82,7 +82,7 @@ namespace PhantasyStar2
             var lgo = new GameObject("sun");
             lgo.transform.SetParent(root.transform, false);
             lgo.transform.rotation = Quaternion.Euler(48, -35, 0);
-            var sun = lgo.AddComponent<Light>();
+            var sun = sunLight = lgo.AddComponent<Light>();
             sun.type = LightType.Directional;
             sun.intensity = 0.85f;
             sun.color = new Color(1f, 0.97f, 0.92f);
@@ -133,6 +133,7 @@ namespace PhantasyStar2
                 QualitySettings.shadowCascades = 1;
                 QualitySettings.antiAliasing = 4;                 // the models' edges smooth
             }
+            else RenderSettings.fog = false;                      // (the haze is the 3D mode's)
         }
 
         // ---- the town ---------------------------------------------------------------------------
@@ -959,6 +960,7 @@ namespace PhantasyStar2
                 if (walls > 0) Debug.Log($"[ps2] 3D map {g.map}: {wallLocal.Count} wall tiles over {walls} px");
             }
             else { GroundCounts = null; WallPixels = 0; }
+            FxBuild(g, gmask, w, h, gmask == null ? null : dungeon ? dungeonWet : gsheet >= 0 ? groundWet : null, dungeon);
             if (field)
             {   // the painted grass round a tree or a bush comes off where it touches the meadow
                 var todo = new Stack<int>();
@@ -1010,6 +1012,7 @@ namespace PhantasyStar2
                 int ab = townBlocks ? Grass : bg[0];
                 int aslot = GroundSlot(gsheet, ab, Px(0, ab, 0, 0), 0, (_, __) => false);
                 if (aslot == GGrassDirt) aslot = GGrass;
+                waterAround = aslot >= 0 && groundWet[aslot] > 0;
                 if (aslot >= 0) GroundLayer("around textures", new[] { (byte)(aslot + 1) }, 1, 1, (wide / 2f - Around) * 32, (deep / 2f - Around) * 32, wide * 32, deep * 32, -0.016f);
             }
 
@@ -2228,6 +2231,7 @@ namespace PhantasyStar2
             cam.farClipPlane = d * 4 + 100;
             cam.nearClipPlane = Mathf.Max(0.5f, d * 0.2f);
             StripHeights(d * Mathf.Sin(Pitch * Mathf.Deg2Rad), At(x, y) + pan);
+            FxFrame(At(x, y) + pan, d);
             var face = Quaternion.Euler(90 - Pitch, Yaw, 0);                  // the flat pictures face the camera
             foreach (var b in billboards) if (b != null) b.rotation = face;
         }
