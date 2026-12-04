@@ -40,6 +40,7 @@ namespace PhantasyStar2
             new Rule { block = 0x16, bw = 1, bh = 2, model = "b_cone_tower", cx = 16, width = 30, turn = -90 },
             new Rule { block = 0x25, bw = 1, bh = 1, model = "b_unit", cx = 16, width = 28, turn = -90 },
             new Rule { block = 0x7C, bw = 1, bh = 1, model = "b_flower_pot", cx = 16, width = 24, turn = -90 },
+            new Rule { block = 0x7B, bw = 1, bh = 1, model = "b_gravestone", cx = 16, width = 10, turn = -90 },   // (four a block: Graves)
             new Rule { block = 0x18, bw = 2, bh = 2, model = "b_central_tower", cx = 32, width = 60, turn = -90 },
         };
 
@@ -847,7 +848,7 @@ namespace PhantasyStar2
                 {
                     int k = (y >> 6) * across + (x >> 6);
                     Color32 c = default;
-                    if (!standing[k] && !(overland && (IsMountain(fg[k]) || IsPines(fg[k]))) && !(townBlocks && fg[k] == FrontGrass) && !(bushes && (fg[k] == Bushes || IsTree(fg[k]))) && !(townBlocks && IsWall(fg[k]))) c = Px(1, fg[k], x & 63, y & 63);
+                    if (!standing[k] && !(overland && IsModelled(fg[k])) && !(townBlocks && fg[k] == FrontGrass) && !(bushes && (fg[k] == Bushes || IsTree(fg[k]))) && !(townBlocks && IsWall(fg[k]))) c = Px(1, fg[k], x & 63, y & 63);
                     if (c.a == 0 && townBlocks && fg[k] == FlowerPot) c = Px(0, Paving, x & 63, y & 63);   // (the pot stands on paving, not the grass under it)
                     if (field && c.a != 0 && IsMeadow(k))
                         grassy[(H2 - 1 - y) * W2 + x] = GrassColour(c) || (fg[k] == Tree || fg[k] == Bushes) && Ledge(c);
@@ -929,6 +930,15 @@ namespace PhantasyStar2
             foreach (var (rule, bx, by) in found)
             {
                 float left = bx * 32, bottom = (by + rule.bh) * 32;
+                if (rule.model == "b_gravestone")
+                {   // the block holds four small stones, two rows of two
+                    foreach (var (gx, gy) in new[] { (9, 15), (24, 13), (8, 30), (23, 29) })
+                    {
+                        var gs = Place(rule.model, town.transform, rule.turn, rule.width / 32f);
+                        if (gs != null) gs.transform.position = At(left + gx, by * 32 + gy);
+                    }
+                    continue;
+                }
                 if (rule.model != null)
                 {
                     var b = Place(rule.model, town.transform, rule.turn, rule.width / 32f);
@@ -1031,6 +1041,11 @@ namespace PhantasyStar2
         // inside these tubes, a whole block wide, so they are made here in the same colours.)
         static bool IsMountain(int b) => b >= 0x4C && b <= 0x4F || b >= 0x82 && b <= 0x86;
         static bool IsPines(int b) => b >= 0x65 && b <= 0x6E;
+        // the other Tripo models on the overworld: the biodome (2 x 2 blocks, 50 51 / 52 53), the
+        // generator (01), rack (05), vent (06), pod (07), turret (08) and console (0D-0F, 3 wide)
+        static bool IsDome(int b) => b >= 0x50 && b <= 0x53;
+        static string Machine(int b) => b == 0x01 ? "o_engine" : b == 0x05 ? "o_rack" : b == 0x06 ? "o_vent" : b == 0x07 ? "o_pod" : b == 0x08 ? "o_turret" : b == 0x0D ? "o_console" : null;
+        static bool IsModelled(int b) => IsMountain(b) || IsPines(b) || IsDome(b) || Machine(b) != null || b == 0x0E || b == 0x0F;
         static bool IsTubeFloor(int b) => b >= 0x8D && b <= 0x91 || b >= 0x96 && b <= 0x99 || b >= 0xA2 && b <= 0xA5;   // (back layer)
         const float TubeR = 0.44f;
         readonly List<(GameObject go, int bx, int by)> mountains = new List<(GameObject, int, int)>();
@@ -1043,6 +1058,20 @@ namespace PhantasyStar2
                 for (int bx = 0; bx < across; bx++)
                 {
                     int b = fg[by * across + bx];
+                    if (b == 0x50 && bx + 1 < across && by + 1 < down && fg[by * across + bx + 1] == 0x51 && fg[(by + 1) * across + bx] == 0x52)
+                    {
+                        var d = Place("o_dome", town.transform, -90, 1.9f);
+                        if (d != null) { d.transform.position = At(bx * 32 + 32, by * 32 + 60); mountains.Add((d, bx, by)); }
+                        continue;
+                    }
+                    var machine = Machine(b);
+                    if (machine != null)
+                    {
+                        bool wide = b == 0x0D;
+                        var mc = Place(machine, town.transform, -90, wide ? 2.85f : 0.9f);
+                        if (mc != null) { mc.transform.position = At(bx * 32 + (wide ? 48 : 16), by * 32 + 30); mountains.Add((mc, bx, by)); }
+                        continue;
+                    }
                     bool peak = IsMountain(b);
                     if (!peak && !IsPines(b)) continue;
                     var m = peak ? Place("o_mountain", town.transform, rnd.Next(360), 1.45f * (0.85f + 0.35f * (float)rnd.NextDouble()))

@@ -38,8 +38,16 @@ const jobs = [
     ['b_central_tower', path.join(B, '08_central_tower', 'model.glb'), 16000],
     ['b_unit', path.join(B, '09_unit', 'model.glb'), 12000],
     ['b_flower_pot', path.join(B, '10_flower_pot', 'model.glb'), 10000],
+    ['b_gravestone', path.join(B, '11_gravestone', 'model.glb'), 2000],   // (four a block)
     ['o_mountain', path.join(O, '01_mountain', 'model.glb'), 6000],   // (the overworld's tubes are made in Ps2World3D)
     ['o_pines', path.join(O, '02_pines', 'model.glb'), 2500],
+    ['o_dome', path.join(O, '03_dome', 'model.glb'), 3000],        // (63 on the overworld)
+    ['o_engine', path.join(O, '04_machine_engine', 'model.glb'), 5000],
+    ['o_rack', path.join(O, '05_machine_rack', 'model.glb'), 5000],
+    ['o_vent', path.join(O, '06_machine_vent', 'model.glb'), 5000],
+    ['o_pod', path.join(O, '07_machine_pod', 'model.glb'), 5000],
+    ['o_turret', path.join(O, '08_machine_turret', 'model.glb'), 5000],
+    ['o_console', path.join(O, '09_machine_console', 'model.glb'), 6000],
     ['s_weapon', path.join(B, 'signs', 'sign_weapon.glb'), 0],
     ['s_item', path.join(B, 'signs', 'sign_item.glb'), 0],
     ['s_armor', path.join(B, 'signs', 'sign_armor.glb'), 0],
