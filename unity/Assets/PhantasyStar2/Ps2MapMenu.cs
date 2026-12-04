@@ -113,7 +113,9 @@ namespace PhantasyStar2
             while (!close)
             {
                 var m = Menu("OPTION").Add(Ps2FrontEnd.SmoothLabel, 0).Add(Ps2FrontEnd.GraphicsLabel, 1)
-                                      .Add(Ps2FrontEnd.ThreeDLabel, 2).Add(Ps2FrontEnd.FillLabel, 3).Add(Ps2FrontEnd.WalkLabel, 4);
+                                      .Add(Ps2FrontEnd.ThreeDLabel, 2).Add(Ps2FrontEnd.FillLabel, 3).Add(Ps2FrontEnd.WalkLabel, 4)
+                                      .Add(Ps2FrontEnd.MusicLabel, 5)
+                                      .Add(Ps2FrontEnd.ExploreLabel, 6);
                 m.start = at;                          // the cursor stays on the line switched
                 yield return m;
                 if (picked < 0) yield break;
@@ -124,6 +126,8 @@ namespace PhantasyStar2
                     case 1: Ps2Art.NextGraphics(); GraphicsSwitched = true; close = true; break;
                     case 3: Ps2Art.FillScreen = !Ps2Art.FillScreen; break;
                     case 4: Ps2Art.SpeedWalk = !Ps2Art.SpeedWalk; break;
+                    case 6: Ps2Art.Explore = !Ps2Art.Explore; break;
+                    case 5: Ps2Art.NextMusic(); break;                  // (what plays changes over at once)
                     case 2: Ps2Art.ThreeD = !Ps2Art.ThreeD; GraphicsSwitched = true; close = true; break;   // (the towns' maps change with it)
                 }
             }

@@ -13,7 +13,7 @@ using System.Collections.Generic;
 namespace PhantasyStar2
 {
     public enum FrontKind { Title, Intro, Ending, GameOver }
-    public enum FrontChoice { None, NewGame, Continue, ToTitle, Smooth, Graphics, ThreeD, Fill, Walk }
+    public enum FrontChoice { None, NewGame, Continue, ToTitle, Smooth, Graphics, ThreeD, Fill, Walk, Music, Explore }
 
     public sealed class Ps2FrontEnd
     {
@@ -77,6 +77,10 @@ namespace PhantasyStar2
             f.Add(FillLabel, FrontChoice.Fill);
             // not in the original: walking twice as fast (Ps2Art.SpeedWalk)
             f.Add(WalkLabel, FrontChoice.Walk);
+            // not in the original: the music, the remix, the original's or Gen 2's (Ps2Art.Music)
+            f.Add(MusicLabel, FrontChoice.Music);
+            // not in the original: no random battles (Ps2Art.Explore)
+            f.Add(ExploreLabel, FrontChoice.Explore);
             return f;
         }
 
@@ -168,6 +172,16 @@ namespace PhantasyStar2
                         Ps2Art.SpeedWalk = !Ps2Art.SpeedWalk;
                         options[Cursor] = WalkLabel;
                     }
+                    else if (choices[Cursor] == FrontChoice.Music)
+                    {
+                        Ps2Art.NextMusic();                         // (the title's music changes over at once)
+                        options[Cursor] = MusicLabel;
+                    }
+                    else if (choices[Cursor] == FrontChoice.Explore)
+                    {
+                        Ps2Art.Explore = !Ps2Art.Explore;
+                        options[Cursor] = ExploreLabel;
+                    }
                     else Choice = choices[Cursor];
                 }
                 return;
@@ -185,6 +199,10 @@ namespace PhantasyStar2
         internal static string FillLabel => Ps2Art.FillScreen ? "SCREEN FILL" : "SCREEN FIT";
 
         internal static string WalkLabel => Ps2Art.SpeedWalk ? "WALK FAST" : "WALK NORMAL";
+
+        internal static string ExploreLabel => Ps2Art.Explore ? "BATTLES OFF" : "BATTLES ON";
+
+        internal static string MusicLabel => "MUSIC " + Ps2Art.MusicName;
 
         internal static string SmoothLabel => Ps2Art.Tweening ? "SMOOTH ANIM ON" : "SMOOTH ANIM OFF";
 

@@ -177,9 +177,13 @@ namespace PhantasyStar2
             return PS2_TRANS_MAP;
         }
 
+        /// <summary>Explore mode (not in the original; the EXPLORE option): no random battles. The
+        /// story's own fights (bosses, guards) still happen. Off for the checks.</summary>
+        public static bool explore_mode;
+
         public static bool ps2_random_encounter(Ps2Game g, ushort y, ushort x)
         {
-            if (g.encounter_step_flag == 0) return false;
+            if (g.encounter_step_flag == 0 || explore_mode) return false;
             /* only on whole tiles (the overworld scooter uses another alignment) */
             if (g.map == MAP_MOTA_OVERWORLD && g.jet_scooter != 0)
             {

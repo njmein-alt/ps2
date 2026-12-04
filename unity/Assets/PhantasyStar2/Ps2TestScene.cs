@@ -99,6 +99,8 @@ namespace PhantasyStar2
             for (int i = 0; i < a.Length; i++)
             {
                 if (a[i] == "-ps2gen2" && i + 1 < a.Length) Ps2Art.Gen2 = a[i + 1] == "1";
+                if (a[i] == "-ps2explore" && i + 1 < a.Length) Ps2Art.Explore = a[i + 1] == "1";
+                if (a[i] == "-ps2music" && i + 1 < a.Length) Ps2Art.Music = int.Parse(a[i + 1]);   // 0 remix, 1 original, 2 Gen 2
                 if (a[i] == "-ps23d" && i + 1 < a.Length) Ps2Art.ThreeD = a[i + 1] == "1";   // the 3D mode (with -ps2gen2 for its graphics)
                 if (a[i] == "-ps2touch") Ps2TouchPad.Show();
                 if (a[i] == "-ps2fill" && i + 1 < a.Length) Ps2Art.FillScreen = a[i + 1] == "1";
@@ -381,10 +383,19 @@ namespace PhantasyStar2
             0x8D, 0x8D, 0x8B, 0x8C, 0x8B, 0x8C, 0x8C, 0x8B, 0x8E, 0x8B, 0x8E, 0x8E, 0x8B, 0x8B, 0x8E, 0x8B, 0x88, 0x8F, 0x90,
         };
 
+        // The MUSIC option (not in the original; Ps2Art.Music) picks the set: the remix, the original's
+        // Mega Drive music (Ps2MusicMd: ps2cs/tools/gen_music_md.py) or generation:2's (Ps2MusicG2:
+        // ps2cs/tools/gen_music_gen2.py). A track the set lacks plays from the remix; switching the
+        // option starts the track that is on over in the new set.
+        int musicSet = -1;
+
+        static readonly string[] musicFolders = { "Ps2Music", "Ps2MusicMd", "Ps2MusicG2" };
+
         void PlayMusic(int id)
         {
-            if (id == Ids.MUSIC_BRACKY_NEWS) id = Ids.MUSIC_STEP_UP;
-            if (id == musicNow) return;
+            if (id == Ids.MUSIC_BRACKY_NEWS && Ps2Art.Music == 0) id = Ids.MUSIC_STEP_UP;   // (the remix has no Bracky News)
+            if (id == musicNow && musicSet == Ps2Art.Music) return;
+            musicSet = Ps2Art.Music;
             if (music == null)
             {
                 music = gameObject.AddComponent<AudioSource>();
@@ -392,14 +403,47 @@ namespace PhantasyStar2
                 music.volume = 0.6f;
                 if (FindObjectOfType<AudioListener>() == null) gameObject.AddComponent<AudioListener>();
             }
-            var clip = Resources.Load<AudioClip>($"Ps2Music/music_{id:X2}");
+            var clip = Resources.Load<AudioClip>($"{musicFolders[musicSet]}/music_{id:X2}");
+            if (clip == null && musicSet != 0)
+                clip = Resources.Load<AudioClip>($"Ps2Music/music_{(id == Ids.MUSIC_BRACKY_NEWS ? Ids.MUSIC_STEP_UP : id):X2}");
+            if (music.clip != null && music.clip != clip) Resources.UnloadAsset(music.clip);
             musicNow = id;
+            (int, int) lp = default;
+            if (clip != null && musicSet == 1) MusicLoops().TryGetValue(id, out lp);
+            (loopStart, loopEnd) = lp;
             if (clip == null) { music.Stop(); return; }
             music.clip = clip;
             music.Play();
         }
 
         void StopMusic() { if (music != null) music.Stop(); musicNow = -1; }
+
+        // the original's tracks are rendered a little past their loop (Ps2MusicMd/loops.txt, in samples):
+        // at the loop's end the music jumps back by the loop's length, so it runs on without a seam
+        int loopStart, loopEnd;
+        Dictionary<int, (int, int)> musicLoops;
+
+        Dictionary<int, (int, int)> MusicLoops()
+        {
+            if (musicLoops != null) return musicLoops;
+            musicLoops = new Dictionary<int, (int, int)>();
+            var txt = Resources.Load<TextAsset>("Ps2MusicMd/loops");
+            if (txt != null)
+                foreach (var line in txt.text.Split((char)10))
+                {
+                    var p = line.Trim().Split(' ');
+                    if (p.Length == 3) musicLoops[Convert.ToInt32(p[0], 16)] = (int.Parse(p[1]), int.Parse(p[2]));
+                }
+            return musicLoops;
+        }
+
+        /// <summary>The MUSIC option switched: the track that is on, from the new set.</summary>
+        void MusicSetCheck()
+        {
+            if (music != null && loopEnd > loopStart && music.isPlaying && music.timeSamples >= loopEnd)
+                music.timeSamples -= loopEnd - loopStart;
+            if (musicNow >= 0 && musicSet != Ps2Art.Music && music != null && music.isPlaying) PlayMusic(musicNow);
+        }
 
         // ---- sound effects (generation:2's samples, Resources/Ps2Sfx: gen_gen2_sfx.py) ------------
         // The original's sounds ($A0-$D6) play the sample sfx.txt pairs with each. In the Gen 2 mode a
@@ -770,6 +814,8 @@ namespace PhantasyStar2
         void Update()
         {
             if (game == null) return;
+            MusicSetCheck();
+            Ps2.explore_mode = Ps2Art.Explore;     // (the engine's checks run with it off)
             if (ResetPressed) { NewGame(); front = null; naming?.Dispose(); naming = null; }
             if (LoadPressed) { front = null; LoadGame(); }
             if (PausePressed) paused = !paused;

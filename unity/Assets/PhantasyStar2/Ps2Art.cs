@@ -278,6 +278,29 @@ namespace PhantasyStar2
         }
         static int threeD = -1;
 
+        /// <summary>The music (not in the original's choice; kept: PlayerPrefs "ps2.music"): 0 Luke Jansen's
+        /// remix (Ps2Music), 1 the original's Mega Drive music (Ps2MusicMd), 2 generation:2's (Ps2MusicG2).
+        /// A track a set lacks plays from the remix.</summary>
+        public static int Music
+        {
+            get
+            {
+                if (music < 0) music = Mathf.Clamp(PlayerPrefs.GetInt("ps2.music", 0), 0, 2);
+                return music;
+            }
+            set
+            {
+                music = ((value % 3) + 3) % 3;
+                PlayerPrefs.SetInt("ps2.music", music);
+                PlayerPrefs.Save();
+            }
+        }
+        static int music = -1;
+
+        public static void NextMusic() => Music = Music + 1;
+
+        public static string MusicName => Music == 1 ? "ORIGINAL" : Music == 2 ? "GEN 2" : "REMIX";
+
         /// <summary>The graphics option's next choice: original, Gen 2 (3D is its own switch).</summary>
         public static void NextGraphics() => Gen2 = !Gen2;
 
@@ -501,6 +524,25 @@ namespace PhantasyStar2
         }
 
         static int walk = -1;
+
+        /// <summary>Explore mode (an option, kept: PlayerPrefs "ps2.explore"; off at first): no random
+        /// battles (Ps2.explore_mode); the story's own fights still happen.</summary>
+        public static bool Explore
+        {
+            get
+            {
+                if (explore < 0) explore = PlayerPrefs.GetInt("ps2.explore", 0);
+                return explore != 0;
+            }
+            set
+            {
+                explore = value ? 1 : 0;
+                PlayerPrefs.SetInt("ps2.explore", explore);
+                PlayerPrefs.Save();
+            }
+        }
+
+        static int explore = -1;
 
         public static bool Tweening
         {

@@ -54,6 +54,35 @@ namespace PhantasyStar2.EditorTools
             return m.Done;
         }
 
+        // explore mode (the EXPLORE option): on the Motavia overworld a step that would roll for a
+        // fight never starts one; with it off, fights come as before
+        static void ExploreMode()
+        {
+            int Fights(bool explore)
+            {
+                var s = new Ps2Session(9);
+                s.BeginMap();
+                var g = s.Game;
+                g.map = MAP_MOTA_OVERWORLD;
+                int n = 0;
+                try
+                {
+                    Ps2.explore_mode = explore;
+                    for (int i = 0; i < 4000; i++)
+                    {
+                        g.encounter_step_flag = 1;
+                        g.encounter_rate_decreased = 0;
+                        ushort y = (ushort)(0x448 + 16 * (i % 8)), x = (ushort)(0x698 + 16 * (i / 8 % 8));
+                        if (Ps2.ps2_random_encounter(g, y, x)) n++;
+                    }
+                }
+                finally { Ps2.explore_mode = false; }
+                return n;
+            }
+            int on = Fights(false), off = Fights(true);
+            Expect(on > 0 && off == 0, $"explore mode: {on} fights in 4000 steps without it, {off} with it");
+        }
+
         static Ps2Session Two(uint seed)
         {
             var s = new Ps2Session(seed);
@@ -288,6 +317,22 @@ namespace PhantasyStar2.EditorTools
                    $"title walk option: {title.Choice} {Ps2Art.SpeedWalk} {title.Options[5]}");
             title.Press(Buttons.A);
             Expect(Ps2Art.SpeedWalk == walk, "title walk option: switched back");
+            // the music option, last on the menu: remix, original, Gen 2 and round again
+            int musicWas = Ps2Art.Music;
+            title.Press(Buttons.Down);
+            for (int step = 1; step <= 3; step++)
+            {
+                title.Press(Buttons.A);
+                Expect(title.Choice == FrontChoice.None && Ps2Art.Music == (musicWas + step) % 3 && title.Options[6] == "MUSIC " + Ps2Art.MusicName,
+                       $"title music option, press {step}: {title.Choice} {Ps2Art.Music} {title.Options[6]}");
+            }
+            // the explore option (no random battles), last on the menu, switched in place
+            bool explore = Ps2Art.Explore;
+            title.Press(Buttons.Down); title.Press(Buttons.A);
+            Expect(title.Choice == FrontChoice.None && Ps2Art.Explore != explore && title.Options[7] == (explore ? "BATTLES ON" : "BATTLES OFF"),
+                   $"title explore option: {title.Choice} {Ps2Art.Explore} {title.Options[7]}");
+            title.Press(Buttons.A);
+            Expect(Ps2Art.Explore == explore, "title explore option: switched back");
             title.Press(Buttons.Down); title.Press(Buttons.A);
             Expect(title.Choice == FrontChoice.NewGame, $"title: Down from the last line: {title.Choice}");
             title = Ps2FrontEnd.Title(true);
@@ -405,7 +450,7 @@ namespace PhantasyStar2.EditorTools
         {
             problems.Clear();
             var report = new StringBuilder();
-            foreach (var test in new Action[] { Items, BuildingExit, SaveAnywhere, Equipment, TechniqueAndOrder, Telepipe, FrontEnd, GridPointing })
+            foreach (var test in new Action[] { Items, BuildingExit, SaveAnywhere, Equipment, TechniqueAndOrder, Telepipe, FrontEnd, GridPointing, ExploreMode })
             {
                 try { test(); }
                 catch (Exception e) { problems.Add($"{test.Method.Name}: {e}"); }
