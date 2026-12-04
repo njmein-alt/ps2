@@ -4,8 +4,9 @@
 // 8K textures each. For every one this writes, into unity/Assets/PhantasyStar2/Resources/Ps23D:
 //   NAME.glb     the shape alone, cut down to TRIANGLES triangles (party: with its skeleton and
 //                the walk and slash animations from anim/*.glb, matched to the bones by name)
-// and into <work folder> NAME_c.jpg|png, its colour texture at full size, which
-// tools/gen_3d_textures.py then resizes into the same Resources folder.
+// and into <work folder> NAME_c.jpg|png, its colour texture at full size, and NAME_n.jpg|png, its
+// normal map, which tools/gen_3d_textures.py then resizes into the same Resources folder.
+// With the environment's NORMALS_ONLY=1 it only takes the normal maps out (the models stay).
 //
 // Needs the glTF Transform tool, which is not kept in the repo:
 //   mkdir gt && cd gt && npm init -y && npm install @gltf-transform/cli
@@ -20,6 +21,7 @@ const { MeshoptDecoder, MeshoptSimplifier } = require('meshoptimizer');
 const root = path.resolve(process.argv[2]);
 const work = path.resolve(process.argv[3]);      // the full-size colour textures go here
 const only = process.argv[4];
+const normalsOnly = process.env.NORMALS_ONLY === '1';
 const out = path.join(root, 'unity', 'Assets', 'PhantasyStar2', 'Resources', 'Ps23D');
 fs.mkdirSync(out, { recursive: true });
 fs.mkdirSync(work, { recursive: true });
@@ -78,11 +80,14 @@ function triangles(doc) {
             const tex = mat.getBaseColorTexture();
             if (tex) {
                 const ext = tex.getMimeType() === 'image/png' ? 'png' : 'jpg';
-                fs.writeFileSync(path.join(work, `${name}_c.${ext}`), Buffer.from(tex.getImage()));
+                if (!normalsOnly) fs.writeFileSync(path.join(work, `${name}_c.${ext}`), Buffer.from(tex.getImage()));
             }
+            const nt = mat.getNormalTexture();
+            if (nt) fs.writeFileSync(path.join(work, `${name}_n.${nt.getMimeType() === 'image/png' ? 'png' : 'jpg'}`), Buffer.from(nt.getImage()));
             mat.setBaseColorTexture(null).setNormalTexture(null).setMetallicRoughnessTexture(null)
                .setOcclusionTexture(null).setEmissiveTexture(null);
         }
+        if (normalsOnly) { console.log(name, 'normal map', fs.existsSync(path.join(work, name + '_n.png')) || fs.existsSync(path.join(work, name + '_n.jpg'))); continue; }
         await doc.transform(dequantize());
         if (want > 0 && before > want) {
             // the towers and the flower pot came through Blender, which split every corner by its

@@ -73,6 +73,9 @@ namespace PhantasyStar2
             cam.fieldOfView = Fov;
             cam.nearClipPlane = 1f; cam.farClipPlane = 400f;
             cam.depth = 10;
+            cam.allowHDR = true;                                  // (for the bloom and the roll-off)
+            cam.allowMSAA = true;
+            cgo.AddComponent<Ps2Post>();
             cam.enabled = false;
             foreach (var other in Camera.allCameras) if (other != cam) other.cullingMask &= ~(1 << Layer);
 
@@ -128,12 +131,15 @@ namespace PhantasyStar2
                 QualitySettings.shadowDistance = 70f;
                 QualitySettings.shadowResolution = ShadowResolution.High;
                 QualitySettings.shadowCascades = 1;
+                QualitySettings.antiAliasing = 4;                 // the models' edges smooth
             }
         }
 
         // ---- the town ---------------------------------------------------------------------------
 
         readonly Dictionary<string, (GameObject prefab, Material mat)> models = new Dictionary<string, (GameObject, Material)>();
+
+        static Shader litBump;
 
         (GameObject prefab, Material mat) Model(string name)
         {
@@ -142,7 +148,24 @@ namespace PhantasyStar2
             var tex = Resources.Load<Texture2D>("Ps23D/" + name + "_c");
             Material mat = null;
             if (prefab == null) Debug.LogWarning("[ps2] 3D: no model " + name);
-            else mat = new Material(lit) { mainTexture = tex };
+            else
+            {
+                // its own normal map where it has one (and its meshes their tangents for it)
+                var nrm = Resources.Load<Texture2D>("Ps23D/" + name + "_n");
+                if (litBump == null) litBump = Resources.Load<Shader>("Ps23D/Ps2LitBump");
+                bool bump = nrm != null && litBump != null && litBump.isSupported;
+                if (bump)
+                    foreach (var r in prefab.GetComponentsInChildren<Renderer>(true))
+                    {
+                        var mesh = r is SkinnedMeshRenderer sk ? sk.sharedMesh : r.GetComponent<MeshFilter>()?.sharedMesh;
+                        if (mesh == null || mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Tangent)) continue;
+                        if (mesh.isReadable && mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord0)) mesh.RecalculateTangents();
+                        else bump = false;
+                    }
+                mat = new Material(bump ? litBump : lit) { mainTexture = tex };
+                if (bump) mat.SetTexture("_BumpMap", nrm);
+                Debug.Log($"[ps2] 3D model {name}: {(bump ? "with" : "without")} its normal map");
+            }
             models[name] = m = (prefab, mat);
             return m;
         }
