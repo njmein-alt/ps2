@@ -305,6 +305,36 @@ namespace PhantasyStar2.EditorTools
             Expect((flags & FrameFlags.MapChanged) != 0, "telepipe: the map frame did not report the change");
         }
 
+        // WARP (not in the original): every town, dungeon floor and quarter of the open land, chosen
+        // in the menu, puts the party on that map on a square it can stand on
+        static void Warp()
+        {
+            void Go(string what, int target, params int[] picks)
+            {
+                var s = Two(5);
+                Ps2Game g = s.Game;
+                var m = new Ps2MapMenu(s);
+                Pick(m, 7, what);
+                foreach (var p in picks) if (!Pick(m, p, what)) return;
+                for (int n = 0; n < 50 && !m.Done; n++) m.Press(Buttons.A);
+                if (!m.Done || g.map != target) { problems.Add($"warp {what}: menu done {m.Done}, map {g.map} not {target}: {said}"); return; }
+                var flags = s.MapFrame(Buttons.None, Buttons.None, false);
+                Expect((flags & FrameFlags.MapChanged) != 0, $"warp {what}: the map frame did not report the change");
+                var o = g.party_objs[0];
+                byte c = ps2_map_collision_at(g, o.y, o.x, g.collide_bg, out _, out uint bit);
+                Expect(((c >> (int)bit) & 1) == 0, $"warp {what}: the party stands in a wall at {o.y:X},{o.x:X} on map {g.map}");
+            }
+            foreach (var (name, id) in Ps2MapMenu.Towns) Go(name, id, 0, id);
+            for (int i = 0; i < Ps2MapMenu.Dungeons.Length; i++)
+            {
+                var (name, floors) = Ps2MapMenu.Dungeons[i];
+                foreach (var (floor, id) in floors)
+                    if (floors.Length == 1) Go(name, id, 1, i); else Go(name + " " + floor, id, 1, i, id);
+            }
+            foreach (int land in new[] { MAP_MOTA_OVERWORLD, MAP_DEZOLIS_SKURE })
+                for (int q = 0; q < Ps2MapMenu.Quarters.Length; q++) Go($"field {land} {Ps2MapMenu.Quarters[q]}", land, 2, land, q);
+        }
+
         // ---- the title, narration, ending and game over -----------------------------------
 
         static void FrontEnd()
@@ -489,12 +519,12 @@ namespace PhantasyStar2.EditorTools
         {
             problems.Clear();
             var report = new StringBuilder();
-            foreach (var test in new Action[] { Items, BuildingExit, SaveAnywhere, Equipment, TechniqueAndOrder, Telepipe, FrontEnd, GridPointing, ExploreMode, WalkingFights })
+            foreach (var test in new Action[] { Items, BuildingExit, SaveAnywhere, Equipment, TechniqueAndOrder, Telepipe, Warp, FrontEnd, GridPointing, ExploreMode, WalkingFights })
             {
                 try { test(); }
                 catch (Exception e) { problems.Add($"{test.Method.Name}: {e}"); }
             }
-            report.Append("actions: use, give, drop, equip, technique, order, status, Telepipe; title, intro, ending, game over\n");
+            report.Append("actions: use, give, drop, equip, technique, order, status, Telepipe, WARP to every place; title, intro, ending, game over\n");
             RandomPresses(report);
             foreach (var p in problems) report.Append("FAIL ").Append(p).Append('\n');
             report.Append($"map menu check: {problems.Count} failures\n");

@@ -13,7 +13,8 @@
 // Data Memory saves): the game is saved where the party stands, in the same slots. And OPTION
 // (not in the original): the title menu's switches - smooth animation, the graphics, fill screen,
 // speed walk, 3D - during the game; the graphics and 3D switches close the menu (GraphicsSwitched: the host
-// then plays on in the other graphics, Ps2TestScene.SwitchGraphics).
+// then plays on in the other graphics, Ps2TestScene.SwitchGraphics). And WARP (not in the original):
+// to any town, dungeon floor or quarter of Motavia's or Dezolis's open land (Core/Ps2.Warp.cs).
 using System.Collections.Generic;
 using static PhantasyStar2.Consts;
 using static PhantasyStar2.Ids;
@@ -52,11 +53,12 @@ namespace PhantasyStar2
                 var top = Menu($"MESETA {g.money}").Add("ITEM", 0).Add("STATE", 4).Add("TECH", 1)
                                                    .Add("STRNG", 3).Add("EQP", 2);
                 if (saves != null) top.Add("SAVE", 5);
-                top.Add("OPTION", 6);
+                top.Add("OPTION", 6).Add("WARP", 7);
                 yield return top;
                 if (picked < 0) yield break;
                 IEnumerable<Prompt> part = picked == 0 ? ItemMenu() : picked == 1 ? TechMenu() : picked == 2 ? EquipMenu()
-                                         : picked == 3 ? Status() : picked == 5 ? SaveMenu() : picked == 6 ? OptionMenu() : Order();
+                                         : picked == 3 ? Status() : picked == 5 ? SaveMenu() : picked == 6 ? OptionMenu()
+                                         : picked == 7 ? WarpMenu() : Order();
                 foreach (var p in part) yield return p;
             }
         }
@@ -103,6 +105,119 @@ namespace PhantasyStar2
             Ps2.ps2_save_here(g, out var saved);
             saves.Write(slot, saved);
             Say(0x0308);                                         // saved
+        }
+
+        // ---- warping (not in the original) ------------------------------------------------------
+
+        public static readonly (string name, int map)[] Towns =
+        {
+            ("Paseo", MAP_PASEO), ("Arima", MAP_ARIMA), ("Oputa", MAP_OPUTA), ("Zema", MAP_ZEMA), ("Kueri", MAP_KUERI),
+            ("Piata", MAP_PIATA), ("Uzo", MAP_UZO), ("Skure", MAP_SKURE_B1), ("Aukba", MAP_AUKBA), ("Zosa", MAP_ZOSA),
+            ("Ryuon", MAP_RYUON),
+        };
+
+        // a dungeon: its name and floors, the way in first
+        public static readonly (string name, (string floor, int map)[] floors)[] Dungeons =
+        {
+            ("Tube (Paseo)", new[] { ("Tube", MAP_TUBE_NEAR_PASEO) }),
+            ("Darum's tube", new[] { ("Tube", MAP_DARUM_TUBE) }),
+            ("Tube (locked)", new[] { ("Tube", MAP_TUBE_LOCKED_DOOR) }),
+            ("Tube (Zema)", new[] { ("Tube", MAP_TUBE_NEAR_ZEMA) }),
+            ("Shure", new[] { ("Ground", MAP_SHURE_GROUND_F), ("1F", MAP_SHURE_F1), ("2F", MAP_SHURE_F2), ("3F", MAP_SHURE_F3) }),
+            ("Nido", new[] { ("Ground", MAP_NIDO_GROUND_F), ("1F", MAP_NIDO_F1), ("2F", MAP_NIDO_F2) }),
+            ("Roron", new[] { ("Ground", MAP_RORON_GROUND_F), ("B1", MAP_RORON_B1), ("B2", MAP_RORON_B2), ("B3", MAP_RORON_B3), ("B4", MAP_RORON_B4), ("B5", MAP_RORON_B5) }),
+            ("Yellow Dam", new[] { ("Ground", MAP_YELLOW_DAM_GROUND_F), ("1F", MAP_YELLOW_DAM_F1), ("2F", MAP_YELLOW_DAM_F2), ("3F", MAP_YELLOW_DAM_F3) }),
+            ("Red Dam", new[] { ("Ground", MAP_RED_DAM_GROUND_F), ("1F", MAP_RED_DAM_F1), ("2F", MAP_RED_DAM_F2) }),
+            ("Blue Dam", new[] { ("Ground", MAP_BLUE_DAM_GROUND_F), ("1F", MAP_BLUE_DAM_F1), ("2F", MAP_BLUE_DAM_F2), ("3F", MAP_BLUE_DAM_F3), ("4F", MAP_BLUE_DAM_F4) }),
+            ("Green Dam", new[] { ("Ground", MAP_GREEN_DAM_GROUND_F), ("1F", MAP_GREEN_DAM_F1) }),
+            ("Biosystems", new[] { ("Ground", MAP_BIOSYSTEMS_LAB_GROUND_F), ("B1", MAP_BIOSYSTEMS_LAB_B1), ("1F", MAP_BIOSYSTEMS_LAB_F1), ("2F", MAP_BIOSYSTEMS_LAB_F2) }),
+            ("Climatrol", new[] { ("Ground", MAP_CLIMATROL_GROUND_F), ("1F", MAP_CLIMATROL_F1), ("2F", MAP_CLIMATROL_F2), ("3F", MAP_CLIMATROL_F3),
+                                  ("4F", MAP_CLIMATROL_F4), ("5F", MAP_CLIMATROL_F5), ("6F", MAP_CLIMATROL_F6), ("7F", MAP_CLIMATROL_F7) }),
+            ("Control Tower", new[] { ("Ground", MAP_CONTROL_TOWER_GROUND_F), ("1F", MAP_CONTROL_TOWER_F1) }),
+            ("Gaira", new[] { ("Gaira", MAP_GAIRA) }),
+            ("Esper Mansion", new[] { ("1F", MAP_ESPER_MANSION_F1), ("B1", MAP_ESPER_MANSION_B1) }),
+            ("Sea passage", new[] { ("Passage", MAP_UNDERWATER_PASSAGE) }),
+            ("Skure B2", new[] { ("B2", MAP_SKURE_B2) }),
+            ("Crevice", new[] { ("Ground", MAP_CREVICE_GROUND_F), ("B1", MAP_CREVICE_B1), ("B2", MAP_CREVICE_B2) }),
+            ("Naval", new[] { ("Ground", MAP_NAVAL_GROUND_F), ("1F", MAP_NAVAL_F1), ("2F", MAP_NAVAL_F2), ("3F", MAP_NAVAL_F3), ("4F", MAP_NAVAL_F4) }),
+            ("Menobe", new[] { ("Ground", MAP_MENOBE_GROUND_F), ("1F", MAP_MENOBE_F1), ("2F", MAP_MENOBE_F2), ("3F", MAP_MENOBE_F3) }),
+            ("Ikuto", new[] { ("Ground", MAP_IKUTO_GROUND_F), ("B1", MAP_IKUTO_B1), ("B2", MAP_IKUTO_B2), ("B3", MAP_IKUTO_B3),
+                              ("B4", MAP_IKUTO_B4), ("B5", MAP_IKUTO_B5), ("B6", MAP_IKUTO_B6) }),
+            ("Guaron", Floors(MAP_GUARON_GROUND_F, MAP_GUARON_F15)),
+            ("Noah", new[] { ("Ground", MAP_NOAH_GROUND_F), ("1F", MAP_NOAH_F1) }),
+        };
+
+        static (string, int)[] Floors(int ground, int top)
+        {
+            var f = new (string, int)[top - ground + 1];
+            f[0] = ("Ground", ground);
+            for (int i = 1; i < f.Length; i++) f[i] = (i + "F", ground + i);
+            return f;
+        }
+
+        /// <summary>A map nothing leads into (Gaira: the story takes the party there): the walkable
+        /// square nearest its middle. The map, or -1.</summary>
+        static int Middle(int map, out int y, out int x)
+        {
+            Ps2.ps2_map_size(map, out int h, out int w);
+            return Ps2.ps2_map_free_spot(map, h / 2, w / 2, out y, out x) ? map : -1;
+        }
+
+        public static readonly string[] Quarters = { "North-west", "North-east", "South-west", "South-east" };
+
+        /// <summary>WARP: a town, a dungeon's floor, or a quarter of the open land; the party goes there
+        /// at once (where a way in puts it, or the walkable square nearest the quarter's middle).</summary>
+        IEnumerable<Prompt> WarpMenu()
+        {
+            while (!close)
+            {
+                yield return Menu("WARP").Add("TOWN", 0).Add("DUNGEON", 1).Add("FIELD", 2);
+                if (picked < 0) yield break;
+                int kind = picked, map = -1, y = 0, x = 0;
+                if (kind == 0)
+                {
+                    var m = Menu("TOWN");
+                    foreach (var (name, id) in Towns) m.Add(name, id);
+                    yield return m;
+                    if (picked < 0) continue;
+                    map = picked;
+                    if (!Ps2.ps2_map_entrance(map, out y, out x)) map = Middle(map, out y, out x);
+                }
+                else if (kind == 1)
+                {
+                    var m = Menu("DUNGEON");
+                    for (int i = 0; i < Dungeons.Length; i++) m.Add(Dungeons[i].name, i);
+                    yield return m;
+                    if (picked < 0) continue;
+                    var floors = Dungeons[picked].floors;
+                    if (floors.Length == 1) map = floors[0].map;
+                    else
+                    {
+                        var f = Menu(Dungeons[picked].name.ToUpperInvariant());
+                        foreach (var (floor, id) in floors) f.Add(floor, id);
+                        yield return f;
+                        if (picked < 0) continue;
+                        map = picked;
+                    }
+                    if (!Ps2.ps2_map_entrance(map, out y, out x)) map = Middle(map, out y, out x);
+                }
+                else
+                {
+                    yield return Menu("FIELD").Add("Motavia", MAP_MOTA_OVERWORLD).Add("Dezolis", MAP_DEZOLIS_SKURE);
+                    if (picked < 0) continue;
+                    int land = picked;
+                    var q = Menu(land == MAP_MOTA_OVERWORLD ? "MOTAVIA" : "DEZOLIS");
+                    for (int i = 0; i < Quarters.Length; i++) q.Add(Quarters[i], i);
+                    yield return q;
+                    if (picked < 0) continue;
+                    Ps2.ps2_map_size(land, out int h, out int w);
+                    int cy = (picked >= 2 ? 3 : 1) * h / 4, cx = (picked % 2 == 1 ? 3 : 1) * w / 4;
+                    map = Ps2.ps2_map_free_spot(land, cy, cx, out y, out x) ? land : -1;
+                }
+                if (map < 0) { Show("Nothing leads there."); continue; }
+                After(Ps2.ps2_warp(g, map, y, x));
+                yield break;
+            }
         }
 
         // ---- options (not in the original) ------------------------------------------------------

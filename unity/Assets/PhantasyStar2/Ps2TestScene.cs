@@ -2635,7 +2635,7 @@ namespace PhantasyStar2
             var o = menu.Options;
             bool top = o.Count > 0 && o[0] == "ITEM";
             // SAVE (saving anywhere) is this remake's own sixth line
-            string[] labels = { "ITEM", "STATE", "TECH", "STRNG", "EQP", "SAVE", "OPTION" };   // OPTION: this remake's too
+            string[] labels = { "ITEM", "STATE", "TECH", "STRNG", "EQP", "SAVE", "OPTION", "WARP" };   // OPTION and WARP: this remake's too
             int lines = top ? o.Count : labels.Length, height = 72 + 10 * (lines - 5);
             if (top) Window(r, scale, 8, 8, 80, height, MenuText("", o, menu.Cursor, lines));
             else Window(r, scale, 8, 8, 80, height, Choice + " " + string.Join("\n" + Choice + " ", labels));
