@@ -83,6 +83,45 @@ namespace PhantasyStar2.EditorTools
             Expect(on > 0 && off == 0, $"explore mode: {on} fights in 4000 steps without it, {off} with it");
         }
 
+        // the same by walking: Rolf goes back and forth on the Motavia overworld for 40 seconds of
+        // game time (a direction held 1 s, then the other); a fight is finished at once
+        static void WalkingFights()
+        {
+            string seen = "";
+            int Walk(bool explore, bool gen2)
+            {
+                var keep = Ps2.ps2_gen2_field;
+                Ps2.ps2_gen2_field = gen2 ? (gg, key) => Ps2Gen2Fields.For(key) : (Func<Ps2Game, int, Ps2Gen2Field>)null;
+                var s = new Ps2Session(11);
+                var g = s.Game;
+                g.map = MAP_MOTA_OVERWORLD; g.map_y = (ushort)(Ps2.ps2_overworld_exits[0][1] << 4); g.map_x = (ushort)(Ps2.ps2_overworld_exits[0][2] << 4);   // outside Paseo
+                g.game_mode = GAMEMODE_MAP;
+                s.BeginMap();
+                string from = $"{g.party_objs[0].x:X},{g.party_objs[0].y:X}";
+                int fights = 0;
+                try
+                {
+                    Ps2.explore_mode = explore;
+                    for (int f = 0; f < 2400; f++)
+                    {
+                        var dir = (f / 60) % 2 == 0 ? Buttons.Right : Buttons.Left;
+                        var r = s.MapFrame(dir, f % 60 == 0 ? dir : Buttons.None, false);
+                        if ((r & FrameFlags.Battle) != 0 || g.game_mode == GAMEMODE_BATTLE)
+                        {
+                            fights++;
+                            g.game_mode = GAMEMODE_MAP;
+                        }
+                    }
+                }
+                finally { Ps2.explore_mode = false; Ps2.ps2_gen2_field = keep; }
+                var L = g.party_objs[0];
+                seen += $" [{(gen2 ? "gen2" : "original")}{(explore ? " explore" : "")}: {fights} fights, leader {from} to {L.x:X},{L.y:X}]";
+                return fights;
+            }
+            int on = Walk(false, false), off = Walk(true, false), on2 = Walk(false, true), off2 = Walk(true, true);
+            Expect(on > 0 && off == 0 && on2 > 0 && off2 == 0, "walking on the overworld for 40 s:" + seen);
+        }
+
         static Ps2Session Two(uint seed)
         {
             var s = new Ps2Session(seed);
@@ -450,7 +489,7 @@ namespace PhantasyStar2.EditorTools
         {
             problems.Clear();
             var report = new StringBuilder();
-            foreach (var test in new Action[] { Items, BuildingExit, SaveAnywhere, Equipment, TechniqueAndOrder, Telepipe, FrontEnd, GridPointing, ExploreMode })
+            foreach (var test in new Action[] { Items, BuildingExit, SaveAnywhere, Equipment, TechniqueAndOrder, Telepipe, FrontEnd, GridPointing, ExploreMode, WalkingFights })
             {
                 try { test(); }
                 catch (Exception e) { problems.Add($"{test.Method.Name}: {e}"); }

@@ -106,6 +106,7 @@ namespace PhantasyStar2
                 if (a[i] == "-ps2fill" && i + 1 < a.Length) Ps2Art.FillScreen = a[i + 1] == "1";
                 if (a[i] == "-ps2zoom" && i + 1 < a.Length) Zoom = float.Parse(a[i + 1], System.Globalization.CultureInfo.InvariantCulture);
             }
+            if (a.Length > 1 && front != null && front.Kind == FrontKind.Title) ShowTitle();   // (its option lines as the arguments set them)
             for (int i = 0; i < a.Length; i++)
             {
                 if (a[i] == "-ps2play" && i + 3 < a.Length)
