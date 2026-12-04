@@ -1736,9 +1736,16 @@ namespace PhantasyStar2
                 Rounded(tpx, tw, th, 10, 0.25f);
                 tpx = Smooth(tpx, tw, th, cw * 2);
             }
-            var t = new Texture2D(tw, th, TextureFormat.RGBA32, true) { name = "person " + key, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear, anisoLevel = 4 };
-            t.SetPixels32(tpx);
-            t.Apply(true, true);
+            // the owner's repainted figure where there is one (tools/gen_3d_people.py: the same front
+            // and back side by side, fitted onto these pictures' outlines), else these pictures
+            var t = Resources.Load<Texture2D>("Ps23D/People/" + key.Replace(' ', '_'));
+            if (t != null) { t.wrapMode = TextureWrapMode.Clamp; t.anisoLevel = 4; }
+            else
+            {
+                t = new Texture2D(tw, th, TextureFormat.RGBA32, true) { name = "person " + key, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear, anisoLevel = 4 };
+                t.SetPixels32(tpx);
+                t.Apply(true, true);
+            }
 
             // the front picture's shape: runs of figure along each row
             bool Solid(int x, int y) => x >= 0 && x < cw && y >= 0 && y < ch && P(front, x, y).a > 128;
