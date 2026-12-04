@@ -48,6 +48,9 @@ const jobs = [
     ['o_pod', path.join(O, '07_machine_pod', 'model.glb'), 5000],
     ['o_turret', path.join(O, '08_machine_turret', 'model.glb'), 5000],
     ['o_console', path.join(O, '09_machine_console', 'model.glb'), 6000],
+    // the walkway bridge, one a walkway block: the careful cut, which keeps the texture's seams
+    // (the sloppy one tore the deck's texture apart)
+    ['b_walkway', path.join(root, 'tripo', 'textures', 'walkway', 'walkway.glb'), 8000],
     ['s_weapon', path.join(B, 'signs', 'sign_weapon.glb'), 0],
     ['s_item', path.join(B, 'signs', 'sign_item.glb'), 0],
     ['s_armor', path.join(B, 'signs', 'sign_armor.glb'), 0],

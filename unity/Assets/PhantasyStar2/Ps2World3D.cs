@@ -982,6 +982,9 @@ namespace PhantasyStar2
             }
 
             CatwalkCount = 0;
+            WalkwayCount = 0;
+            if (gmask != null && townBlocks) Walkways(across, down, bg, fg);
+            if (WalkwayCount > 0) Debug.Log($"[ps2] 3D map {g.map}: {WalkwayCount} walkway bridges");
             ceiling = under = overhead = null;
             if (dungeon)
             {
