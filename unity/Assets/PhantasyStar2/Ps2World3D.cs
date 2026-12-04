@@ -1025,6 +1025,7 @@ namespace PhantasyStar2
                 int tex = 0; foreach (var v in gmask) if (v > 0) tex++;
                 Debug.Log($"[ps2] 3D dungeon map {g.map} (sheet {dsheet >> 8}/{dsheet & 0xFF}): textures on {tex} of {gmask.Length} px, {CatwalkCount} catwalks");
             }
+            if (dungeon) RaisedWallBoxes(g, sheet, wsheet, across, down, bg, fg, useFront, useBack);
             if (townBlocks) Walls(g, across, down, Px);
             if (bushes) Trees(g, across, down, Px);
             if (overland) { Overland(across, down, bg, fg); StartFog("0", w, h); }

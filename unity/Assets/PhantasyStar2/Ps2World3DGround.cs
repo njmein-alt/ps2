@@ -234,14 +234,25 @@ namespace PhantasyStar2
         /// <summary>The strips for a camera `high` units over the ground looking at `look`.</summary>
         void StripHeights(float high, Vector3 look)
         {
+            // A plane at Ceiling of the camera's height looks 1 / (1 - Ceiling) times bigger than the
+            // floor: made that much smaller, it covers no more of the view than the 2D's layer does.
+            const float s = 1 - Ceiling;
+            float back = high / Mathf.Tan(Pitch * Mathf.Deg2Rad);        // the camera, south of `look`
             if (ceiling != null)
             {
-                // the line from the camera to `look` meets the ceiling nearer the camera (south)
-                float south = Ceiling * high / Mathf.Tan(Pitch * Mathf.Deg2Rad);
-                float sx = Mathf.Floor(look.x / StripW) - (WinW - 1) / 2, sy = Mathf.Floor((-look.z + south) / StripH) - (WinH - 1) / 2;
-                ceiling.localPosition = new Vector3(sx * StripW, high * Ceiling, -sy * StripH);
+                // the line from the camera to `look` meets the ceiling nearer the camera (south); the
+                // window round there, moved a whole (smaller) strip at a time, so it slides past
+                float south = Ceiling * back;
+                float sx = Mathf.Floor(look.x / (StripW * s)) - (WinW - 1) / 2, sy = Mathf.Floor((-look.z + south) / (StripH * s)) - (WinH - 1) / 2;
+                ceiling.localPosition = new Vector3(sx * StripW * s, high * Ceiling, -sy * StripH * s);
+                ceiling.localScale = new Vector3(s, s, s);
             }
-            if (overhead != null) overhead.localPosition = new Vector3(0, high * Ceiling, 0);
+            if (overhead != null)
+            {   // the map's own picture: on the line from the camera to where the 2D draws it
+                var c = new Vector3(look.x, 0, look.z - back);
+                overhead.localPosition = c * (1 - s) + new Vector3(0, high * Ceiling, 0);
+                overhead.localScale = new Vector3(s, s, s);
+            }
             if (under != null) under.localPosition = new Vector3(0, -high * Below, 0);
         }
 
