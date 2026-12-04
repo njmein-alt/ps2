@@ -1643,7 +1643,7 @@ namespace PhantasyStar2
                         for (int dx = -1; dx <= 1; dx++)
                         {
                             int xx = x + dx, yy = y + dy;
-                            if (xx < 0 || yy < 0 || xx >= w || yy >= h || (xx < half) != (x < half)) continue;
+                            if (xx < 0 || yy < 0 || xx >= w || yy >= h || xx / half != x / half) continue;   // (each picture on its own)
                             int k = (dx == 0 ? 2 : 1) * (dy == 0 ? 2 : 1);
                             var c = px[yy * w + xx];
                             r += c.r * k; g += c.g * k; b += c.b * k; n += k;
@@ -1672,24 +1672,32 @@ namespace PhantasyStar2
                 return up == 4 ? Scale2x(Scale2x(a, ow, oh), ow * 2, oh * 2) : Scale2x(a, ow, oh);
             }
             int cw = ow * up, ch = oh * up;
-            var pics = new[] { Cell(frontCell), Cell(backCell) };
+            // the sheets that turn (12 frames: down, up, left, right, 3 each in the party's; the
+            // townspeople's in their own order, the same columns for left and right) give the sides too
+            int row12 = frontCell / 12 * 12;
+            bool turns = cells >= 12 && row12 + 10 < cells;
+            var pics = turns ? new[] { Cell(frontCell), Cell(backCell), Cell(row12 + 7), Cell(row12 + 10) }
+                             : new[] { Cell(frontCell), Cell(backCell) };
             Color32 P(int cell, int x, int y) => pics[cell][y * cw + x];                          // y from the top
             int front = 0, back = 1;
             int Count(int cell) { int n = 0; for (int y = 0; y < ch; y++) for (int x = 0; x < cw; x++) if (P(cell, x, y).a > 128) n++; return n; }
             if (Count(back) < Count(front) * 0.6f) back = front;              // no back picture (the child)
+            bool sides = turns && Count(2) > 0 && Count(3) > 0;
+            int panels = sides ? 4 : 2;                                       // front, back (, left, right)
+            var panelCell = new[] { front, back, 2, 3 };
 
-            // the picture: front, then back, the colour spread out past their edges
-            int TW = cw * 2;
+            // the picture: front, back (, the left and right sides), the colour spread out past their edges
+            int TW = cw * panels;
             var px = new Color32[TW * ch];
             var on = new bool[TW * ch];
             for (int y = 0; y < ch; y++)
                 for (int x = 0; x < cw; x++)
-                {
-                    var f = P(front, x, y); var b = P(back, x, y);
-                    int i = (ch - 1 - y) * TW;
-                    px[i + x] = f; on[i + x] = f.a > 128;
-                    px[i + cw + x] = b; on[i + cw + x] = b.a > 128;
-                }
+                    for (int q = 0; q < panels; q++)
+                    {
+                        var f = P(panelCell[q], x, y);
+                        int i = (ch - 1 - y) * TW + q * cw + x;
+                        px[i] = f; on[i] = f.a > 128;
+                    }
             // the black outline round the sprite comes off (on a round figure it would be a dark band
             // down its sides): dark pixels at the edge, a few deep (one original pixel is 4 here)
             for (int pass = 0; pass < (up == 4 ? 5 : 3); pass++)
@@ -1701,7 +1709,7 @@ namespace PhantasyStar2
                         int i = y * TW + x;
                         var c = px[i];
                         if (!on[i] || c.r + c.g + c.b > 90) continue;
-                        bool edge = x == 0 || x == TW - 1 || y == 0 || y == ch - 1 || x == cw || x == cw - 1
+                        bool edge = x % cw == 0 || x % cw == cw - 1 || y == 0 || y == ch - 1
                                     || !on[i - 1] || !on[i + 1] || !on[i - TW] || !on[i + TW];
                         if (edge) next[i] = false;
                     }
@@ -1717,8 +1725,8 @@ namespace PhantasyStar2
                         if (on[i]) continue;
                         int r = 0, g = 0, b = 0, n = 0;
                         void Take(int j) { if (on[j]) { r += px[j].r; g += px[j].g; b += px[j].b; n++; } }
-                        if (x > 0 && x != cw) Take(i - 1);
-                        if (x < TW - 1 && x != cw - 1) Take(i + 1);
+                        if (x % cw != 0) Take(i - 1);
+                        if (x % cw != cw - 1) Take(i + 1);
                         if (y > 0) Take(i - TW);
                         if (y < ch - 1) Take(i + TW);
                         if (n > 0) { px[i] = new Color32((byte)(r / n), (byte)(g / n), (byte)(b / n), 255); next[i] = true; }
@@ -1736,8 +1744,8 @@ namespace PhantasyStar2
                 Rounded(tpx, tw, th, 10, 0.25f);
                 tpx = Smooth(tpx, tw, th, cw * 2);
             }
-            // the owner's repainted figure where there is one (tools/gen_3d_people.py: the same front
-            // and back side by side, fitted onto these pictures' outlines), else these pictures
+            // the owner's repainted figure where there is one (tools/gen_3d_people.py: the same
+            // pictures side by side, fitted onto these pictures' outlines), else these pictures
             var t = Resources.Load<Texture2D>("Ps23D/People/" + key.Replace(' ', '_'));
             if (t != null) { t.wrapMode = TextureWrapMode.Clamp; t.anisoLevel = 4; }
             else
@@ -1843,6 +1851,24 @@ namespace PhantasyStar2
             var parts = new (List<Vector3> v, List<Vector3> n, List<Vector2> u, List<int> t)[5];
             for (int i = 0; i < 5; i++) parts[i] = (new List<Vector3>(), new List<Vector3>(), new List<Vector2>(), new List<int>());
             const int Half = 6;                                              // slices round half a ring
+            // with the sides: four sections a ring (front, the figure's left (+X), back, right), each
+            // its own picture; without: two halves (front, back)
+            int Sections = sides ? 4 : 2, Q = sides ? 4 : Half, RingN = Sections * (Q + 1);
+            // the side pictures' extent each row (the figure's depth there, its front to the left in
+            // the left picture, to the right in the right one)
+            var sideRows = new (int a, int b)[2, ch];
+            for (int sd = 0; sd < (sides ? 2 : 0); sd++)
+            {
+                int ga = cw, gb = -1;
+                for (int y = 0; y < ch; y++)
+                {
+                    int a = cw, b = -1;
+                    for (int x = 0; x < cw; x++) if (P(2 + sd, x, y).a > 128) { if (a == cw) a = x; b = x; }
+                    sideRows[sd, y] = (a, b);
+                    if (b >= a) { ga = Math.Min(ga, a); gb = Math.Max(gb, b); }
+                }
+                for (int y = 0; y < ch; y++) if (sideRows[sd, y].b < sideRows[sd, y].a) sideRows[sd, y] = (ga, gb);   // (a row with none: the whole side)
+            }
             float S = 1 / 128f;                                              // a (scaled) sprite pixel, in units
             if (sizeOf != null)
             {   // as tall as the original's figure (its rows at 4 times, 128 a unit)
@@ -1853,31 +1879,42 @@ namespace PhantasyStar2
                         if (sizeOf.img.px[(sy + y) * sizeOf.img.w + sx + x].a > 128) { rows++; break; }
                 if (rows > 0) S = rows * 4 / 128f / (bottom - top + 1);
             }
-            // a ring: front half (Half+1 points) then back half (Half+1)
+            // a ring: its sections one after the other, Q+1 points each (the ends shared in place)
             int Ring(int part, float y, int x0, int x1)
             {
                 var (v, n, u, _) = parts[part];
                 int first = v.Count;
                 float cx = (x0 + x1 + 1) / 2f, hw = (x1 - x0 + 1) / 2f, hd = Mathf.Min(hw * (part == 0 ? 0.75f : 0.9f), 18f);
-                for (int side = 0; side < 2; side++)
-                    for (int k = 0; k <= Half; k++)
+                int row = Mathf.Clamp((int)y, 0, ch - 1);
+                for (int sec = 0; sec < Sections; sec++)
+                    for (int k = 0; k <= Q; k++)
                     {
-                        float a = Mathf.PI * (side == 0 ? 1 + k / (float)Half : k / (float)Half);
+                        // sides: front 1.25..1.75 pi, left 1.75..2.25, back 0.25..0.75, right 0.75..1.25;
+                        // halves: front 1..2 pi, back 0..1
+                        float a = sides ? Mathf.PI * (1.25f + 0.5f * sec + 0.5f * k / Q) : Mathf.PI * ((sec == 0 ? 1 : 0) + k / (float)Q);
                         float x = cx + Mathf.Cos(a) * hw, z = Mathf.Sin(a) * hd;
                         v.Add(new Vector3((x - mid) * S, (bottom + 1 - y) * S, z * S));
                         n.Add(new Vector3(Mathf.Cos(a) / hw, 0, Mathf.Sin(a) / hd).normalized);
-                        float xs = Mathf.Clamp(x, 0.5f, cw - 0.5f);
-                        u.Add(new Vector2(side == 0 ? xs / TW : (cw + cw - xs) / TW, 1 - y / ch));
+                        float xs = Mathf.Clamp(x, 0.5f, cw - 0.5f), us;
+                        int panel = sides ? new[] { 0, 2, 1, 3 }[sec] : sec;
+                        if (panel == 0) us = xs;                                       // the front: as drawn
+                        else if (panel == 1) us = cw + cw - xs;                        // the back: seen from behind
+                        else
+                        {   // a side: front to back across the side picture's row
+                            var (sa, sb) = sideRows[panel - 2, row];
+                            float t = (z + hd) / (2 * hd), along = panel == 2 ? sa + t * (sb + 1 - sa) : sb + 1 - t * (sb + 1 - sa);
+                            us = panel * cw + Mathf.Clamp(along, 0.5f, cw - 0.5f);
+                        }
+                        u.Add(new Vector2(us / TW, 1 - y / ch));
                     }
                 return first;
             }
             void Join(int part, int a, int b)                                // ring a above ring b
             {
-                var tl = parts[part].t;
-                for (int side = 0; side < 2; side++)
-                    for (int k = 0; k < Half; k++)
+                for (int sec = 0; sec < Sections; sec++)
+                    for (int k = 0; k < Q; k++)
                     {
-                        int i0 = a + side * (Half + 1) + k, i1 = i0 + 1, j0 = b + side * (Half + 1) + k, j1 = j0 + 1;
+                        int i0 = a + sec * (Q + 1) + k, i1 = i0 + 1, j0 = b + sec * (Q + 1) + k, j1 = j0 + 1;
                         Tri(part, i0, i1, j0); Tri(part, i1, j1, j0);
                     }
             }
@@ -1892,15 +1929,15 @@ namespace PhantasyStar2
             {
                 var (v, n, u, _) = parts[part];
                 var c = Vector3.zero; var cu = Vector2.zero;
-                for (int k = 0; k < Half * 2 + 2; k++) { c += v[ring + k]; cu += u[ring + k]; }
-                c /= Half * 2 + 2; cu = u[ring + Half / 2];                   // (the front picture's colour: between the two pictures is nothing)
+                for (int k = 0; k < RingN; k++) c += v[ring + k];
+                c /= RingN; cu = u[ring + Q / 2];                             // (the front picture's colour: between the pictures is nothing)
                 int ci = v.Count;
                 v.Add(c); n.Add(up ? Vector3.up : Vector3.down); u.Add(cu);
                 var tl = parts[part].t;
-                for (int k = 0; k < Half * 2 + 1; k++)
+                for (int k = 0; k < RingN - 1; k++)
                 {
                     int a = ring + k, b = ring + k + 1;
-                    if (k == Half) continue;                                 // the seam between the halves: the same place
+                    if (k % (Q + 1) == Q) continue;                          // the seam between sections: the same place
                     if (Vector3.Dot(Vector3.Cross(v[b] - v[a], c - v[a]), up ? Vector3.up : Vector3.down) >= 0) { tl.Add(a); tl.Add(b); tl.Add(ci); }
                     else { tl.Add(a); tl.Add(ci); tl.Add(b); }
                 }

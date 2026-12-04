@@ -7,8 +7,9 @@ for the owner (every map sprite of the 3D mode, the original's at 3 times and Ge
 party on the left, townspeople on the right; see LAYOUT below), repainted at 4 times its size.
 Ps2World3D shapes each round figure from its map sprite's front and back pictures; this writes,
 for every such figure, the texture it wraps round that shape:
-unity/Assets/PhantasyStar2/Resources/Ps23D/People/<key>.jpg, the front and back pictures side by
-side at 8 times the sprite's pixels, each repainted figure stretched onto its sprite's outline
+unity/Assets/PhantasyStar2/Resources/Ps23D/People/<key>.jpg, the front and back pictures (and,
+where the sheet turns, the middle frames facing left and right, for its sides) side by side at
+8 times the sprite's pixels, each repainted figure stretched onto its sprite's outline
 (head to the top, feet to the bottom), its dark rim taken off and its colour spread past its edge
 (as Ps2World3D.Kind does for the sprites themselves).
 """
@@ -109,12 +110,16 @@ def spread(px, on, passes=64):
 
 
 def figure(key, sprites, paints, front, back):
-    """One figure's texture: front and back side by side (as Ps2World3D.Kind lays them out)."""
+    """One figure's texture: front, back and (where the sheet turns) the left and right pictures
+    side by side, as Ps2World3D.Kind lays them out."""
     fs, bs = solid(sprites[front]).sum(), solid(sprites[back]).sum()
     if bs < fs * 0.6:                                       # no back picture (the child): the front again
         back = front
+    order = [front, back]
+    if len(sprites) >= 12 and solid(sprites[7]).any() and solid(sprites[10]).any():
+        order += [7, 10]                                    # the middle frames facing left and right
     halves = []
-    for c in (front, back):
+    for c in order:
         pic, fig = picture(sprites[c], paints[c])
         halves.append((pic, shrink(fig, K // 2)))            # (the painted dark rim off)
     pic = np.concatenate([h[0] for h in halves], axis=1)
