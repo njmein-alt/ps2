@@ -5,7 +5,7 @@
 <work folder> holds the full-size textures tools/gen_3d_models.cjs took out of the Tripo models
 (NAME_c.jpg or .png) and their normal maps (NAME_n). Each is written to
 unity/Assets/PhantasyStar2/Resources/Ps23D/NAME_c.jpg (NAME_n.jpg) at 1024 x 1024 (the shop
-signs at 256); the normal maps are imported linear (their .meta: sRGBTexture 0).
+signs at 256, the dungeons' wall-block models at 512); the normal maps are imported linear (their .meta: sRGBTexture 0).
 """
 import os
 import sys
@@ -18,7 +18,7 @@ for f in sorted(os.listdir(work)):
     name, ext = os.path.splitext(f)
     if not name.endswith(('_c', '_n')) or ext not in ('.jpg', '.png'):
         continue
-    size = 256 if name.startswith('s_') else 1024
+    size = 256 if name.startswith('s_') else 512 if name.startswith('w_') else 1024   # (w_: one a dungeon block)
     im = Image.open(os.path.join(work, f)).convert('RGB')
     im = im.resize((size, size), Image.LANCZOS)
     im.save(os.path.join(out, name + '.jpg'), quality=90)

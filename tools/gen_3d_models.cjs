@@ -53,6 +53,13 @@ const jobs = [
     // the walkway bridge, one a walkway block: the careful cut, which keeps the texture's seams
     // (the sloppy one tore the deck's texture apart)
     ['b_walkway', path.join(root, 'tripo', 'textures', 'walkway', 'walkway.glb'), 8000],
+    // the dungeons' wall-block models (tripo/textures/wall_models/tripo), one a block
+    ['w_statue_gold', path.join(root, 'tripo', 'textures', 'wall_models', 'tripo', 'statue_gold__Noah.glb'), 2500],
+    ['w_statue_red', path.join(root, 'tripo', 'textures', 'wall_models', 'tripo', 'statue_red__Noah.glb'), 2500],
+    ['w_console', path.join(root, 'tripo', 'textures', 'wall_models', 'tripo', 's5_b060_console_bank__Blue_Dam_Roron.glb'), 3000],
+    ['w_tanks', path.join(root, 'tripo', 'textures', 'wall_models', 'tripo', 's5_b064_tanks__Blue_Dam_Roron.glb'), 3000],
+    ['w_robot', path.join(root, 'tripo', 'textures', 'wall_models', 'tripo', 's5_b065_robot__Blue_Dam_Roron.glb'), 3000],
+    ['w_units', path.join(root, 'tripo', 'textures', 'wall_models', 'tripo', 's5_b066_twin_units__Blue_Dam_Roron.glb'), 3000],
     ['s_weapon', path.join(B, 'signs', 'sign_weapon.glb'), 0],
     ['s_item', path.join(B, 'signs', 'sign_item.glb'), 0],
     ['s_armor', path.join(B, 'signs', 'sign_armor.glb'), 0],

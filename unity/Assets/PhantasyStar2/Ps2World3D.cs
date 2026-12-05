@@ -54,6 +54,8 @@ namespace PhantasyStar2
         GameObject town;
         int builtMap = -1;
         readonly List<UnityEngine.Object> townOwned = new List<UnityEngine.Object>();
+        /// <summary>For the tests' screenshots (-ps2noceiling): a dungeon's overhead strip left off.</summary>
+        public static bool TestNoCeiling;
 
         public Ps2World3D()
         {
@@ -1042,7 +1044,7 @@ namespace PhantasyStar2
                     Lying("overhead picture", ct, litCut, w / 2f, h / 2f, w, h, 0f, Vector2.one);
                     town.transform.GetChild(town.transform.childCount - 1).SetParent(overhead, false);
                 }
-                if (frontStrip && !snowy) ceiling = CeilingWindow(sheet, dsheet, fg);
+                if (frontStrip && !snowy && !TestNoCeiling) ceiling = CeilingWindow(sheet, dsheet, fg);
                 if (backStrip)
                 {
                     const int M = 96;                                 // blocks past the map (a multiple of the strip's size)
@@ -1060,6 +1062,7 @@ namespace PhantasyStar2
                 if (dungeon) Debug.Log($"[ps2] 3D dungeon map {g.map} (sheet {dsheet >> 8}/{dsheet & 0xFF}): textures on {tex} of {gmask.Length} px, {CatwalkCount} catwalks");
             }
             if (dungeon) RaisedWallBoxes(g, sheet, wsheet, across, down, bg, fg, useFront, useBack);
+            if (dungeon || snowy) WallModels(g, wsheet, across, down, bg, fg, useFront, useBack); else WallModelCount = 0;
             if (townBlocks) Walls(g, across, down, Px);
             if (bushes) Trees(g, across, down, Px);
             if (overland) { Overland(across, down, bg, fg); StartFog("0", w, h); }

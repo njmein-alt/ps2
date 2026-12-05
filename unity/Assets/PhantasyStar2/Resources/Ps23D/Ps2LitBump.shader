@@ -8,6 +8,7 @@ Shader "Ps2/LitBump"
         _MainTex ("Texture", 2D) = "white" {}
         _BumpMap ("Normal map (linear)", 2D) = "bump" {}
         _BumpScale ("Normal strength", Float) = 1
+        _HueCS ("Hue turn (cos, sin), colour strength, brightness", Vector) = (1,0,1,1)
     }
     SubShader
     {
@@ -19,10 +20,15 @@ Shader "Ps2/LitBump"
         sampler2D _MainTex, _BumpMap;
         fixed4 _Color;
         float _BumpScale;
+        float4 _HueCS;
         struct Input { float2 uv_MainTex; };
         void surf(Input IN, inout SurfaceOutput o)
         {
             fixed4 c = tex2D(_MainTex, IN.uv_MainTex) * _Color;
+            // the hue turned round the grey axis, the colour made weaker (the machinery in each dungeon's colour)
+            float3 k = float3(0.57735, 0.57735, 0.57735);
+            float3 q = c.rgb * _HueCS.x + cross(k, c.rgb) * _HueCS.y + k * dot(k, c.rgb) * (1 - _HueCS.x);
+            c.rgb = saturate(lerp(dot(q, float3(0.3, 0.59, 0.11)).xxx, q, _HueCS.z) * _HueCS.w);
             float3 n;
             n.xy = (tex2D(_BumpMap, IN.uv_MainTex).rg * 2 - 1) * _BumpScale;
             n.z = sqrt(saturate(1 - dot(n.xy, n.xy)));

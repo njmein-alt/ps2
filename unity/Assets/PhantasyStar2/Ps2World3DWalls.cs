@@ -59,6 +59,9 @@ namespace PhantasyStar2
                         s = wallSlots.TryGetValue(wsheet * 256 + fg[k], out var f) ? f : -2;
                     if (s == -1 && useBack && Shown(0, bg[k]))
                         s = wallSlots.TryGetValue(wsheet * 256 + bg[k], out var b) ? b : -1;
+                    // (a block that stands as a model is not a box; the robot panel lies on its box)
+                    int mb = WallModelBlock(wsheet, k, bg, fg, useFront, useBack);
+                    if (mb >= 0) { WallModel(wsheet, mb, out var kind); if (kind != WallModelKind.Panel) s = -1; }
                     slot[k] = s >= 0 && Solid(bx, by) ? s : -1;
                 }
             int Slot(int bx, int by) => bx < 0 || by < 0 || bx >= across || by >= down ? -1 : slot[by * across + bx];

@@ -38,7 +38,7 @@ def pines():
     a = np.asarray(Image.open(os.path.join(ROOT, "o_pines_c.jpg")).convert("RGB"), np.float32) / 255
     l = lum_of(a)
     # dark firs, their lightest needles under snow
-    c = ramp(l, [(0, (6, 40, 30)), (0.45, (10, 96, 52)), (0.7, (40, 140, 84)), (0.84, (190, 222, 226)), (1, (250, 253, 255))])
+    c = ramp(l, [(0, (0, 78, 40)), (0.4, (0, 150, 62)), (0.7, (56, 204, 96)), (0.86, (200, 236, 226)), (1, (252, 255, 255))])
     Image.fromarray(c.astype(np.uint8)).save(os.path.join(ROOT, "o_pines_snow_c.jpg"), quality=88)
 
 
