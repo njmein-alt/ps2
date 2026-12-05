@@ -1853,6 +1853,8 @@ namespace PhantasyStar2
                 if (a.id == Ids.OBJ_MAP_CHARACTER || a.id == Ids.OBJ_FOLLOWING_CHARACTER)
                 {
                     if (a.id == Ids.OBJ_MAP_CHARACTER) world3D.Explore(a.x, a.y);   // the overworld's fog of war
+                    // standing on the leader's own spot: only the leader shows, as in the original's picture
+                    else if (game.GetActor(0, out var lead0) && Math.Abs((int)a.x - (int)lead0.x) < 2 && Math.Abs((int)a.y - (int)lead0.y) < 2) continue;
                     // the original's sprite, scaled up and made round, as the townspeople (its sheet's
                     // columns are down, up, left, right, 3 each)
                     if (Ps2Art.Sprite(a.id, character, a.frame, out var ps, out int pc))

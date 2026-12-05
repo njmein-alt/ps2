@@ -26,6 +26,8 @@ from PIL import Image
 SLOTS = ["t_grass", "t_drygrass", "t_paving", "t_ruinpaving", "t_snow", "t_walkway", "t_walkway@90",
          "t_river", "o_grass", "o_grassdirt", "o_desert", "o_sea", "o_deepwater"]
 SIZE = 1024
+# a slot's colours scaled so the 3D ground reads as the original's (measured in the game, 2D beside 3D)
+GAIN = {"o_desert": (0.67, 0.66, 1.0)}
 
 
 def turned_normal(im):
@@ -55,6 +57,8 @@ def main(root):
             n = turned_normal(n)
             h = h.rotate(-90, expand=True)
         n = with_height(n, h)
+        if name in GAIN:
+            c = Image.merge("RGB", [ch.point(lambda v, f=f: min(255, round(v * f))) for ch, f in zip(c.split(), GAIN[name])])
         at = ((k % 4) * SIZE, (k // 4) * SIZE)     # Unity's flipbook order: left to right, top to bottom
         colour.paste(c.resize((SIZE, SIZE), Image.LANCZOS), at)
         normal.paste(n.resize((SIZE, SIZE), Image.LANCZOS), at)

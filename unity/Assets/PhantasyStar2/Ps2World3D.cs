@@ -39,7 +39,7 @@ namespace PhantasyStar2
             new Rule { block = 0x26, bw = 1, bh = 2, model = "b_ribbed_tower", cx = 16, width = 30, turn = -90 },
             new Rule { block = 0x16, bw = 1, bh = 2, model = "b_cone_tower", cx = 16, width = 30, turn = -90 },
             new Rule { block = 0x25, bw = 1, bh = 1, model = "b_unit", cx = 16, width = 28, turn = -90 },
-            new Rule { block = 0x7C, bw = 1, bh = 1, model = "b_flower_pot", cx = 16, width = 24, turn = -90 },
+            new Rule { block = 0x7C, bw = 1, bh = 1, model = "b_flower_pot", cx = 16, width = 30, turn = -90 },
             new Rule { block = 0x7B, bw = 1, bh = 1, model = "b_gravestone", cx = 16, width = 10, turn = -90 },   // (four a block: Graves)
             new Rule { block = 0x18, bw = 2, bh = 2, model = "b_central_tower", cx = 32, width = 60, turn = -90 },
         };
@@ -847,6 +847,18 @@ namespace PhantasyStar2
                             for (int x = 0; x < rule.bw; x++) standing[(by + y) * across + bx + x] = true;
                     }
 
+            // beside what stands: the original's building pictures reach into the blocks round them
+            // (their outlines and shadows); those pixels are left off the ground too
+            var beside = new bool[across * down];
+            for (int by = 0; by < down; by++)
+                for (int bx = 0; bx < across; bx++)
+                    for (int dy = -1; dy <= 1 && !beside[by * across + bx]; dy++)
+                        for (int dx = -1; dx <= 1; dx++)
+                        {
+                            int nx = bx + dx, ny = by + dy;
+                            if (nx >= 0 && ny >= 0 && nx < across && ny < down && standing[ny * across + nx]) { beside[by * across + bx] = true; break; }
+                        }
+
             // Every picture at twice the map's size: the Gen 2 repaint of the blocks where there is
             // one (64 px a block), else the original's with each pixel doubled.
             var hi = Ps2Art.BlocksHi(g.map);
@@ -932,6 +944,7 @@ namespace PhantasyStar2
                     if (!standing[k] && !(overland && IsModelled(fg[k])) && !(townBlocks && fg[k] == FrontGrass) && !(bushes && (fg[k] == Bushes || IsTree(fg[k]))) && !(townBlocks && IsWall(fg[k])) && !(dungeon && IsCatwalk(fg[k])) && useFront)
                     {
                         c = Px(1, fg[k], x & 63, y & 63);
+                        if (townBlocks && hi == null && c.a != 0 && beside[k] && GroundSlot(gsheet, fg[k], c, 1, deepOf) == -1) c = default;
                         if (overlay && c.a != 0 && Over(fg[k]))
                         {   // (the picture at the map's own size)
                             if (((x | y) & 1) == 0 && !snowy) (cover ??= new Color32[w * h])[(h - 1 - (y >> 1)) * w + (x >> 1)] = c;
@@ -952,6 +965,9 @@ namespace PhantasyStar2
                     {
                         int slot = dungeon ? (srcBlk < 0 ? -1 : DungeonSlot(dsheet, srcBlk, c))
                                            : srcBlk < 0 ? -1 : GroundSlot(gsheet, srcBlk, c, srcBand, deepOf);
+                        if (slot == -2) slot = DryPatch(x >> 1, y >> 1);
+                        // (the outline the original paints round a building's foot on the paving: paving, the model has its own)
+                        if (slot == -1 && townBlocks && hi == null && beside[k] && srcBlk >= 0x56 && srcBlk <= 0x62) slot = GPaving;
                         int v = slot + 1;
                         if (v == 0) v = WallMask(wsheet, srcBlk, c);
                         gmask[(h - 1 - (y >> 1)) * w + (x >> 1)] = (byte)v;

@@ -279,6 +279,17 @@ namespace PhantasyStar2
             return key == SheetOverworld || key == SheetDezolis || key == SheetTowns || key == SheetSnowTowns ? key : -1;
         }
 
+        /// <summary>The dry grass block: a round patch with a ragged edge in the town's grass, as the
+        /// original paints it (not the whole square). (x, y): the pixel on the map.</summary>
+        static int DryPatch(int x, int y)
+        {
+            float dx = (x & 31) - 15.5f, dy = (y & 31) - 15.5f;
+            uint n = (uint)(x * 73856093) ^ (uint)(y * 19349663);
+            n ^= n >> 13; n *= 0x5bd1e995; n ^= n >> 15;
+            float ragged = (n & 255) / 255f * 5f - 2.5f;
+            return dx * dx + dy * dy < (13.5f + ragged) * (13.5f + ragged) ? GDryGrass : GTownGrass;
+        }
+
         static bool Rgb(Color32 c, int r, int g, int b) => c.r == r && c.g == g && c.b == b;
 
         /// <summary>The ground texture for a pixel of colour `c` from block `blk` of a sheet, or -1
@@ -288,7 +299,7 @@ namespace PhantasyStar2
             if (c.a == 0) return -1;
             if (sheet == SheetTowns || sheet == SheetSnowTowns)
             {
-                if (blk == 0x66) return GDryGrass;
+                if (blk == 0x66) return -2;                           // (a dry patch: DryPatch decides, by where in the block)
                 if (blk >= 0x63 && blk <= 0x65) return GRuin;
                 if (blk == 0x55) return GWalkAcross;
                 if (blk == 0x54) return GWalkDown;
