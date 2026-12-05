@@ -142,11 +142,13 @@ namespace PhantasyStar2
 
         static Shader litBump;
 
-        (GameObject prefab, Material mat) Model(string name)
+        /// <summary>A model and its material; `skin` is another colour picture for it (the snow's).</summary>
+        (GameObject prefab, Material mat) Model(string name, string skin = null)
         {
-            if (models.TryGetValue(name, out var m)) return m;
+            string key = skin ?? name;
+            if (models.TryGetValue(key, out var m)) return m;
             var prefab = Resources.Load<GameObject>("Ps23D/" + name);
-            var tex = Resources.Load<Texture2D>("Ps23D/" + name + "_c");
+            var tex = Resources.Load<Texture2D>("Ps23D/" + key + "_c");
             Material mat = null;
             if (prefab == null) Debug.LogWarning("[ps2] 3D: no model " + name);
             else
@@ -167,15 +169,15 @@ namespace PhantasyStar2
                 if (bump) mat.SetTexture("_BumpMap", nrm);
                 Debug.Log($"[ps2] 3D model {name}: {(bump ? "with" : "without")} its normal map");
             }
-            models[name] = m = (prefab, mat);
+            models[key] = m = (prefab, mat);
             return m;
         }
 
         /// <summary>A model standing in a holder: turned, its width made `width` units, its floor on the
         /// ground, its middle over the holder's origin across and its front (the -Z side) at the origin.</summary>
-        GameObject Place(string name, Transform parent, float turn, float width)
+        GameObject Place(string name, Transform parent, float turn, float width, string skin = null)
         {
-            var (prefab, mat) = Model(name);
+            var (prefab, mat) = Model(name, skin);
             if (prefab == null) return null;
             var holder = new GameObject(name);
             holder.transform.SetParent(parent, false);
@@ -890,6 +892,8 @@ namespace PhantasyStar2
             bool overlay = layers && useFront && useBack;
             // the Dezolis overworld's snowstorm (dotted rows over the whole view) is left off: snow falls instead (Ps2World3DFx)
             bool snowy = hi == null && g.map == Ids.MAP_DEZOLIS_SKURE;
+            // its peaks and firs stand as models (SnowOverland), on plain snow
+            bool snowModels = snowy && useBack && Model("o_mountain", "o_mountain_snow").prefab != null;
             var overBlock = new Dictionary<int, bool>();
             bool Over(int blk)
             {
@@ -941,7 +945,7 @@ namespace PhantasyStar2
                         c = new Color32(0, 0, 0, 255); srcBlk = -1;
                         if (backStrip) { see = true; holes = true; }
                     }
-                    if (c.a == 0) { see = field && IsMeadow(k); c = IsMeadow(k) ? Meadow(x, y) : Px(0, bg[k], x & 63, y & 63); srcBand = 0; srcBlk = IsMeadow(k) ? Grass : bg[k]; }   // (block 0 is nothing: under a tree, past the town's edge)
+                    if (c.a == 0) { see = field && IsMeadow(k); c = IsMeadow(k) ? Meadow(x, y) : Px(0, snowModels && IsSnowModelled(bg[k]) ? 0 : bg[k], x & 63, y & 63); srcBand = 0; srcBlk = IsMeadow(k) ? Grass : snowModels && IsSnowModelled(bg[k]) ? 0 : bg[k]; }   // (block 0 is nothing: under a tree, past the town's edge)
                     if (gmask != null && ((x | y) & 1) == 0)
                     {
                         int slot = dungeon ? (srcBlk < 0 ? -1 : DungeonSlot(dsheet, srcBlk, c))
@@ -1059,6 +1063,7 @@ namespace PhantasyStar2
             if (townBlocks) Walls(g, across, down, Px);
             if (bushes) Trees(g, across, down, Px);
             if (overland) { Overland(across, down, bg, fg); StartFog("0", w, h); }
+            if (snowModels) SnowOverland(across, down, bg);
 
             if (bushes)
             {   // two bushes a block, where the block's picture has them (one above the other, right of
@@ -1208,6 +1213,34 @@ namespace PhantasyStar2
         const float TubeR = 0.44f;
         readonly List<(GameObject go, int bx, int by)> mountains = new List<(GameObject, int, int)>();
         Shader glass, fogShader;
+
+        // The Dezolis overworld (blocks_1_4): its ranges are blocks 0x42-0x5F and its fir woods
+        // 0x27-0x41 of the back layer. They stand as the Motavia peak and pines in snow skins
+        // (tools/gen_snow_skins.py), on plain snow.
+        static bool IsSnowPeak(int b) => b >= 0x42 && b <= 0x5F;
+        static bool IsSnowFirs(int b) => b >= 0x27 && b <= 0x41 && b != 0x2B && b != 0x30 && b != 0x37 && b != 0x3E;
+        static bool IsSnowModelled(int b) => IsSnowPeak(b) || IsSnowFirs(b);
+
+        void SnowOverland(int across, int down, byte[] bg)
+        {
+            var rnd = new System.Random(4243);
+            int peaks = 0, firs = 0;
+            for (int by = 0; by < down; by++)
+                for (int bx = 0; bx < across; bx++)
+                {
+                    int b = bg[by * across + bx];
+                    bool peak = IsSnowPeak(b);
+                    if (!peak && !IsSnowFirs(b)) continue;
+                    var m = peak ? Place("o_mountain", town.transform, rnd.Next(360), 1.45f * (0.85f + 0.35f * (float)rnd.NextDouble()), "o_mountain_snow")
+                                 : Place("o_pines", town.transform, rnd.Next(360), 1.05f * (0.85f + 0.3f * (float)rnd.NextDouble()), "o_pines_snow");
+                    if (m == null) continue;
+                    m.transform.position = peak ? At(bx * 32 + 16 + rnd.Next(-4, 5), by * 32 + 30 + rnd.Next(0, 6))
+                                                : At(bx * 32 + 16 + rnd.Next(-3, 4), by * 32 + 30 + rnd.Next(-2, 3));
+                    mountains.Add((m, bx, by));
+                    if (peak) peaks++; else firs++;
+                }
+            Debug.Log($"[ps2] 3D Dezolis: {peaks} peaks and {firs} fir woods of {across * down} blocks");
+        }
 
         void Overland(int across, int down, byte[] bg, byte[] fg)
         {
