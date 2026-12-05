@@ -104,6 +104,7 @@ namespace PhantasyStar2
                 if (a[i] == "-ps23d" && i + 1 < a.Length) Ps2Art.ThreeD = a[i + 1] == "1";   // the 3D mode (with -ps2gen2 for its graphics)
                 if (a[i] == "-ps2touch") Ps2TouchPad.Show();
                 if (a[i] == "-ps2noceiling") Ps2World3D.TestNoCeiling = true;
+                if (a[i] == "-ps2gallery" && i + 1 < a.Length) new GameObject("gallery").AddComponent<Ps2ModelGallery>().folder = a[i + 1];
                 if (a[i] == "-ps2fill" && i + 1 < a.Length) Ps2Art.FillScreen = a[i + 1] == "1";
                 if (a[i] == "-ps2zoom" && i + 1 < a.Length) Zoom = float.Parse(a[i + 1], System.Globalization.CultureInfo.InvariantCulture);
             }
