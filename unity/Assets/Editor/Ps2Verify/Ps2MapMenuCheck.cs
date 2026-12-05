@@ -402,6 +402,13 @@ namespace PhantasyStar2.EditorTools
                    $"title explore option: {title.Choice} {Ps2Art.Explore} {title.Options[7]}");
             title.Press(Buttons.A);
             Expect(Ps2Art.Explore == explore, "title explore option: switched back");
+            // the frames-a-second option, last on the menu, switched in place
+            bool fps = Ps2Art.ShowFps;
+            title.Press(Buttons.Down); title.Press(Buttons.A);
+            Expect(title.Choice == FrontChoice.None && Ps2Art.ShowFps != fps && title.Options[8] == (fps ? "FPS OFF" : "FPS ON"),
+                   $"title fps option: {title.Choice} {Ps2Art.ShowFps} {title.Options[8]}");
+            title.Press(Buttons.A);
+            Expect(Ps2Art.ShowFps == fps, "title fps option: switched back");
             title.Press(Buttons.Down); title.Press(Buttons.A);
             Expect(title.Choice == FrontChoice.NewGame, $"title: Down from the last line: {title.Choice}");
             title = Ps2FrontEnd.Title(true);

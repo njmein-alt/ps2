@@ -100,6 +100,7 @@ namespace PhantasyStar2
             {
                 if (a[i] == "-ps2gen2" && i + 1 < a.Length) Ps2Art.Gen2 = a[i + 1] == "1";
                 if (a[i] == "-ps2explore" && i + 1 < a.Length) Ps2Art.Explore = a[i + 1] == "1";
+                if (a[i] == "-ps2fps" && i + 1 < a.Length) Ps2Art.ShowFps = a[i + 1] == "1";
                 if (a[i] == "-ps2music" && i + 1 < a.Length) Ps2Art.Music = int.Parse(a[i + 1]);   // 0 remix, 1 original, 2 Gen 2
                 if (a[i] == "-ps23d" && i + 1 < a.Length) Ps2Art.ThreeD = a[i + 1] == "1";   // the 3D mode (with -ps2gen2 for its graphics)
                 if (a[i] == "-ps2touch") Ps2TouchPad.Show();
@@ -2382,8 +2383,48 @@ namespace PhantasyStar2
             return true;
         }
 
+        // the frames a second (Ps2Art.ShowFps), counted over half a second, in the top left corner
+        // of the screen's safe area
+        GUIStyle versionStyle;
+        float fpsSince, fpsShown;
+        int fpsFrame;
+        GUIStyle fpsStyle;
+
+        void DrawFps()
+        {
+            if (!Ps2Art.ShowFps || Event.current.type != EventType.Repaint) return;
+            float now = Time.realtimeSinceStartup;
+            if (now - fpsSince >= 0.5f)
+            {
+                fpsShown = (Time.frameCount - fpsFrame) / (now - fpsSince);
+                fpsSince = now;
+                fpsFrame = Time.frameCount;
+            }
+            int size = Mathf.Max(12, Screen.height / 30);
+            if (fpsStyle == null) fpsStyle = new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold };
+            fpsStyle.fontSize = size;
+            var safe = Screen.safeArea;
+            var at = new Rect(safe.x + 6, Screen.height - safe.yMax + 4, size * 6, size * 1.5f);
+            string text = Mathf.RoundToInt(fpsShown) + " FPS";
+            fpsStyle.normal.textColor = Color.black;
+            GUI.Label(new Rect(at.x + 1, at.y + 1, at.width, at.height), text, fpsStyle);
+            fpsStyle.normal.textColor = Color.white;
+            GUI.Label(at, text, fpsStyle);
+        }
+
         void DrawFront(Rect r, float scale)
         {
+            if (front.Kind == FrontKind.Title)
+            {   // the version, small, in the bottom right corner of the title
+                if (versionStyle == null) versionStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.LowerRight };
+                versionStyle.fontSize = Mathf.Max(10, (int)(7 * scale));
+                var at = new Rect(r.x, r.yMax - 14 * scale, r.width - 4 * scale, 12 * scale);
+                versionStyle.normal.textColor = Color.black;       // (a dark edge: the title's picture is light)
+                foreach (var (dx, dy) in new[] { (-1, 0), (1, 0), (0, -1), (0, 1) })
+                    GUI.Label(new Rect(at.x + dx, at.y + dy, at.width, at.height), "v" + Application.version, versionStyle);
+                versionStyle.normal.textColor = Color.white;
+                GUI.Label(at, "v" + Application.version, versionStyle);
+            }
             if (front.Options.Count > 0)
                 Window(r, scale, 76, Math.Min(140, 216 - (16 + 12 * front.Options.Count)), 168, 16 + 12 * front.Options.Count, MenuText("", front.Options, front.Cursor, front.Options.Count));   // raised to fit every line
             if (front.Message != null && (front.TextX > 0 || front.Credits))
@@ -3102,6 +3143,7 @@ namespace PhantasyStar2
                 GUI.DrawTexture(new Rect(r.x + x * scale, r.y + y * scale, w * scale, h * scale), tex, ScaleMode.StretchToFill, true);
             Layout(out r, out scale, out _, out _, out _, false);      // the windows at their own size, whatever the zoom
             Ps2TouchPad.Draw();
+            DrawFps();
 
             if (style == null) style = new GUIStyle(GUI.skin.label) { fontSize = 13, richText = true };
             Ps2.ps2_get_position(game.Game, out int map, out int my, out int mx);

@@ -544,6 +544,25 @@ namespace PhantasyStar2
 
         static int explore = -1;
 
+        /// <summary>Show the frames a second in a corner (an option, kept: PlayerPrefs "ps2.fps";
+        /// off at first).</summary>
+        public static bool ShowFps
+        {
+            get
+            {
+                if (fps < 0) fps = PlayerPrefs.GetInt("ps2.fps", 0);
+                return fps != 0;
+            }
+            set
+            {
+                fps = value ? 1 : 0;
+                PlayerPrefs.SetInt("ps2.fps", fps);
+                PlayerPrefs.Save();
+            }
+        }
+
+        static int fps = -1;
+
         public static bool Tweening
         {
             get

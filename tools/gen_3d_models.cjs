@@ -55,7 +55,7 @@ const jobs = [
     ['o_console', path.join(O, '09_machine_console', 'model.glb'), 6000],
     // the walkway bridge, one a walkway block: the careful cut, which keeps the texture's seams
     // (the sloppy one tore the deck's texture apart)
-    ['b_walkway', path.join(R, '16_walkway.glb'), 8000],
+    ['b_walkway', path.join(root, 'tripo', 'textures', 'walkway', 'walkway.glb'), 8000],
     // the dungeons' wall-block models (tripo/textures/wall_models/tripo), one a block
     ['w_statue_gold', path.join(R, '17_statue_gold.glb'), 3000, null, -90],
     ['w_statue_red', path.join(R, '17_statue_red.glb'), 3000, null, -90],

@@ -13,7 +13,7 @@ using System.Collections.Generic;
 namespace PhantasyStar2
 {
     public enum FrontKind { Title, Intro, Ending, GameOver }
-    public enum FrontChoice { None, NewGame, Continue, ToTitle, Smooth, Graphics, ThreeD, Fill, Walk, Music, Explore }
+    public enum FrontChoice { None, NewGame, Continue, ToTitle, Smooth, Graphics, ThreeD, Fill, Walk, Music, Explore, Fps }
 
     public sealed class Ps2FrontEnd
     {
@@ -81,6 +81,8 @@ namespace PhantasyStar2
             f.Add(MusicLabel, FrontChoice.Music);
             // not in the original: no random battles (Ps2Art.Explore)
             f.Add(ExploreLabel, FrontChoice.Explore);
+            // not in the original: the frames a second, shown in a corner (Ps2Art.ShowFps)
+            f.Add(FpsLabel, FrontChoice.Fps);
             return f;
         }
 
@@ -182,6 +184,11 @@ namespace PhantasyStar2
                         Ps2Art.Explore = !Ps2Art.Explore;
                         options[Cursor] = ExploreLabel;
                     }
+                    else if (choices[Cursor] == FrontChoice.Fps)
+                    {
+                        Ps2Art.ShowFps = !Ps2Art.ShowFps;
+                        options[Cursor] = FpsLabel;
+                    }
                     else Choice = choices[Cursor];
                 }
                 return;
@@ -201,6 +208,8 @@ namespace PhantasyStar2
         internal static string WalkLabel => Ps2Art.SpeedWalk ? "WALK FAST" : "WALK NORMAL";
 
         internal static string ExploreLabel => Ps2Art.Explore ? "BATTLES OFF" : "BATTLES ON";
+
+        internal static string FpsLabel => Ps2Art.ShowFps ? "FPS ON" : "FPS OFF";
 
         internal static string MusicLabel => "MUSIC " + Ps2Art.MusicName;
 
