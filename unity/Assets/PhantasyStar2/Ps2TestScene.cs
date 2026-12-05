@@ -2415,10 +2415,12 @@ namespace PhantasyStar2
         void DrawFront(Rect r, float scale)
         {
             if (front.Kind == FrontKind.Title)
-            {   // the version, small, in the bottom right corner of the title
-                if (versionStyle == null) versionStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.LowerRight };
-                versionStyle.fontSize = Mathf.Max(10, (int)(7 * scale));
-                var at = new Rect(r.x, r.yMax - 14 * scale, r.width - 4 * scale, 12 * scale);
+            {   // the version, small, in the top right corner of the screen (clear of the title's own writing)
+                if (versionStyle == null) versionStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperRight, fontStyle = FontStyle.Bold };
+                int size = Mathf.Max(11, Mathf.Min(Screen.width, Screen.height) / 28);
+                versionStyle.fontSize = size;
+                var safe = Screen.safeArea;
+                var at = new Rect(safe.x, Screen.height - safe.yMax + 4, safe.width - 8, size * 1.5f);
                 versionStyle.normal.textColor = Color.black;       // (a dark edge: the title's picture is light)
                 foreach (var (dx, dy) in new[] { (-1, 0), (1, 0), (0, -1), (0, 1) })
                     GUI.Label(new Rect(at.x + dx, at.y + dy, at.width, at.height), "v" + Application.version, versionStyle);

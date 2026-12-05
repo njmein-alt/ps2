@@ -27,8 +27,8 @@ namespace PhantasyStar2.EditorTools
             PlayerSettings.productName = "Phantasy Star II";
             PlayerSettings.companyName = "PS2 Remake";
             // raise both with each APK handed out, so Android installs it over the last one
-            PlayerSettings.bundleVersion = "0.87";
-            PlayerSettings.Android.bundleVersionCode = 87;
+            PlayerSettings.bundleVersion = "0.88";
+            PlayerSettings.Android.bundleVersionCode = 88;
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.ps2remake.game");
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
