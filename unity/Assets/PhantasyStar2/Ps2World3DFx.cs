@@ -1,6 +1,7 @@
 // The 3D mode's effects that Unity's built-in renderer offers without more packages (not in the
 // original): glints twinkling on the water (river, sea, pools), motes of dust drifting in the
-// dungeons' light, a haze over the far land of the open maps (Unity's own linear fog), and darker
+// dungeons' light, snow falling over the Dezolis overworld (in place of the original's dotted
+// snowstorm layer), a haze over the far land of the open maps (Unity's own linear fog), and darker
 // shadows indoors.
 using UnityEngine;
 
@@ -8,7 +9,9 @@ namespace PhantasyStar2
 {
     public sealed partial class Ps2World3D
     {
-        ParticleSystem glints, dust;
+        ParticleSystem glints, dust, snow;
+        bool snowOn;
+        float snowDue;
         byte[] waterMask;                                    // the ground textures' mask (rows bottom up), if the map has water
         float[] waterWet;
         int waterW, waterH;
@@ -72,12 +75,19 @@ namespace PhantasyStar2
 
         /// <summary>The effects for the map just built: `mask` its ground textures' mask (w x h, slot +
         /// 1), `wet` which slots are water (or null: no ground textures).</summary>
-        void FxBuild(Ps2Game g, byte[] mask, int w, int h, float[] wet, bool dungeon)
+        void FxBuild(Ps2Game g, byte[] mask, int w, int h, float[] wet, bool dungeon, bool snowing)
         {
             if (glints == null) glints = Particles("glints", 600, 0.3f, true);
             if (dust == null) dust = Particles("dust", 300, 0.25f, false);
             if (glints != null) glints.Clear();
             if (dust != null) dust.Clear();
+            if (snow == null)
+            {
+                snow = Particles("snow", 1500, 0.1f, false);
+                if (snow != null) snow.GetComponent<ParticleSystemRenderer>().sharedMaterial.SetFloat("_Dst", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            }
+            if (snow != null) snow.Clear();
+            snowOn = snowing;
             GlintsGiven = DustGiven = 0;
             waterMask = null; waterAround = false;
             if (mask != null && wet != null) { waterMask = mask; waterWet = wet; waterW = w; waterH = h; }
@@ -125,6 +135,23 @@ namespace PhantasyStar2
                     };
                     glints.Emit(e, 1);
                     GlintsGiven++;
+                }
+            }
+            if (snow != null && snowOn)
+            {   // snow falling through the view, each flake down to the ground
+                snowDue += dt * 260;
+                for (; snowDue >= 1; snowDue--)
+                {
+                    float high = Random.Range(0.4f, d * 0.45f), fall = Random.Range(0.9f, 1.6f) * d / 13f;
+                    var e = new ParticleSystem.EmitParams
+                    {
+                        position = look + new Vector3(Random.Range(-reach, reach) * 1.3f, high, Random.Range(-reach, reach) * 1.3f),
+                        startLifetime = high / fall,
+                        startSize = d * Random.Range(0.005f, 0.012f),
+                        startColor = new Color(0.74f, 0.82f, 0.95f, Random.Range(0.6f, 0.95f)),   // (blue-grey: it shows on the white ground and on the dark)
+                        velocity = new Vector3(-0.35f * fall + Random.Range(-0.1f, 0.1f), -fall, Random.Range(-0.1f, 0.1f)),
+                    };
+                    snow.Emit(e, 1);
                 }
             }
             if (dust != null && dustOn)

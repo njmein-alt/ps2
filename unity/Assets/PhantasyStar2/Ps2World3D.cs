@@ -876,7 +876,9 @@ namespace PhantasyStar2
             CatwalkModel(dungeon ? dsheet : -1);
             // a dungeon's layers: one may be only a strip (Ps2Art.DrawMap), not under the map's blocks
             bool useFront = true, useBack = true, frontStrip = false, backStrip = false;
-            if (dungeon)
+            // (the Dezolis overworld too: its front layer is the snowstorm's strip)
+            bool layers = dungeon || hi == null && g.map == Ids.MAP_DEZOLIS_SKURE;
+            if (layers)
             {
                 Ps2Art.FullLayers(g.map, across * down, out bool backFull, out bool frontFull);
                 frontStrip = (g.scroll_mode & 0x8000) != 0; backStrip = (g.scroll_mode & 0x4000) != 0;
@@ -885,7 +887,9 @@ namespace PhantasyStar2
             bool holes = false;
             // with both layers whole, the front blocks the original draws over the people (the sparkle
             // over Esper Mansion) are the ceiling: off the floor, on their own picture raised with it
-            bool overlay = dungeon && useFront && useBack;
+            bool overlay = layers && useFront && useBack;
+            // the Dezolis overworld's snowstorm (dotted rows over the whole view) is left off: snow falls instead (Ps2World3DFx)
+            bool snowy = hi == null && g.map == Ids.MAP_DEZOLIS_SKURE;
             var overBlock = new Dictionary<int, bool>();
             bool Over(int blk)
             {
@@ -924,7 +928,7 @@ namespace PhantasyStar2
                         c = Px(1, fg[k], x & 63, y & 63);
                         if (overlay && c.a != 0 && Over(fg[k]))
                         {   // (the picture at the map's own size)
-                            if (((x | y) & 1) == 0) (cover ??= new Color32[w * h])[(h - 1 - (y >> 1)) * w + (x >> 1)] = c;
+                            if (((x | y) & 1) == 0 && !snowy) (cover ??= new Color32[w * h])[(h - 1 - (y >> 1)) * w + (x >> 1)] = c;
                             c = default;
                         }
                     }
@@ -941,7 +945,7 @@ namespace PhantasyStar2
                     if (gmask != null && ((x | y) & 1) == 0)
                     {
                         int slot = dungeon ? (srcBlk < 0 ? -1 : DungeonSlot(dsheet, srcBlk, c))
-                                           : GroundSlot(gsheet, srcBlk, c, srcBand, deepOf);
+                                           : srcBlk < 0 ? -1 : GroundSlot(gsheet, srcBlk, c, srcBand, deepOf);
                         int v = slot + 1;
                         if (v == 0) v = WallMask(wsheet, srcBlk, c);
                         gmask[(h - 1 - (y >> 1)) * w + (x >> 1)] = (byte)v;
@@ -960,7 +964,7 @@ namespace PhantasyStar2
                 if (walls > 0) Debug.Log($"[ps2] 3D map {g.map}: {wallLocal.Count} wall tiles over {walls} px");
             }
             else { GroundCounts = null; WallPixels = 0; }
-            FxBuild(g, gmask, w, h, gmask == null ? null : dungeon ? dungeonWet : gsheet >= 0 ? groundWet : null, dungeon);
+            FxBuild(g, gmask, w, h, gmask == null ? null : dungeon ? dungeonWet : gsheet >= 0 ? groundWet : null, dungeon, snowy);
             if (field)
             {   // the painted grass round a tree or a bush comes off where it touches the meadow
                 var todo = new Stack<int>();
@@ -1021,7 +1025,7 @@ namespace PhantasyStar2
             if (gmask != null && townBlocks) Walkways(across, down, bg, fg);
             if (WalkwayCount > 0) Debug.Log($"[ps2] 3D map {g.map}: {WalkwayCount} walkway bridges");
             ceiling = under = overhead = null;
-            if (dungeon)
+            if (layers)
             {
                 if (cover != null)
                 {
@@ -1034,7 +1038,7 @@ namespace PhantasyStar2
                     Lying("overhead picture", ct, litCut, w / 2f, h / 2f, w, h, 0f, Vector2.one);
                     town.transform.GetChild(town.transform.childCount - 1).SetParent(overhead, false);
                 }
-                if (frontStrip) ceiling = CeilingWindow(sheet, dsheet, fg);
+                if (frontStrip && !snowy) ceiling = CeilingWindow(sheet, dsheet, fg);
                 if (backStrip)
                 {
                     const int M = 96;                                 // blocks past the map (a multiple of the strip's size)
@@ -1048,8 +1052,8 @@ namespace PhantasyStar2
                             if (IsCatwalk(fg[by * across + bx])) spots.Add(new Vector2(bx * 32, by * 32));
                     Catwalks(dsheet, spots, town.transform);
                 }
-                int tex = 0; foreach (var v in gmask) if (v > 0) tex++;
-                Debug.Log($"[ps2] 3D dungeon map {g.map} (sheet {dsheet >> 8}/{dsheet & 0xFF}): textures on {tex} of {gmask.Length} px, {CatwalkCount} catwalks");
+                int tex = 0; if (gmask != null) foreach (var v in gmask) if (v > 0) tex++;
+                if (dungeon) Debug.Log($"[ps2] 3D dungeon map {g.map} (sheet {dsheet >> 8}/{dsheet & 0xFF}): textures on {tex} of {gmask.Length} px, {CatwalkCount} catwalks");
             }
             if (dungeon) RaisedWallBoxes(g, sheet, wsheet, across, down, bg, fg, useFront, useBack);
             if (townBlocks) Walls(g, across, down, Px);

@@ -1,12 +1,16 @@
-// The 3D mode's particles (Ps2World3DFx.cs): a soft dot of light, added to the picture, in the
-// particle's own colour.
+// The 3D mode's particles (Ps2World3DFx.cs): a soft dot in the particle's own colour, added to the
+// picture as light (glints, dust) or laid over it (snowflakes, which must show on white).
 Shader "Ps2/Particle"
 {
-    Properties { _MainTex ("Texture", 2D) = "white" {} }
+    Properties
+    {
+        _MainTex ("Texture", 2D) = "white" {}
+        _Dst ("Blend onto (1: added, 10: laid over)", Float) = 1
+    }
     SubShader
     {
         Tags { "Queue" = "Transparent" "RenderType" = "Transparent" "IgnoreProjector" = "True" }
-        Cull Off ZWrite Off Blend SrcAlpha One
+        Cull Off ZWrite Off Blend SrcAlpha [_Dst]
         Pass
         {
             CGPROGRAM
