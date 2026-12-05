@@ -58,11 +58,21 @@ namespace PhantasyStar2
         readonly Queue<BattleShot> shots = new Queue<BattleShot>();
         BattleShot next;            // the action whose first page is about to be queued
 
+        readonly Queue<int[]> stats = new Queue<int[]>();
+
+        /// <summary>A character's HP and TP as the page on show has them (a round's pages are
+        /// queued once the rules have run: the boxes must not show its end before its blows).</summary>
+        public int ShownHp(int character) => stats.Count > 0 ? stats.Peek()[2 * character] : g.chars[character].hp;
+        public int ShownTp(int character) => stats.Count > 0 ? stats.Peek()[2 * character + 1] : g.chars[character].tp;
+
         void Page(string text)
         {
             if (pages.Count == 0) ShotNumber++;             // a page comes up: its picture starts
             pages.Enqueue(text);
             shots.Enqueue(next ?? Still());
+            var st = new int[2 * Ids.PS2_CHAR_COUNT];        // the round is worked out at once: what each page's boxes show
+            for (int i = 0; i < Ids.PS2_CHAR_COUNT; i++) { st[2 * i] = g.chars[i].hp; st[2 * i + 1] = g.chars[i].tp; }
+            stats.Enqueue(st);
             next = null;
         }
 
@@ -109,7 +119,7 @@ namespace PhantasyStar2
         {
             if (pages.Count > 0)
             {
-                if ((pressed & (Buttons.A | Buttons.B)) != 0) { pages.Dequeue(); shots.Dequeue(); ShotNumber++; }
+                if ((pressed & (Buttons.A | Buttons.B)) != 0) { pages.Dequeue(); shots.Dequeue(); stats.Dequeue(); ShotNumber++; }
                 return;
             }
             if (state == State.Over || options.Count == 0) return;

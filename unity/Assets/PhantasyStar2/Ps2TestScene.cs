@@ -2994,8 +2994,9 @@ namespace PhantasyStar2
             for (int i = 0; i < 4; i++)
             {
                 if (i >= members) { Window(r, scale, slotBoxX[i], 168, 64, 48, ""); continue; }
-                var ch = game.GetChar(Ps2.ps2_get_party_member(game.Game, i));
-                Window(r, scale, slotBoxX[i], 168, 64, 48, $"HP {ch.hp,3}\nTP {ch.tp,3}\n{ch.Name}");
+                int id = Ps2.ps2_get_party_member(game.Game, i);
+                var ch = game.GetChar(id);
+                Window(r, scale, slotBoxX[i], 168, 64, 48, $"HP {battle.ShownHp(id),3}\nTP {battle.ShownTp(id),3}\n{ch.Name}");
             }
             bool top = battle.ChoosingInBox;
             var labels = battle.BoxLabels;
