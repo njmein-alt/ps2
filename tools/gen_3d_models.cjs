@@ -15,7 +15,7 @@ const path = require('path');
 const fs = require('fs');
 const { NodeIO } = require('@gltf-transform/core');
 const { ALL_EXTENSIONS } = require('@gltf-transform/extensions');
-const { weld, simplify, prune, dequantize, mergeDocuments, normals, compactPrimitive } = require('@gltf-transform/functions');
+const { weld, simplify, prune, dequantize, mergeDocuments, normals, compactPrimitive, transformPrimitive } = require('@gltf-transform/functions');
 const { MeshoptDecoder, MeshoptSimplifier } = require('meshoptimizer');
 
 const root = path.resolve(process.argv[2]);
@@ -29,37 +29,40 @@ fs.mkdirSync(work, { recursive: true });
 const B = path.join(root, 'tripo', 'buildings', 'motavia');
 const P = path.join(root, 'assets', 'gen2', 'tripo', 'party');
 const O = path.join(root, 'tripo', 'overland', 'motavia');
+// the renderfix models (tripo/textures/renderfix): the weakest twenty made again, facing as the
+// older ones did (the console bank, the robot panel and the statues came a quarter turn off)
+const R = path.join(root, 'tripo', 'textures', 'renderfix');
 const jobs = [
-    ['b_red_shop', path.join(B, '01_red_shop', 'model.glb'), 12000],
-    ['b_blue_shop', path.join(B, '02_blue_shop', 'model.glb'), 12000],
-    ['b_blue_house', path.join(B, '03_blue_house', 'model.glb'), 12000],
-    ['b_clinic', path.join(B, '04_clinic', 'model.glb'), 12000],
+    ['b_red_shop', path.join(R, '06_red_shop.glb'), 12000],
+    ['b_blue_shop', path.join(R, '07_blue_shop.glb'), 12000],
+    ['b_blue_house', path.join(R, '08_blue_house.glb'), 12000],
+    ['b_clinic', path.join(R, '05_clinic.glb'), 12000],
     ['b_twin_tower', path.join(B, '05_twin_tower', 'model.glb'), 14000],
     ['b_cone_tower', path.join(B, '06_cone_tower', 'model.glb'), 14000],
     ['b_ribbed_tower', path.join(B, '07_ribbed_tower', 'model.glb'), 12000],
     ['b_central_tower', path.join(B, '08_central_tower', 'model.glb'), 16000],
-    ['b_unit', path.join(B, '09_unit', 'model.glb'), 12000],
-    ['b_flower_pot', path.join(B, '10_flower_pot', 'model.glb'), 10000],
+    ['b_unit', path.join(R, '09_unit.glb'), 12000],
+    ['b_flower_pot', path.join(R, '15_flower_pot.glb'), 6000],
     ['b_gravestone', path.join(B, '11_gravestone', 'model.glb'), 2000],   // (four a block)
     ['o_mountain', path.join(O, '01_mountain', 'model.glb'), 6000],   // (the overworld's tubes are made in Ps2World3D)
-    ['o_pines', path.join(O, '02_pines', 'model.glb'), 2500],
-    ['o_dome', path.join(O, '03_dome', 'model.glb'), 3000],        // (63 on the overworld)
-    ['o_engine', path.join(O, '04_machine_engine', 'model.glb'), 5000],
-    ['o_rack', path.join(O, '05_machine_rack', 'model.glb'), 5000],
-    ['o_vent', path.join(O, '06_machine_vent', 'model.glb'), 5000],
-    ['o_pod', path.join(O, '07_machine_pod', 'model.glb'), 5000],
-    ['o_turret', path.join(O, '08_machine_turret', 'model.glb'), 5000],
+    ['o_pines', path.join(R, '01_pines.glb'), 3000],
+    ['o_dome', path.join(R, '10_dome.glb'), 4000],        // (63 on the overworld)
+    ['o_engine', path.join(R, '02_engine.glb'), 6000],
+    ['o_rack', path.join(R, '03_rack.glb'), 6000],
+    ['o_vent', path.join(R, '11_vent.glb'), 6000],
+    ['o_pod', path.join(R, '14_pod.glb'), 6000],
+    ['o_turret', path.join(R, '13_turret.glb'), 6000],
     ['o_console', path.join(O, '09_machine_console', 'model.glb'), 6000],
     // the walkway bridge, one a walkway block: the careful cut, which keeps the texture's seams
     // (the sloppy one tore the deck's texture apart)
-    ['b_walkway', path.join(root, 'tripo', 'textures', 'walkway', 'walkway.glb'), 8000],
+    ['b_walkway', path.join(R, '16_walkway.glb'), 8000],
     // the dungeons' wall-block models (tripo/textures/wall_models/tripo), one a block
-    ['w_statue_gold', path.join(root, 'tripo', 'textures', 'wall_models', 'tripo', 'statue_gold__Noah.glb'), 2500],
-    ['w_statue_red', path.join(root, 'tripo', 'textures', 'wall_models', 'tripo', 'statue_red__Noah.glb'), 2500],
-    ['w_console', path.join(root, 'tripo', 'textures', 'wall_models', 'tripo', 's5_b060_console_bank__Blue_Dam_Roron.glb'), 3000],
-    ['w_tanks', path.join(root, 'tripo', 'textures', 'wall_models', 'tripo', 's5_b064_tanks__Blue_Dam_Roron.glb'), 3000],
-    ['w_robot', path.join(root, 'tripo', 'textures', 'wall_models', 'tripo', 's5_b065_robot__Blue_Dam_Roron.glb'), 3000],
-    ['w_units', path.join(root, 'tripo', 'textures', 'wall_models', 'tripo', 's5_b066_twin_units__Blue_Dam_Roron.glb'), 3000],
+    ['w_statue_gold', path.join(R, '17_statue_gold.glb'), 3000, null, -90],
+    ['w_statue_red', path.join(R, '17_statue_red.glb'), 3000, null, -90],
+    ['w_console', path.join(R, '04_console.glb'), 4000, null, -90],
+    ['w_tanks', path.join(R, '20_tanks.glb'), 4000, null, 0],
+    ['w_robot', path.join(R, '12_robot.glb'), 4000, null, -90],
+    ['w_units', path.join(R, '20_units.glb'), 4000, null, 0],
     ['s_weapon', path.join(B, 'signs', 'sign_weapon.glb'), 0],
     ['s_item', path.join(B, 'signs', 'sign_item.glb'), 0],
     ['s_armor', path.join(B, 'signs', 'sign_armor.glb'), 0],
@@ -78,9 +81,17 @@ function triangles(doc) {
     await MeshoptDecoder.ready;
     await MeshoptSimplifier.ready;
     const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
-    for (const [name, file, want, anims] of jobs) {
+    for (const [name, file, want, anims, yaw] of jobs) {
         if (only && !name.startsWith(only)) continue;
         const doc = await io.read(file);
+        if (yaw) {
+            // turned about the up axis, in the shape itself (the game sets a model's own turn)
+            const a = yaw * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a);
+            await doc.transform(dequantize());
+            for (const m of doc.getRoot().listMeshes())
+                for (const p of m.listPrimitives())
+                    transformPrimitive(p, [c, 0, -sn, 0, 0, 1, 0, 0, sn, 0, c, 0, 0, 0, 0, 1]);
+        }
         const before = triangles(doc);
         // the colour texture out, every texture off the materials
         for (const mat of doc.getRoot().listMaterials()) {
@@ -99,11 +110,11 @@ function triangles(doc) {
         if (want > 0 && before > want) {
             // the towers and the flower pot came through Blender, which split every corner by its
             // normal: the normals off first, so the corners join again and the shape can be cut down
-            const split = /tower|flower|pines/.test(name);
+            const split = /tower/.test(name);
             if (split)
                 for (const m of doc.getRoot().listMeshes())
                     for (const p of m.listPrimitives()) p.setAttribute('NORMAL', null);
-            if (/pines/.test(name)) {
+            if (false) {   // (the first pine clump's needles needed the sloppy cut; the renderfix one is solid)
                 // the pine clump: thousands of needles, each cut apart by the texture's seams, which
                 // the careful cut keeps (15,000 at best); the sloppy one ignores them
                 await doc.transform(weld());
@@ -117,7 +128,13 @@ function triangles(doc) {
                         compactPrimitive(p);
                     }
             } else
+                {
                 await doc.transform(weld(), simplify({ simplifier: MeshoptSimplifier, ratio: want / before, error: 0.02 }));
+                // leaves and flowers: the texture's seams stop the careful cut early; the rest of the
+                // way with the seams let go
+                if (triangles(doc) > want * 1.3)
+                    await doc.transform(simplify({ simplifier: MeshoptSimplifier, ratio: want / triangles(doc), error: 0.2, lockBorder: false }));
+            }
             if (split) await doc.transform(normals({ overwrite: true }));
         }
         // the animations: same bone names in their own files
