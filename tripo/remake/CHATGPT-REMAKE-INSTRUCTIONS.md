@@ -186,7 +186,7 @@ Ranks follow the review (1 = worst). "Now" is the picture of the current model i
 
 ### 15. Flower pot (round planter)
 - Save folder: `15_flower_pot` — 3072 x 3072
-- References: `buildings\motavia\10_flower_pot\tile.png`, `render.png`, `front.jpg`; now: `b_flower_pot.jpg`
+- References: `buildings\motavia\10_flower_pot\tile.png`, `render.png`; now: `b_flower_pot.jpg`
 - Faults now: the pot rim is jagged.
 - Must show: a round planter with a smooth, thick, even rim, filled with a low solid mound of flowers and
   leaves. No gravel pad or ground under it.
