@@ -28,7 +28,9 @@ namespace PhantasyStar2
         // A building: the front (upper) layer's block at its top left corner, its size in blocks,
         // the model, where the model's middle is across the blocks (px), its width (px), and how
         // far it is turned (the Tripo models face -X here).
-        struct Rule { public int block, bw, bh; public string model; public float cx, width, turn; }
+        // `tall`: the model stretched up by that much (0: as it is). The original draws the twin, ribbed
+        // and cone towers equally tall, two blocks; the ribbed and cone models came out no taller than a shop.
+        struct Rule { public int block, bw, bh; public string model; public float cx, width, turn, tall; }
         static readonly Rule[] Rules =
         {
             new Rule { block = 0x01, bw = 2, bh = 2, model = "b_red_shop", cx = 25, width = 50, turn = -90 },
@@ -36,8 +38,8 @@ namespace PhantasyStar2
             new Rule { block = 0x12, bw = 2, bh = 2, model = "b_blue_house", cx = 25, width = 50, turn = -90 },
             new Rule { block = 0x07, bw = 2, bh = 2, model = "b_clinic", cx = 25, width = 50, turn = -90 },
             new Rule { block = 0x28, bw = 2, bh = 2, model = "b_twin_tower", cx = 32, width = 62, turn = -90 },
-            new Rule { block = 0x26, bw = 1, bh = 2, model = "b_ribbed_tower", cx = 16, width = 30, turn = -90 },
-            new Rule { block = 0x16, bw = 1, bh = 2, model = "b_cone_tower", cx = 16, width = 30, turn = -90 },
+            new Rule { block = 0x26, bw = 1, bh = 2, model = "b_ribbed_tower", cx = 16, width = 30, turn = -90, tall = 1.6f },
+            new Rule { block = 0x16, bw = 1, bh = 2, model = "b_cone_tower", cx = 16, width = 30, turn = -90, tall = 1.8f },
             new Rule { block = 0x25, bw = 1, bh = 1, model = "b_unit", cx = 16, width = 28, turn = -90 },
             new Rule { block = 0x7C, bw = 1, bh = 1, model = "b_flower_pot", cx = 16, width = 30, turn = -90 },
             new Rule { block = 0x7B, bw = 1, bh = 1, model = "b_gravestone", cx = 16, width = 10, turn = -90 },   // (four a block: Graves)
@@ -1122,6 +1124,7 @@ namespace PhantasyStar2
                 {
                     var b = Place(rule.model, town.transform, rule.turn, rule.width / 32f);
                     if (b != null) b.transform.position = At(left + rule.cx, bottom - 3);
+                    if (b != null && rule.tall > 0) b.transform.localScale = new Vector3(1, rule.tall, 1);
                     string sign = rule.bw == 2 ? Sign(fg[(by + rule.bh - 1) * across + bx + 1]) : null;
                     if (sign != null)
                     {
