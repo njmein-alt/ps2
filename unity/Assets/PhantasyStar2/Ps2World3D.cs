@@ -1065,7 +1065,7 @@ namespace PhantasyStar2
             if (dungeon || snowy) WallModels(g, wsheet, across, down, bg, fg, useFront, useBack); else WallModelCount = 0;
             if (townBlocks) Walls(g, across, down, Px);
             if (bushes) Trees(g, across, down, Px);
-            if (overland) { Overland(across, down, bg, fg); StartFog("0", w, h); }
+            if (overland) { Overland(across, down, bg, fg); MetalRelief(sheet, across, down, fg, gtex, w, h); StartFog("0", w, h); } else ReliefBlocks = 0;
             if (snowModels) SnowOverland(across, down, bg);
 
             if (bushes)
@@ -1451,6 +1451,11 @@ namespace PhantasyStar2
             mr.receiveShadows = false;
             go.transform.position = At(fogW * 16, fogH * 16, 0.02f);
             go.transform.localScale = new Vector3(fogW + 2f * Out, 1, fogH + 2f * Out);
+            if (reliefMat != null)
+            {
+                reliefMat.SetTexture("_Fog", fogTex);
+                reliefMat.SetVector("_FogRect", new Vector4(0, -fogH, 1f / fogW, 1f / fogH));
+            }
             if (tubeMats != null)
                 foreach (var m in tubeMats)
                 {
