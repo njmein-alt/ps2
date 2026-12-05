@@ -1,5 +1,5 @@
-// The 3D mode's dungeon walls raised (not in the original as height): each solid block (the game's
-// own collision: all four of its squares blocked) whose picture is the owner's wall tile
+// The 3D mode's dungeon walls raised (not in the original as height): each blocked half-block square
+// (the game's own collision) of a block whose picture is the owner's wall tile
 // (tripo/textures/walls) becomes a box (WallLow or WallTall high), the tile on its top and its open sides
 // (tripo/textures/walls/README.md: "put the texture on the vertical faces of a raised block").
 using System.Collections.Generic;
@@ -40,17 +40,11 @@ namespace PhantasyStar2
                     }
                 return shown[band * 256 + blk] = n >= 32 * 32 * 6 / 10;
             }
-            bool Solid(int bx, int by)
-            {
-                for (int q = 0; q < 4; q++)
-                {
-                    byte c = Ps2.ps2_map_collision_at(g, by * 32 + (q >> 1) * 16, bx * 32 + (q & 1) * 16, g.collide_bg, out _, out uint bit);
-                    if (((c >> (int)bit) & 1) == 0) return false;
-                }
-                return true;
-            }
-            // each block's wall slot, or -1
-            var slot = new int[across * down];
+            // each half-block square's wall slot, or -1: the game's collision is by these squares (a
+            // thin wall blocks half its block), so a wall block rises where it is blocked
+            int qa = across * 2, qd = down * 2;
+            var slot = new int[qa * qd];
+            var blocked = new bool[qa * qd];
             for (int by = 0; by < down; by++)
                 for (int bx = 0; bx < across; bx++)
                 {
@@ -62,45 +56,58 @@ namespace PhantasyStar2
                     // (a block that stands as a model is not a box; the robot panel lies on its box)
                     int mb = WallModelBlock(wsheet, k, bg, fg, useFront, useBack);
                     if (mb >= 0) { WallModel(wsheet, mb, out var kind); if (kind != WallModelKind.Panel) s = -1; }
-                    slot[k] = s >= 0 && Solid(bx, by) ? s : -1;
+                    bool any = false;
+                    for (int q = 0; q < 4; q++)
+                    {
+                        int qx = bx * 2 + (q & 1), qy = by * 2 + (q >> 1);
+                        byte c = Ps2.ps2_map_collision_at(g, qy * 16, qx * 16, g.collide_bg, out _, out uint bit);
+                        bool bl = ((c >> (int)bit) & 1) != 0;
+                        blocked[qy * qa + qx] = bl;
+                        slot[qy * qa + qx] = s >= 0 && bl ? s : -1;
+                        any |= s >= 0 && bl;
+                    }
+                    if (any) RaisedWalls++;
                 }
-            int Slot(int bx, int by) => bx < 0 || by < 0 || bx >= across || by >= down ? -1 : slot[by * across + bx];
-            var high = new float[across * down];
-            for (int by = 0; by < down; by++)
-                for (int bx = 0; bx < across; bx++)
-                    if (slot[by * across + bx] >= 0) high[by * across + bx] = by > 0 && Solid(bx, by - 1) ? WallTall : WallLow;
-            float High(int bx, int by) => bx < 0 || by < 0 || bx >= across || by >= down ? 0 : high[by * across + bx];
+            int Slot(int qx, int qy) => qx < 0 || qy < 0 || qx >= qa || qy >= qd ? -1 : slot[qy * qa + qx];
+            bool Blocked(int qx, int qy) => qx < 0 || qy < 0 || qx >= qa || qy >= qd || blocked[qy * qa + qx];
+            // (tall only with a whole block of wall north of it: what it hides is wall)
+            var high = new float[qa * qd];
+            for (int qy = 0; qy < qd; qy++)
+                for (int qx = 0; qx < qa; qx++)
+                    if (slot[qy * qa + qx] >= 0) high[qy * qa + qx] = Blocked(qx, qy - 1) && Blocked(qx, qy - 2) ? WallTall : WallLow;
+            float High(int qx, int qy) => qx < 0 || qy < 0 || qx >= qa || qy >= qd ? 0 : high[qy * qa + qx];
 
             var v = new List<Vector3>(); var uv = new List<Vector2>(); var sl = new List<Vector2>(); var nm = new List<Vector3>(); var t = new List<int>();
-            void Face(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 normal, float s, float v0, float v1)
-            {   // a b c d round the face (a, b along its foot), uv (0, v0) (1, v0) (1, v1) (0, v1)
+            void Face(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 normal, float s, float ua, float ub, float v0, float v1)
+            {   // a b c d round the face (a, b along its foot), uv (ua, v0) (ub, v0) (ub, v1) (ua, v1)
                 int n = v.Count;
                 v.Add(a); v.Add(b); v.Add(c); v.Add(d);
-                uv.Add(new Vector2(0, v0)); uv.Add(new Vector2(1, v0)); uv.Add(new Vector2(1, v1)); uv.Add(new Vector2(0, v1));
+                uv.Add(new Vector2(ua, v0)); uv.Add(new Vector2(ub, v0)); uv.Add(new Vector2(ub, v1)); uv.Add(new Vector2(ua, v1));
                 for (int i = 0; i < 4; i++) { sl.Add(new Vector2(s, 0)); nm.Add(normal); }
                 if (Vector3.Dot(Vector3.Cross(b - a, d - a), normal) > 0) t.AddRange(new[] { n, n + 1, n + 2, n, n + 2, n + 3 });
                 else t.AddRange(new[] { n, n + 2, n + 1, n, n + 3, n + 2 });   // (as the town walls: front faces Unity's way round)
             }
             // a side from (ax, ay) to (bx2, by2) px, from `lo` up to `hi` units: the tile's top part, upright
-            void Side(float ax, float ay, float bx2, float by2, float lo, float hi, Vector3 normal, float s)
+            void Side(float ax, float ay, float bx2, float by2, float lo, float hi, Vector3 normal, float s, float ua, float ub)
             {
                 if (hi <= lo) return;
                 var a = At(ax, ay); var b = At(bx2, by2);
-                Face(a + Vector3.up * lo, b + Vector3.up * lo, b + Vector3.up * hi, a + Vector3.up * hi, normal, s, Mathf.Max(0, 1 - hi), 1 - hi + (hi - lo));
+                Face(a + Vector3.up * lo, b + Vector3.up * lo, b + Vector3.up * hi, a + Vector3.up * hi, normal, s, ua, ub, Mathf.Max(0, 1 - hi), 1 - hi + (hi - lo));
             }
-            for (int by = 0; by < down; by++)
-                for (int bx = 0; bx < across; bx++)
+            for (int qy = 0; qy < qd; qy++)
+                for (int qx = 0; qx < qa; qx++)
                 {
-                    int s = Slot(bx, by);
+                    int s = Slot(qx, qy);
                     if (s < 0) continue;
-                    RaisedWalls++;
-                    float h = High(bx, by);
-                    float x0 = bx * 32, x1 = x0 + 32, y0 = by * 32, y1 = y0 + 32;   // (y down the map: y1 is the south edge)
-                    Face(At(x0, y1, h), At(x1, y1, h), At(x1, y0, h), At(x0, y0, h), Vector3.up, s, 0, 1);
-                    Side(x0, y1, x1, y1, High(bx, by + 1), h, Vector3.back, s);
-                    Side(x1, y0, x0, y0, High(bx, by - 1), h, Vector3.forward, s);
-                    Side(x0, y0, x0, y1, High(bx - 1, by), h, Vector3.left, s);
-                    Side(x1, y1, x1, y0, High(bx + 1, by), h, Vector3.right, s);
+                    float h = High(qx, qy);
+                    float x0 = qx * 16, x1 = x0 + 16, y0 = qy * 16, y1 = y0 + 16;   // (y down the map: y1 is the south edge)
+                    // (the square's quarter of the tile: u across, v up the map)
+                    float u0 = (qx & 1) * 0.5f, u1 = u0 + 0.5f, v0 = (1 - (qy & 1)) * 0.5f, v1 = v0 + 0.5f;
+                    Face(At(x0, y1, h), At(x1, y1, h), At(x1, y0, h), At(x0, y0, h), Vector3.up, s, u0, u1, v0, v1);
+                    Side(x0, y1, x1, y1, High(qx, qy + 1), h, Vector3.back, s, u0, u1);
+                    Side(x1, y0, x0, y0, High(qx, qy - 1), h, Vector3.forward, s, 1 - u1, 1 - u0);
+                    Side(x0, y0, x0, y1, High(qx - 1, qy), h, Vector3.left, s, 1 - v1, 1 - v0);
+                    Side(x1, y1, x1, y0, High(qx + 1, qy), h, Vector3.right, s, v0, v1);
                 }
             if (RaisedWalls == 0) return;
             var mesh = new Mesh { name = "raised walls", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
