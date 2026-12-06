@@ -2608,6 +2608,7 @@ namespace PhantasyStar2
 
         readonly Ps2BattleView battleView = new Ps2BattleView();
         readonly Ps2Battle3D battle3D = new Ps2Battle3D();
+        readonly Dictionary<string, (float feet, float tall)> heroTall = new Dictionary<string, (float, float)>();
         readonly List<Ps2Battle3D.Item> enemies3D = new List<Ps2Battle3D.Item>();
         Color32? backdrop;
 
@@ -2708,6 +2709,20 @@ namespace PhantasyStar2
                     continue;
                 }
                 int ch = sp.member - 1;
+                if (hi && e3d && ch >= 0 && Ps2Battle3D.HasHero(ch))
+                {   // the member's model, as tall as their standing sprite, on its feet (the slot's point)
+                    int pslot = -1;
+                    for (int p = 0; p <= Math.Min((int)game.Game.party_count_m1, 3); p++) if (game.Game.party[p] == ch) pslot = p;
+                    // (the standing frame's picture: its height, and its feet below the slot's point, behind the boxes)
+                    if (!heroTall.TryGetValue(sp.sheet, out var stand))
+                        heroTall[sp.sheet] = stand = Ps2Art.BattleInk(new BattleSprite { sheet = sp.sheet, frame = 0, anchor = BattleAnchor.PartyOrigin }, out _, out float fy, out _, out int th) ? (fy, th) : (0f, 64);
+                    bool acting = battleView.Actor == ch && t < battleView.ActorEnd;
+                    enemies3D.Add(new Ps2Battle3D.Item { hero = true, slot = pslot, id = ch, x = sp.x, y = sp.y + stand.feet, h = stand.tall,
+                                                         attack = acting ? t / (float)Math.Max(1, battleView.ActorEnd) : -1,
+                                                         slash = acting && battleView.ActorAnim >= 0 && battleView.ActorAnim < 8 });
+                    Ps2Art.DrawBattleSprite(sp, screenTop, W, H);      // (the original's, for a fade from here)
+                    continue;
+                }
                 if (hi && g2 && ch >= 0 && Ps2Gen2Battle.HasMember(ch))
                 {
                     // the member as gen2 draws them: seen from behind, the waist (the picture's foot)
