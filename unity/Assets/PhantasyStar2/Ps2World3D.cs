@@ -1281,7 +1281,7 @@ namespace PhantasyStar2
                         bool wide = b == 0x0D;
                         // (the original draws each a block wide and no taller than a block: the vent and
                         // the turret models came out as towers, so they are pressed down)
-                        var mc = Place(machine, town.transform, -90, wide ? 2.85f : b == 0x08 ? 1.1f : b == 0x06 ? 1f : 1.05f);
+                        var mc = Place(machine, town.transform, -90, wide ? 2.85f : b == 0x08 ? 1.1f : b == 0x06 ? 1f : 0.92f);
                         if (mc != null && (b == 0x06 || b == 0x08)) mc.transform.localScale = new Vector3(1, b == 0x06 ? 0.6f : 0.7f, 1);
                         if (mc != null) { mc.transform.position = At(bx * 32 + (wide ? 48 : 16), by * 32 + 30); mountains.Add((mc, bx, by)); }
                         continue;
