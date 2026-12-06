@@ -126,7 +126,7 @@ namespace PhantasyStar2
         {
             if (shoreMap == null) return 16;
             int x = (int)px >> 1, y = (int)py >> 1;
-            if (px < 0 || py < 0 || x >= shoreW || y >= shoreH) return 16;
+            if (px < 0 || py < 0 || x >= shoreW || y >= shoreH) return waterAround ? 16 : 0;
             return shoreMap[(shoreH - 1 - y) * shoreW + x] / 16f;
         }
 
@@ -148,7 +148,7 @@ namespace PhantasyStar2
                 for (; glintDue >= 1; glintDue--)
                 {
                     float px = look.x * 32 + Random.Range(-reach, reach) * 32, py = -look.z * 32 + Random.Range(-reach, reach) * 32;
-                    if (!Water(px, py)) continue;
+                    if (!Water(px, py) || Shore(px, py) < 2) continue;   // (open water: not a speck of its colour in a pipe)
                     var e = new ParticleSystem.EmitParams
                     {
                         position = At(px, py, 0.06f),
@@ -187,6 +187,8 @@ namespace PhantasyStar2
                 {
                     float px = look.x * 32 + Random.Range(-reach, reach) * 32, py = -look.z * 32 + Random.Range(-reach, reach) * 32;
                     if (!Water(px, py) || Shore(px, py) > 2.5f) continue;
+                    // (open water beside it: not a speck of the water's colour in a pipe or a wall)
+                    if (Shore(px - 10, py) < 6 && Shore(px + 10, py) < 6 && Shore(px, py - 10) < 6 && Shore(px, py + 10) < 6) continue;
                     var e = new ParticleSystem.EmitParams
                     {
                         position = At(px, py, 0.05f),

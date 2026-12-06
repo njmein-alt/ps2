@@ -13,7 +13,7 @@ using System.Collections.Generic;
 namespace PhantasyStar2
 {
     public enum FrontKind { Title, Intro, Ending, GameOver }
-    public enum FrontChoice { None, NewGame, Continue, ToTitle, Smooth, Graphics, ThreeD, Fill, Walk, Music, Explore, Fps }
+    public enum FrontChoice { None, NewGame, Continue, ToTitle, Smooth, Graphics, ThreeD, Fill, Walk, Music, Explore, Fps, Benchmark }
 
     public sealed class Ps2FrontEnd
     {
@@ -83,6 +83,8 @@ namespace PhantasyStar2
             f.Add(ExploreLabel, FrontChoice.Explore);
             // not in the original: the frames a second, shown in a corner (Ps2Art.ShowFps)
             f.Add(FpsLabel, FrontChoice.Fps);
+            // not in the original: a set walk through a town, the field and a dungeon, timing the frames
+            f.Add("BENCHMARK", FrontChoice.Benchmark);
             return f;
         }
 

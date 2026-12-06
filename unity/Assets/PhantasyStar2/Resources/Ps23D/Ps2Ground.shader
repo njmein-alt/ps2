@@ -87,7 +87,7 @@ Shader "Ps2/Ground"
             float foam = saturate(1 - sd / 6) * saturate(sd / 1.2) * smoothstep(0.6, 0.95, wash);
             c.rgb = lerp(c.rgb, float3(1, 1, 1), wet * foam * 0.7);
             o.Specular = 0.35;
-            o.Gloss = wet;                  // (glints on the water only)
+            o.Gloss = wet * saturate(sd / 3 - 0.3);   // (glints on open water only: not on a speck of its colour in a pipe)
             o.Albedo = c.rgb;
             o.Emission = c.rgb * 0.42;      // the light from all round (Unity's own is left off)
             o.Normal = normalize(n);

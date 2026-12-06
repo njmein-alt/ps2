@@ -1,7 +1,8 @@
 // The 3D mode's raised metal on the Motavia overworld (not in the original as height): the pipes
 // that wall the lake and line the canals, and the dams' great cylinders, are front-layer blocks
 // drawn in one teal ramp. Every such pixel is raised by how far it is inside the metal: a pipe
-// becomes a half round as wide as it is drawn, a dam's cylinder half a block high. The shape
+// stands as a wall with a round top (WallHigh), a dam's cylinder half a block high, and the
+// cylinder's front (block TubeFront) is a flat upright end with the original's picture of it. The shape
 // carries the map's own picture, so it lines up with the flat blocks round it.
 using System.Collections.Generic;
 using UnityEngine;
@@ -11,6 +12,8 @@ namespace PhantasyStar2
     public sealed partial class Ps2World3D
     {
         const float ReliefScale = 1.3f, ReliefMost = 0.62f;      // height against the half width; the most, units
+        const float WallHigh = 0.5f;                             // a pipe's height as a wall, units
+        const int TubeFront = 0x3B;                              // the block with the dam cylinder's front
         const int ReliefStep = 2;                                // px a mesh square
         static Shader reliefShader;
         Material reliefMat;
@@ -49,7 +52,9 @@ namespace PhantasyStar2
             bool Metal(int px, int py)
             {
                 if (px < 0 || py < 0 || px >= across * 32 || py >= down * 32) return false;
-                var m = Mask(fg[(py >> 5) * across + (px >> 5)]);
+                int blk = fg[(py >> 5) * across + (px >> 5)];
+                if (blk == TubeFront) return Ps2Art.BlockPixel(sheet, 1, blk, px & 31, py & 31).a != 0;   // (its dark lines too)
+                var m = Mask(blk);
                 return m != null && m[(py & 31) * 32 + (px & 31)];
             }
 
@@ -125,7 +130,11 @@ namespace PhantasyStar2
                     {
                         if (d[k] == 0) { high[k] = 0; r[k] = 0; continue; }
                         float rr = r[k] / 3f - 0.5f, tt = Mathf.Min(d[k] / 3f - 0.5f, rr);    // px, to the pixel's middle
-                        high[k] = Mathf.Min(ReliefMost, Mathf.Sqrt(Mathf.Max(0, rr * rr - (rr - tt) * (rr - tt))) / 32f * ReliefScale);
+                        // (a thin pipe is a wall: as high as WallHigh, whatever its width)
+                        float round = Mathf.Sqrt(Mathf.Max(0, rr * rr - (rr - tt) * (rr - tt))) / 32f * ReliefScale;
+                        // (the wall: upright sides and a flat top with the pipe's picture on it)
+                        float wall = WallHigh * Mathf.Clamp01((rr - 1) / 2f) * Mathf.Clamp01((tt + 0.5f) / 1.5f);
+                        high[k] = Mathf.Min(ReliefMost, Mathf.Max(round, wall));
                     }
                     // a corner's height: the four pixels round it (x, y: px from the block's corner)
                     float H(int x, int y)
@@ -149,6 +158,48 @@ namespace PhantasyStar2
                         return index[at] = v.Count - 1;
                     }
                     bool any = false;
+                    if (fg[by * across + bx] == TubeFront)
+                    {   // the cylinder's front: its top runs on to the foot of the picture, and the picture
+                        // from its dark arch down stands upright there
+                        int foot = 0;
+                        var arch = new int[33];
+                        for (int x = 0; x < 32; x++)
+                        {
+                            arch[x] = -1;
+                            for (int y = 0; y < 32; y++)
+                            {
+                                var q = Ps2Art.BlockPixel(sheet, 1, TubeFront, x, y);
+                                if (q.a == 0) continue;
+                                if (y + 1 > foot) foot = y + 1;
+                                if (arch[x] < 0 && !MetalColour(q)) arch[x] = y;
+                            }
+                        }
+                        for (int x = 0; x < 32; x++) if (arch[x] < 0) arch[x] = foot;
+                        arch[32] = arch[31];
+                        float Top(int x) => Mathf.Min(ReliefMost, Mathf.Sqrt(Mathf.Max(0, 256 - (x - 16) * (x - 16))) / 32f * ReliefScale);
+                        Vector3 P(int x, int y)
+                        {
+                            int a2 = Mathf.Max(1, arch[x]);
+                            float top = Top(x);
+                            return y < a2 ? At(bx * 32 + x, by * 32 + y * (float)foot / a2, top + 0.012f)
+                                          : At(bx * 32 + x, by * 32 + foot, top * (1 - (y - a2) / Mathf.Max(1f, foot - a2)) + 0.012f);
+                        }
+                        for (int y = 0; y < foot; y++)
+                            for (int x = 0; x < 32; x += 2)
+                            {
+                                int n0 = v.Count;
+                                v.Add(P(x, y + 1)); v.Add(P(x + 2, y + 1)); v.Add(P(x + 2, y)); v.Add(P(x, y));
+                                foreach (var (ux, uy) in new[] { (x, y + 1), (x + 2, y + 1), (x + 2, y), (x, y) })
+                                    uv.Add(new Vector2((bx * 32 + ux) / (float)w, 1 - (by * 32 + uy) / (float)h));
+                                bool face = y >= Mathf.Max(arch[x], arch[x + 2]);
+                                float slope = (Top(x + 2) - Top(x)) * 16f;
+                                var n1 = face ? new Vector3(0, 0.35f, -1).normalized : new Vector3(-slope, 1, 0).normalized;
+                                for (int i = 0; i < 4; i++) nm.Add(n1);
+                                t.Add(n0); t.Add(n0 + 2); t.Add(n0 + 1); t.Add(n0); t.Add(n0 + 3); t.Add(n0 + 2);
+                            }
+                        ReliefBlocks++;
+                        continue;
+                    }
                     for (int cy = 0; cy < side - 1; cy++)
                         for (int cx = 0; cx < side - 1; cx++)
                         {

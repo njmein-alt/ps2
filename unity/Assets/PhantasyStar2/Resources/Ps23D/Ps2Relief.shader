@@ -23,15 +23,21 @@ Shader "Ps2/Relief"
         fixed4 _Color;
         float4 _FogRect;
         float _Shine;
-        struct Input { float2 uv_MainTex; float3 worldPos; };
+        struct Input { float2 uv_MainTex; float3 worldPos; float3 worldNormal; };
         void surf(Input IN, inout SurfaceOutput o)
         {
             fixed4 c = tex2D(_MainTex, IN.uv_MainTex) * _Color;
+            // (a wall's upright face carries the pipe's edge pixels, often its white highlight: darker there)
+            c.rgb *= lerp(0.55, 1, saturate((IN.worldNormal.y - 0.25) / 0.45));
+            // (the pipes' white highlight lies flat on a wall's top, full in the sun: kept under the bloom)
+            c.rgb = min(c.rgb, 0.85);
             float seen = tex2D(_Fog, (IN.worldPos.xz - _FogRect.xy) * _FogRect.zw).r;
             o.Albedo = c.rgb * seen;
             o.Emission = c.rgb * 0.42 * seen;      // the light from all round (Unity's own is left off)
             o.Specular = 0.25;
-            o.Gloss = _Shine * seen;
+            // (shine on the dams' cylinders only, which stand higher than the pipe walls: a wall's flat
+            // top or upright face catches the sun whole and glares)
+            o.Gloss = _Shine * seen * saturate((IN.worldNormal.y - 0.8) / 0.15) * saturate((IN.worldPos.y - 0.535) / 0.04);
             o.Alpha = 1;
         }
         ENDCG

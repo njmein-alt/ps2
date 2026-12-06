@@ -90,6 +90,8 @@ namespace PhantasyStar2
                 Debug.LogError("ps2 plugin is too old: rebuild it from this source tree");
             screen = new Texture2D(W, H, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
             Ps2.ps2_gen2_field = Ps2Gen2Fields.Provider;      // the Gen 2 mode plays some maps on gen2's own
+            // (a phone runs Unity at 30 frames a second unless asked: the screen's own rate, 60 at least)
+            Application.targetFrameRate = Mathf.Max(60, Mathf.RoundToInt((float)Screen.currentResolution.refreshRateRatio.value));
             NewGame();
             ShowTitle();
             // for checking a build (not in the original): -ps2gen2 0|1, -ps2fill 0|1, -ps2touch (the touch controls), -ps2zoom Z, -ps2play MAP Y X
@@ -127,6 +129,7 @@ namespace PhantasyStar2
                 if (a[i] == "-ps2shot" && i + 2 < a.Length) StartCoroutine(ShotAndQuit(a[i + 1], float.Parse(a[i + 2])));
                 if (a[i] == "-ps2tap" && i + 1 < a.Length) StartCoroutine(Taps(a[i + 1]));
                 if (a[i] == "-ps2script" && i + 1 < a.Length) StartCoroutine(Script(a[i + 1]));
+                if (a[i] == "-ps2bench") StartCoroutine(Benchmark(true));      // the benchmark, then quit (its lines in the log)
                 if (a[i] == "-ps2fight" && i + 1 < a.Length)
                 {   // a fight with that formation (decimal), Rolf and Nei, on the map started (-ps2play) or the first
                     if (front != null || demo) PlayMap(game.Game.map, game.Game.map_y, game.Game.map_x);
@@ -718,6 +721,9 @@ namespace PhantasyStar2
                     front = null;
                     naming = new Ps2NameMenu(game);       // the original asks the hero's name first
                     return;
+                case FrontChoice.Benchmark:
+                    StartCoroutine(Benchmark(false));
+                    return;
                 case FrontChoice.Continue:
                     front = null;
                     LoadGame();
@@ -849,6 +855,7 @@ namespace PhantasyStar2
             CameraInput();
 
             Buttons held = scriptedInput != null ? scriptedInput() : ReadHeld();
+            if (benchResult != null && Time.unscaledTime > benchDone + 1 && (held & (Buttons.A | Buttons.B | Buttons.Start)) != 0) benchResult = null;
             if (world3D != null && (held & (Buttons.Up | Buttons.Down | Buttons.Left | Buttons.Right)) != 0)
                 world3D.Recentre(3 * Time.unscaledDeltaTime);   // walking: the 3D view eases back onto the party
             if (scriptedInput == null) PointerInput();
@@ -1270,7 +1277,7 @@ namespace PhantasyStar2
         // Two fingers on the open screen pinch the map view bigger or smaller (the mouse wheel on a
         // computer); kept for next time (PlayerPrefs "ps2.zoom"). Battles, scenes and the windows
         // keep their size. With fill screen, zooming out shows more of the land around.
-        const float ZoomMin = 0.6f, ZoomMax = 2f;
+        const float ZoomMin = 0.5f, ZoomMax = 4f;
         static float zoom = -1;
         bool wasPinching;
 
@@ -1861,8 +1868,8 @@ namespace PhantasyStar2
                     {
                         int row = pc / 12 * 12, pcol = pc % 12 / 3, way = pcol == 0 ? 1 : pcol == 1 ? 0 : pcol;
                         var g2 = Ps2Art.Gen2 ? Ps2World3D.Gen2Sheet("party", ps) : null;     // (gen2's sprites with its graphics, the same cells)
-                        if (g2 != null) world3D.PersonAt(slot, "gen2 hero " + (character & 7), g2, row + 1, row + 4, way, a.x, a.y + 8, ps, row + 1);
-                        else world3D.PersonAt(slot, "hero " + (character & 7), ps, row + 1, row + 4, way, a.x, a.y + 8);
+                        if (g2 != null) world3D.PersonAt(slot, "gen2 hero " + (character & 7), g2, row + 1, row + 4, way, a.x, a.y + 2, ps, row + 1);
+                        else world3D.PersonAt(slot, "hero " + (character & 7), ps, row + 1, row + 4, way, a.x, a.y + 2);
                     }
                     continue;
                 }
@@ -1873,14 +1880,14 @@ namespace PhantasyStar2
                     bool turns = sheet.frames >= 12;
                     int front = turns ? 4 : 0, back = turns ? 1 : 0, way = turns ? cell % 12 / 3 : 1;
                     var g2 = Ps2Art.Gen2 ? Ps2World3D.Gen2Sheet("people_" + key, sheet) : null;
-                    if (g2 != null) world3D.PersonAt(slot, "gen2 " + key, g2, front, back, way, a.x, a.y + 8, sheet, front);
-                    else world3D.PersonAt(slot, key, sheet, front, back, way, a.x, a.y + 8);
+                    if (g2 != null) world3D.PersonAt(slot, "gen2 " + key, g2, front, back, way, a.x, a.y + 2, sheet, front);
+                    else world3D.PersonAt(slot, key, sheet, front, back, way, a.x, a.y + 2);
                     continue;
                 }
                 if (Ps2Art.Gen2 && Ps2Gen2Fields.People(key) is Texture2D ptex)
                 {
                     int cells = Math.Max(1, sheet.frames), col = cell % cells;
-                    world3D.Flat(slot, ptex, new Rect(col / (float)cells, 0, 1f / cells, 1), a.x, a.y + 8,
+                    world3D.Flat(slot, ptex, new Rect(col / (float)cells, 0, 1f / cells, 1), a.x, a.y + 2,
                                  ptex.width / (float)cells / 2, ptex.height / 2f, Array.IndexOf(Shadowed, key) >= 0);
                 }
                 else
@@ -1895,7 +1902,17 @@ namespace PhantasyStar2
             bool fill = Ps2Art.FillScreen;
             Layout(out var r, out float scale, out _, out _, out _, fill);
             area3D = fill ? new Rect(0, 0, Screen.width, Screen.height) : r;
-            world3D.Aim(camX + W / 2f, camY + H / 2f, fill ? Screen.width / scale : W / Zoom, area3D);
+            // the view follows the original's camera, which stops at the map's edges for a screen 320
+            // wide: on a narrower or closer view the party would walk to the edge of it and off, so
+            // the view goes with the leader once it is a fifth of the view from the middle
+            float lookX = camX + W / 2f, lookY = camY + H / 2f, across3D = fill ? Screen.width / scale : W / Zoom;
+            if (game.GetActor(0, out var lead3D))
+            {
+                float mx = across3D * 0.2f, my = across3D * area3D.height / Mathf.Max(1f, area3D.width) * 0.2f;
+                lookX = Mathf.Clamp(lookX, lead3D.x - mx, lead3D.x + mx);
+                lookY = Mathf.Clamp(lookY, lead3D.y - my, lead3D.y + my);
+            }
+            world3D.Aim(lookX, lookY, across3D, area3D);
             view3D = was3D = true;
             veil3D = Veil(fadeStage, fadeK, whiteFade);
         }
@@ -2387,6 +2404,85 @@ namespace PhantasyStar2
 
         // the frames a second (Ps2Art.ShowFps), counted over half a second, in the top left corner
         // of the screen's safe area
+        // ---- the benchmark (not in the original): the title's BENCHMARK line, or -ps2bench -------
+        // A set walk round a town, the field and a dungeon, flat and in 3D, with the frame rate let
+        // go as high as the screen allows. Each part: the frames a second, and the slowest hundredth's.
+        string benchNow, benchResult;
+        float benchDone;
+        GUIStyle benchStyle;
+
+        System.Collections.IEnumerator Benchmark(bool quit)
+        {
+            bool threeD = Ps2Art.ThreeD, explore = Ps2Art.Explore;
+            int vsync = QualitySettings.vSyncCount, rate = Application.targetFrameRate;
+            QualitySettings.vSyncCount = 0;
+            Application.targetFrameRate = 1000;
+            Ps2Art.Explore = true;                                   // (no fights on the way)
+            benchResult = null;
+            var sb = new StringBuilder();
+            var parts = new (string name, bool threeD, int map, int y, int x)[]
+            {
+                ("TOWN 2D", false, Ids.MAP_PIATA, 712, 600), ("TOWN 3D", true, Ids.MAP_PIATA, 712, 600),
+                ("FIELD 2D", false, Ids.MAP_MOTA_OVERWORLD, 952, 1136), ("FIELD 3D", true, Ids.MAP_MOTA_OVERWORLD, 952, 1136),
+                ("DUNGEON 2D", false, Ids.MAP_SHURE_GROUND_F, 0, 0), ("DUNGEON 3D", true, Ids.MAP_SHURE_GROUND_F, 0, 0),
+            };
+            var times = new List<float>();
+            foreach (var p in parts)
+            {
+                Ps2Art.ThreeD = p.threeD;
+                PlayMap(p.map, p.y, p.x);
+                for (int c = 0; c < 4; c++) game.Game.party[c] = (byte)c;
+                game.Game.party_count_m1 = 3;
+                game.BeginMap(); Ps2Art.MapLoaded();
+                benchNow = p.name;
+                float t0 = Time.realtimeSinceStartup;
+                scriptedInput = () =>
+                {   // round a square, a second a side
+                    int k = (int)(Time.realtimeSinceStartup - t0) & 3;
+                    return k == 0 ? Buttons.Left : k == 1 ? Buttons.Up : k == 2 ? Buttons.Right : Buttons.Down;
+                };
+                yield return new WaitForSecondsRealtime(3.5f);       // (the map built and settled)
+                times.Clear();
+                float start = Time.realtimeSinceStartup;
+                while (Time.realtimeSinceStartup - start < 6f) { yield return null; times.Add(Time.unscaledDeltaTime); }
+                float sum = 0;
+                foreach (float f in times) sum += f;
+                times.Sort();
+                int slow = Mathf.Max(1, times.Count / 100);
+                float slowSum = 0;
+                for (int k = times.Count - slow; k < times.Count; k++) slowSum += times[k];
+                string line = $"{p.name}: {times.Count / Mathf.Max(0.001f, sum):0} FPS (LOW {slow / Mathf.Max(0.001f, slowSum):0})";
+                sb.AppendLine(line);
+                Log("benchmark: " + line);
+            }
+            scriptedInput = null;
+            benchNow = null;
+            Ps2Art.ThreeD = threeD; Ps2Art.Explore = explore;
+            QualitySettings.vSyncCount = vsync; Application.targetFrameRate = rate;
+            sb.Append($"{Screen.width} x {Screen.height}, {SystemInfo.graphicsDeviceName}");
+            Log("benchmark: " + $"{Screen.width} x {Screen.height}, {SystemInfo.graphicsDeviceName}");
+            if (quit) { Application.Quit(); yield break; }
+            benchResult = sb.ToString();
+            benchDone = Time.unscaledTime;
+            NewGame();
+            ShowTitle();
+        }
+
+        void DrawBench()
+        {
+            if (benchNow == null && benchResult == null || Event.current.type != EventType.Repaint) return;
+            int size = Mathf.Max(12, Mathf.Min(Screen.width, Screen.height) / 24);
+            if (benchStyle == null) benchStyle = new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+            benchStyle.fontSize = size;
+            string text = benchResult != null ? "BENCHMARK\n\n" + benchResult + "\n\nPRESS A" : "BENCHMARK: " + benchNow;
+            var at = benchResult != null ? new Rect(0, 0, Screen.width, Screen.height) : new Rect(0, Screen.safeArea.y + size * 3, Screen.width, size * 2);
+            if (benchResult != null) { GUI.color = new Color(0, 0, 0, 0.8f); GUI.DrawTexture(at, Texture2D.whiteTexture); GUI.color = Color.white; }
+            benchStyle.normal.textColor = Color.black;
+            GUI.Label(new Rect(at.x + 2, at.y + 2, at.width, at.height), text, benchStyle);
+            benchStyle.normal.textColor = Color.white;
+            GUI.Label(at, text, benchStyle);
+        }
+
         GUIStyle versionStyle;
         float fpsSince, fpsShown;
         int fpsFrame;
@@ -3149,6 +3245,7 @@ namespace PhantasyStar2
             Layout(out r, out scale, out _, out _, out _, false);      // the windows at their own size, whatever the zoom
             Ps2TouchPad.Draw();
             DrawFps();
+            DrawBench();
 
             if (style == null) style = new GUIStyle(GUI.skin.label) { fontSize = 13, richText = true };
             Ps2.ps2_get_position(game.Game, out int map, out int my, out int mx);

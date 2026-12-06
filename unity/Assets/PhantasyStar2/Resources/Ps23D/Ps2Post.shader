@@ -16,7 +16,7 @@ Shader "Hidden/Ps2/Post"
     }
     half4 Prefilter(v2f_img i) : SV_Target
     {
-        half3 c = Box(i.uv, 1);
+        half3 c = min(max(Box(i.uv, 1), 0), 1.25);              // (a broken or far too bright pixel must not flood the bloom)
         half b = max(c.r, max(c.g, c.b));
         half soft = clamp(b - _Threshold + 0.25, 0, 0.5);
         soft = soft * soft * 2;                                 // a soft knee round the threshold

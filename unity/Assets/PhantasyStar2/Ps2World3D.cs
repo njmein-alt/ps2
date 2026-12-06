@@ -1270,7 +1270,8 @@ namespace PhantasyStar2
                     int b = fg[by * across + bx];
                     if (b == 0x50 && bx + 1 < across && by + 1 < down && fg[by * across + bx + 1] == 0x51 && fg[(by + 1) * across + bx] == 0x52)
                     {
-                        var d = Place("o_dome", town.transform, -90, 1.9f);
+                        var d = Place("o_dome", town.transform, -90, 1.6f);                // (and lower: the model is a full half ball)
+                        if (d != null) d.transform.localScale = new Vector3(1, 0.8f, 1);
                         if (d != null) { d.transform.position = At(bx * 32 + 32, by * 32 + 60); mountains.Add((d, bx, by)); }
                         continue;
                     }
@@ -1551,6 +1552,7 @@ namespace PhantasyStar2
             public bool placed, used;
         }
 
+        const float HeroDeep = 1.35f;                  // the model's depth (its facing axis, X) stretched by this
         const float HeroHeight = 1.3f;                 // units (a 32 px block)
         const float Stride = 1.47f;                    // how far the walk goes in one turn of its clip, in the model's heights
         const float StandPhase = 0.25f;                // where in the walk the feet are together
@@ -1576,6 +1578,8 @@ namespace PhantasyStar2
             foreach (var s in body.GetComponentsInChildren<SkinnedMeshRenderer>())
                 if (s.sharedMesh != null) tall = Mathf.Max(s.sharedMesh.bounds.size.x, Mathf.Max(s.sharedMesh.bounds.size.y, s.sharedMesh.bounds.size.z));
             body.transform.localScale *= HeroHeight / Mathf.Max(0.001f, tall);
+            // (deeper front to back: seen from the side the models were thin beside the original's figures)
+            body.transform.localScale = Vector3.Scale(body.transform.localScale, new Vector3(HeroDeep, 1, 1));
             AnimationClip clip = null;
             foreach (var c in Resources.LoadAll<AnimationClip>("Ps23D/" + name)) if (c.name == "walk") clip = c;
             if (clip != null)
@@ -2059,7 +2063,7 @@ namespace PhantasyStar2
             {
                 var (v, n, u, _) = parts[part];
                 int first = v.Count;
-                float cx = (x0 + x1 + 1) / 2f, hw = (x1 - x0 + 1) / 2f, hd = Mathf.Min(hw * (part == 0 ? 0.75f : 0.9f), 18f);
+                float cx = (x0 + x1 + 1) / 2f, hw = (x1 - x0 + 1) / 2f, hd = Mathf.Min(hw * (part == 0 ? 0.95f : 1f), 24f);   // (nearly as deep as wide)
                 int row = Mathf.Clamp((int)y, 0, ch - 1);
                 for (int sec = 0; sec < Sections; sec++)
                     for (int k = 0; k <= Q; k++)
