@@ -2422,7 +2422,7 @@ namespace PhantasyStar2
             var sb = new StringBuilder();
             var parts = new (string name, bool threeD, int map, int y, int x)[]
             {
-                ("TOWN 2D", false, Ids.MAP_PIATA, 712, 600), ("TOWN 3D", true, Ids.MAP_PIATA, 712, 600),
+                ("TOWN 2D", false, Ids.MAP_PIATA, 392, 512), ("TOWN 3D", true, Ids.MAP_PIATA, 392, 512),   // (the middle: a walk from the edge leaves the town)
                 ("FIELD 2D", false, Ids.MAP_MOTA_OVERWORLD, 952, 1136), ("FIELD 3D", true, Ids.MAP_MOTA_OVERWORLD, 952, 1136),
                 ("DUNGEON 2D", false, Ids.MAP_SHURE_GROUND_F, 0, 0), ("DUNGEON 3D", true, Ids.MAP_SHURE_GROUND_F, 0, 0),
             };
@@ -2444,7 +2444,11 @@ namespace PhantasyStar2
                 yield return new WaitForSecondsRealtime(3.5f);       // (the map built and settled)
                 times.Clear();
                 float start = Time.realtimeSinceStartup;
-                while (Time.realtimeSinceStartup - start < 6f) { yield return null; times.Add(Time.unscaledDeltaTime); }
+                while (Time.realtimeSinceStartup - start < 6f)
+                {
+                    yield return null; times.Add(Time.unscaledDeltaTime);
+                    if (Time.unscaledDeltaTime > 0.1f) Log($"benchmark: {p.name}: a frame of {Time.unscaledDeltaTime:0.00} s, {Time.realtimeSinceStartup - start:0.0} s in");
+                }
                 float sum = 0;
                 foreach (float f in times) sum += f;
                 times.Sort();
