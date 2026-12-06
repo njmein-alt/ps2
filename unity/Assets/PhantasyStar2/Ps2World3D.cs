@@ -40,10 +40,10 @@ namespace PhantasyStar2
             new Rule { block = 0x28, bw = 2, bh = 2, model = "b_twin_tower", cx = 32, width = 62, turn = -90 },
             new Rule { block = 0x26, bw = 1, bh = 2, model = "b_ribbed_tower", cx = 16, width = 30, turn = -90, tall = 1.6f },
             new Rule { block = 0x16, bw = 1, bh = 2, model = "b_cone_tower", cx = 16, width = 30, turn = -90, tall = 1.8f },
-            new Rule { block = 0x25, bw = 1, bh = 1, model = "b_unit", cx = 16, width = 28, turn = -90 },
+            new Rule { block = 0x25, bw = 1, bh = 1, model = "b_unit", cx = 16, width = 32, turn = -90, tall = 1.1f },
             new Rule { block = 0x7C, bw = 1, bh = 1, model = "b_flower_pot", cx = 16, width = 30, turn = -90 },
             new Rule { block = 0x7B, bw = 1, bh = 1, model = "b_gravestone", cx = 16, width = 10, turn = -90 },   // (four a block: Graves)
-            new Rule { block = 0x18, bw = 2, bh = 2, model = "b_central_tower", cx = 32, width = 60, turn = -90 },
+            new Rule { block = 0x18, bw = 2, bh = 2, model = "b_central_tower", cx = 32, width = 60, turn = -90, tall = 1.25f },
         };
 
         // the sign by a shop's door: the block at the building's bottom right
@@ -1278,14 +1278,17 @@ namespace PhantasyStar2
                     if (machine != null)
                     {
                         bool wide = b == 0x0D;
-                        var mc = Place(machine, town.transform, -90, wide ? 2.85f : 0.9f);
+                        // (the original draws each a block wide and no taller than a block: the vent and
+                        // the turret models came out as towers, so they are pressed down)
+                        var mc = Place(machine, town.transform, -90, wide ? 2.85f : b == 0x08 ? 1.1f : b == 0x06 ? 1f : 1.05f);
+                        if (mc != null && (b == 0x06 || b == 0x08)) mc.transform.localScale = new Vector3(1, b == 0x06 ? 0.6f : 0.7f, 1);
                         if (mc != null) { mc.transform.position = At(bx * 32 + (wide ? 48 : 16), by * 32 + 30); mountains.Add((mc, bx, by)); }
                         continue;
                     }
                     bool peak = IsMountain(b);
                     if (!peak && !IsPines(b)) continue;
                     var m = peak ? Place("o_mountain", town.transform, rnd.Next(360), 1.45f * (0.85f + 0.35f * (float)rnd.NextDouble()))
-                                 : Place("o_pines", town.transform, rnd.Next(360), 1.05f * (0.85f + 0.3f * (float)rnd.NextDouble()));
+                                 : Place("o_pines", town.transform, rnd.Next(360), 0.85f * (0.85f + 0.3f * (float)rnd.NextDouble()));
                     if (m == null) continue;
                     m.transform.position = peak ? At(bx * 32 + 16 + rnd.Next(-4, 5), by * 32 + 30 + rnd.Next(0, 6))
                                                 : At(bx * 32 + 16 + rnd.Next(-3, 4), by * 32 + 30 + rnd.Next(-2, 3));
