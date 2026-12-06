@@ -1,5 +1,6 @@
 // The 3D mode's effects that Unity's built-in renderer offers without more packages (not in the
-// original): glints twinkling on the water (river, sea, pools), motes of dust drifting in the
+// original): glints twinkling on the water (river, sea, pools), rings spreading on it and spray
+// rising where it meets the land, motes of dust drifting in the
 // dungeons' light, snow falling over the Dezolis overworld (in place of the original's dotted
 // snowstorm layer), a haze over the far land of the open maps (Unity's own linear fog), and darker
 // shadows indoors.
@@ -9,7 +10,10 @@ namespace PhantasyStar2
 {
     public sealed partial class Ps2World3D
     {
-        ParticleSystem glints, dust, snow;
+        ParticleSystem glints, dust, snow, rings, spray;
+        byte[] shoreMap;                                     // how far each water spot is from land (ShoreTexture), rows bottom up
+        int shoreW, shoreH;
+        float ringDue, sprayDue;
         bool snowOn;
         float snowDue;
         byte[] waterMask;                                    // the ground textures' mask (rows bottom up), if the map has water
@@ -25,7 +29,8 @@ namespace PhantasyStar2
         public int GlintsGiven { get; private set; }
         public int DustGiven { get; private set; }
 
-        ParticleSystem Particles(string name, int most, float fade, bool lying)
+        // `kind`: 0 a soft dot facing the camera, 1 a glint lying on the water, 2 a ring lying on it and spreading
+        ParticleSystem Particles(string name, int most, float fade, int kind)
         {
             var sh = Resources.Load<Shader>("Ps23D/Ps2Particle");
             if (sh == null || !sh.isSupported) return null;
@@ -37,7 +42,8 @@ namespace PhantasyStar2
                 {
                     float r = Mathf.Sqrt((x - 15.5f) * (x - 15.5f) + (y - 15.5f) * (y - 15.5f)) / 15.5f;
                     float a = Mathf.Clamp01(1 - r); a = a * a;
-                    if (lying)
+                    if (kind == 2) a = Mathf.Clamp01(1 - Mathf.Abs(r - 0.82f) / 0.13f);
+                    if (kind == 1)
                     {   // a glint: a small bright middle with four thin rays
                         float ax = Mathf.Abs(x - 15.5f) / 15.5f, ay = Mathf.Abs(y - 15.5f) / 15.5f;
                         float ray = Mathf.Max(Mathf.Clamp01(1 - ax) * Mathf.Clamp01(1 - ay * 9), Mathf.Clamp01(1 - ay) * Mathf.Clamp01(1 - ax * 9));
@@ -62,11 +68,16 @@ namespace PhantasyStar2
             g.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) },
                       new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(1, fade), new GradientAlphaKey(1, 1 - fade), new GradientAlphaKey(0, 1) });
             col.color = g;
+            if (kind == 2)
+            {
+                var grow = ps.sizeOverLifetime; grow.enabled = true;
+                grow.size = new ParticleSystem.MinMaxCurve(1, AnimationCurve.Linear(0, 0.15f, 1, 1));
+            }
             var r2 = go.GetComponent<ParticleSystemRenderer>();
             r2.sharedMaterial = new Material(sh) { mainTexture = tex };
             r2.enabled = true;
             // (the glints lie on the water: facing the camera they would dip under it)
-            r2.renderMode = lying ? ParticleSystemRenderMode.HorizontalBillboard : ParticleSystemRenderMode.Billboard;
+            r2.renderMode = kind != 0 ? ParticleSystemRenderMode.HorizontalBillboard : ParticleSystemRenderMode.Billboard;
             r2.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             r2.receiveShadows = false;
             ps.Play();
@@ -77,13 +88,18 @@ namespace PhantasyStar2
         /// 1), `wet` which slots are water (or null: no ground textures).</summary>
         void FxBuild(Ps2Game g, byte[] mask, int w, int h, float[] wet, bool dungeon, bool snowing)
         {
-            if (glints == null) glints = Particles("glints", 600, 0.3f, true);
-            if (dust == null) dust = Particles("dust", 300, 0.25f, false);
+            if (glints == null) glints = Particles("glints", 600, 0.3f, 1);
+            if (dust == null) dust = Particles("dust", 300, 0.25f, 0);
+            if (rings == null) rings = Particles("rings", 200, 0.15f, 2);
+            if (spray == null) spray = Particles("spray", 400, 0.2f, 0);
+            if (rings != null) rings.Clear();
+            if (spray != null) spray.Clear();
+            shoreMap = null;
             if (glints != null) glints.Clear();
             if (dust != null) dust.Clear();
             if (snow == null)
             {
-                snow = Particles("snow", 1500, 0.1f, false);
+                snow = Particles("snow", 1500, 0.1f, 0);
                 if (snow != null) snow.GetComponent<ParticleSystemRenderer>().sharedMaterial.SetFloat("_Dst", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
             }
             if (snow != null) snow.Clear();
@@ -103,6 +119,15 @@ namespace PhantasyStar2
             if (px < 0 || py < 0 || x >= waterW || y >= waterH) return waterAround;
             int v = waterMask[(waterH - 1 - y) * waterW + x];
             return v > 0 && v < 128 && v - 1 < waterWet.Length && waterWet[v - 1] > 0;
+        }
+
+        /// <summary>How far a water spot is from land, px (16: far, or not known).</summary>
+        float Shore(float px, float py)
+        {
+            if (shoreMap == null) return 16;
+            int x = (int)px >> 1, y = (int)py >> 1;
+            if (px < 0 || py < 0 || x >= shoreW || y >= shoreH) return 16;
+            return shoreMap[(shoreH - 1 - y) * shoreW + x] / 16f;
         }
 
         /// <summary>The effects each frame, for a camera `d` units from `look`.</summary>
@@ -135,6 +160,42 @@ namespace PhantasyStar2
                     };
                     glints.Emit(e, 1);
                     GlintsGiven++;
+                }
+            }
+            if (rings != null && waterMask != null)
+            {   // rings spreading on the water here and there
+                ringDue += dt * 30;
+                for (; ringDue >= 1; ringDue--)
+                {
+                    float px = look.x * 32 + Random.Range(-reach, reach) * 32, py = -look.z * 32 + Random.Range(-reach, reach) * 32;
+                    if (!Water(px, py) || Shore(px, py) < 3) continue;
+                    var e = new ParticleSystem.EmitParams
+                    {
+                        position = At(px, py, 0.05f),
+                        startLifetime = Random.Range(1.4f, 2.4f),
+                        startSize = d * Random.Range(0.03f, 0.06f),
+                        startColor = new Color(1f, 1f, 1f, Random.Range(0.25f, 0.45f)),
+                        velocity = Vector3.zero,
+                    };
+                    rings.Emit(e, 1);
+                }
+            }
+            if (spray != null && waterMask != null && shoreMap != null)
+            {   // spray rising where the water meets the land
+                sprayDue += dt * 500;
+                for (; sprayDue >= 1; sprayDue--)
+                {
+                    float px = look.x * 32 + Random.Range(-reach, reach) * 32, py = -look.z * 32 + Random.Range(-reach, reach) * 32;
+                    if (!Water(px, py) || Shore(px, py) > 2.5f) continue;
+                    var e = new ParticleSystem.EmitParams
+                    {
+                        position = At(px, py, 0.05f),
+                        startLifetime = Random.Range(0.6f, 1.2f),
+                        startSize = d * Random.Range(0.008f, 0.018f),
+                        startColor = new Color(1f, 1f, 1f, Random.Range(0.25f, 0.5f)),
+                        velocity = new Vector3(Random.Range(-0.08f, 0.08f), Random.Range(0.12f, 0.3f), Random.Range(-0.08f, 0.08f)),
+                    };
+                    spray.Emit(e, 1);
                 }
             }
             if (snow != null && snowOn)

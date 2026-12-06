@@ -89,7 +89,8 @@ namespace PhantasyStar2
         /// <summary>How many of the map's pixels a wall tile covers (for the checks).</summary>
         public int WallPixels { get; private set; }
 
-        static readonly float[] groundWet = Wet(GRiver, GSea, GDeep), dungeonWet = new float[64];
+        static readonly float[] groundWet = Sea(Wet(GRiver, GSea, GDeep)), dungeonWet = new float[64];
+        static float[] Sea(float[] a) { a[GSea] = a[GDeep] = 2; return a; }   // (2: the sea, for the shader)
         static float[] Wet(params int[] slots) { var a = new float[64]; foreach (int k in slots) a[k] = 1; return a; }
 
         static bool DungeonArrays()
@@ -384,12 +385,74 @@ namespace PhantasyStar2
             mat.SetVector("_WallTiles", new Vector4(w / 32f, h / 32f, 0, 0));
             mat.SetFloatArray("_WallSlot", wallList);
             mat.SetFloatArray("_Wet", colours != null && colours == dungeonColour ? dungeonWet : colours == null ? groundWet : new float[64]);
+            float[] wets = colours != null && colours == dungeonColour ? dungeonWet : colours == null ? groundWet : null;
+            var st = maskW > 1 && wets != null ? ShoreTexture(mask, maskW, maskH, wets) : null;
+            if (st != null) { mat.SetTexture("_Shore", st); townOwned.Add(st); }
             townOwned.Add(mat);
             var mr = go.AddComponent<MeshRenderer>();
             mr.sharedMaterial = mat;
             mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             go.transform.position = At(cx, cy, up);
             go.transform.localScale = new Vector3(w / 32f, 1, h / 32f);
+        }
+
+        /// <summary>How far each water pixel of a mask is from land: a texture half the mask's size,
+        /// 16 a pixel (255: 16 px or more), 0 on land. Null: no water. Kept for the shore's spray too.</summary>
+        Texture2D ShoreTexture(byte[] mask, int w, int h, float[] wet)
+        {
+            const ushort Far = 48;                                   // (3 a step, 4 a diagonal one: 16 px)
+            var d = new ushort[w * h];
+            bool any = false;
+            for (int i = 0; i < d.Length; i++)
+            {
+                int v = mask[i];
+                bool water = v > 0 && v < 128 && v - 1 < wet.Length && wet[v - 1] > 0;
+                d[i] = water ? Far : (ushort)0;
+                any |= water;
+            }
+            if (!any) return null;
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    int i = y * w + x, v = d[i];
+                    if (v == 0) continue;
+                    if (x > 0) v = Math.Min(v, d[i - 1] + 3);
+                    if (y > 0)
+                    {
+                        v = Math.Min(v, d[i - w] + 3);
+                        if (x > 0) v = Math.Min(v, d[i - w - 1] + 4);
+                        if (x + 1 < w) v = Math.Min(v, d[i - w + 1] + 4);
+                    }
+                    d[i] = (ushort)v;
+                }
+            for (int y = h - 1; y >= 0; y--)
+                for (int x = w - 1; x >= 0; x--)
+                {
+                    int i = y * w + x, v = d[i];
+                    if (v == 0) continue;
+                    if (x + 1 < w) v = Math.Min(v, d[i + 1] + 3);
+                    if (y + 1 < h)
+                    {
+                        v = Math.Min(v, d[i + w] + 3);
+                        if (x + 1 < w) v = Math.Min(v, d[i + w + 1] + 4);
+                        if (x > 0) v = Math.Min(v, d[i + w - 1] + 4);
+                    }
+                    d[i] = (ushort)v;
+                }
+            int hw = (w + 1) / 2, hh = (h + 1) / 2;
+            var s = new byte[hw * hh];
+            for (int y = 0; y < hh; y++)
+                for (int x = 0; x < hw; x++)
+                {
+                    int x1 = Math.Min(w - 1, x * 2 + 1), y1 = Math.Min(h - 1, y * 2 + 1);
+                    int v = Math.Min(Math.Min(d[y * 2 * w + x * 2], d[y * 2 * w + x1]), Math.Min(d[y1 * w + x * 2], d[y1 * w + x1]));
+                    s[y * hw + x] = (byte)Math.Min(255, v * 16 / 3);
+                }
+            var t = new Texture2D(hw, hh, TextureFormat.R8, false, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            t.LoadRawTextureData(s);
+            t.Apply(false, false);
+            shoreMap = s; shoreW = hw; shoreH = hh;
+            return t;
         }
 
         /// <summary>How many of the map's pixels a ground texture covers (for the checks), by slot.</summary>
