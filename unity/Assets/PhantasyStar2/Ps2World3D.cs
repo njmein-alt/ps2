@@ -1554,6 +1554,7 @@ namespace PhantasyStar2
 
         const float HeroDeep = 1.35f;                  // the model's depth (its facing axis, X) stretched by this
         const float HeroHeight = 1.3f;                 // units (a 32 px block)
+        const float FigureTall = 1.17f;                // heroes and townspeople, upward only
         const float Stride = 1.47f;                    // how far the walk goes in one turn of its clip, in the model's heights
         const float StandPhase = 0.25f;                // where in the walk the feet are together
         readonly Hero[] heroes = new Hero[16];
@@ -1580,6 +1581,8 @@ namespace PhantasyStar2
             body.transform.localScale *= HeroHeight / Mathf.Max(0.001f, tall);
             // (deeper front to back: seen from the side the models were thin beside the original's figures)
             body.transform.localScale = Vector3.Scale(body.transform.localScale, new Vector3(HeroDeep, 1, 1));
+            // (taller, not wider: against a shop the original's figures stand two thirds of its height and are slim)
+            h.go.transform.localScale = new Vector3(1, FigureTall, 1);
             AnimationClip clip = null;
             foreach (var c in Resources.LoadAll<AnimationClip>("Ps23D/" + name)) if (c.name == "walk") clip = c;
             if (clip != null)
@@ -2231,7 +2234,7 @@ namespace PhantasyStar2
             p.go.SetActive(true);
             p.go.transform.position = At(x, y);
             p.go.transform.rotation = Quaternion.Euler(0, p.yaw, 0);
-            p.go.transform.localScale = Vector3.one * 1.15f;               // as tall as the party beside them
+            p.go.transform.localScale = new Vector3(1.15f, 1.15f * FigureTall, 1.15f);   // as tall as the party beside them
         }
 
         readonly List<(GameObject go, MeshRenderer mr)> lying = new List<(GameObject, MeshRenderer)>();
