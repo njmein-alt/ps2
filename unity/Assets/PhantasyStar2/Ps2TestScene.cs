@@ -1264,7 +1264,7 @@ namespace PhantasyStar2
         // a Gen 2 battle at gen2's resolution: its background and monsters under the screen, the
         // screen see-through but for the party, the effects and the windows (Ps2Gen2Battle)
         bool battleHiRes;
-        readonly List<(Texture2D tex, Rect uv, Rect at)> battleHi = new List<(Texture2D, Rect, Rect)>();
+        readonly List<(Texture tex, Rect uv, Rect at)> battleHi = new List<(Texture, Rect, Rect)>();
         readonly Color32[] actorsLayer = new Color32[W * H];
         // the party on a gen2 field: gen2's sprites at gen2's size (Resources/Ps2Gen2/party.png),
         // drawn between the picture and its top layer; at the screen's size for the fades
@@ -2607,6 +2607,8 @@ namespace PhantasyStar2
         }
 
         readonly Ps2BattleView battleView = new Ps2BattleView();
+        readonly Ps2Battle3D battle3D = new Ps2Battle3D();
+        readonly List<Ps2Battle3D.Item> enemies3D = new List<Ps2Battle3D.Item>();
         Color32? backdrop;
 
         /// <summary>The battle picture's backdrop: its commonest colour.</summary>
@@ -2664,14 +2666,28 @@ namespace PhantasyStar2
             }
             // the Gen 2 mode: gen2's monsters (at gen2's size over its background, when nothing fades)
             var g2back = Ps2Gen2Battle.Background(game.Game.map) ?? (Ps2Art.Gen2 ? Ps2Art.Gen2Texture("battle") : null);
+            bool g2 = g2back != null;                                   // (Gen 2's own picture)
+            // the 3D mode: the enemies that have models are models, with either graphics (the picture then
+            // goes in layers, as Gen 2's: the backdrop, the models, the party and the effects)
+            bool e3d = Ps2Art.ThreeD && motherBrain == null && Ps2Battle3D.Available;
+            if (e3d && !g2) g2back = BackTexture("battle");
             bool hi = g2back != null && motherBrain == null && fadeStage == Fade.None && whiteFade <= 0 && shownKey == ScreenKey();
+            enemies3D.Clear();
             battleHi.Clear();
             if (hi) for (int i = 0; i < actorsLayer.Length; i++) actorsLayer[i] = default;
             int clock = (int)(Time.unscaledTime * 60);
             foreach (var sp in battleView.Sprites)
             {
                 int slot = sp.enemy - 1, id = slot >= 0 ? battle.EnemyId(slot) : 0;
-                if (hi && slot >= 0 && Ps2Gen2Battle.Has(id))
+                if (hi && e3d && slot >= 0 && Ps2Battle3D.Has(id))
+                {
+                    Ps2Art.BattleInk(sp, out float ix, out float ifeet, out int iw, out int ih);
+                    bool acts = battleView.Actor == 8 + slot && t < battleView.ActorEnd;
+                    enemies3D.Add(new Ps2Battle3D.Item { slot = slot, id = id, x = ix, y = ifeet, w = iw, h = ih, attack = acts ? t / (float)Math.Max(1, battleView.ActorEnd) : -1 });
+                    Ps2Art.DrawBattleSprite(sp, screenTop, W, H);      // (the original's, for a fade from here)
+                    continue;
+                }
+                if (hi && g2 && slot >= 0 && Ps2Gen2Battle.Has(id))
                 {
                     int x = Ps2BattleView.EnemyX(game.Game, slot), cell;
                     if (battleView.Actor == 8 + slot && t < battleView.ActorEnd)
@@ -2686,13 +2702,13 @@ namespace PhantasyStar2
                         continue;
                     }
                 }
-                if (hi && sp.techFx && Ps2Gen2Battle.HasTech(battleView.Tech))
+                if (hi && g2 && sp.techFx && Ps2Gen2Battle.HasTech(battleView.Tech))
                 {
                     Ps2Art.DrawBattleSprite(sp, screenTop, W, H);          // (the original's, for a fade from here)
                     continue;
                 }
                 int ch = sp.member - 1;
-                if (hi && ch >= 0 && Ps2Gen2Battle.HasMember(ch))
+                if (hi && g2 && ch >= 0 && Ps2Gen2Battle.HasMember(ch))
                 {
                     // the member as gen2 draws them: seen from behind, the waist (the picture's foot)
                     // at the original's sprite's place (the front two then sit on the boxes along the
@@ -2713,7 +2729,7 @@ namespace PhantasyStar2
             }
             // a technique's effect as gen2 draws it, on each fighter it lands on, played over the
             // time the original's effects take, its hit where theirs is
-            if (hi && battleView.TechStart >= 0 && Ps2Gen2Battle.HasTech(battleView.Tech) && t >= battleView.TechStart && t < battleView.EffectsEnd)
+            if (hi && g2 && battleView.TechStart >= 0 && Ps2Gen2Battle.HasTech(battleView.Tech) && t >= battleView.TechStart && t < battleView.EffectsEnd)
             {
                 int tech = battleView.Tech, len = battleView.EffectsEnd - battleView.TechStart;
                 int fcell = Ps2Gen2Battle.TechPose(tech, t - battleView.TechStart, len, battleView.HitAt - battleView.TechStart);
@@ -2731,6 +2747,10 @@ namespace PhantasyStar2
                     if (Ps2Gen2Battle.PlaceTech(tech, fcell, fx, fy, out var fat, out var ftex, out var fuv)) battleHi.Add((ftex, fuv, fat));
                 }
             }
+            // the models, under the party and the effects
+            if (hi && enemies3D.Count > 0 && battle3D.Draw(enemies3D, !Ps2Art.Gen2, Time.unscaledTime) is RenderTexture models3D)
+                battleHi.Insert(0, (models3D, new Rect(0, 0, 1, 1), new Rect(0, 0, W, H)));
+            else battle3D.Hide();
             if (Ps2Art.FillScreen)
             {
                 if (motherBrain != null) SetAround(Around.Black);

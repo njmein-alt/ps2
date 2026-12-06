@@ -16,9 +16,9 @@ root, work = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
 out = os.path.join(root, 'unity', 'Assets', 'PhantasyStar2', 'Resources', 'Ps23D')
 for f in sorted(os.listdir(work)):
     name, ext = os.path.splitext(f)
-    if not name.endswith(('_c', '_n')) or ext not in ('.jpg', '.png'):
+    if not name.endswith(('_c', '_n', '_o')) or ext not in ('.jpg', '.png'):
         continue
-    size = 256 if name.startswith('s_') else 512 if name.startswith('w_') else 1024   # (w_: one a dungeon block)
+    size = 256 if name.startswith('s_') else 512 if name.startswith(('w_', 'e_')) else 1024   # (w_: one a dungeon block; e_: an enemy in a fight)
     im = Image.open(os.path.join(work, f)).convert('RGB')
     im = im.resize((size, size), Image.LANCZOS)
     im.save(os.path.join(out, name + '.jpg'), quality=90)

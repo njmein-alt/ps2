@@ -457,6 +457,34 @@ namespace PhantasyStar2
 
         static readonly Dictionary<Ps2Sheet, (int x0, int y0, int x1, int y1)> inked = new Dictionary<Ps2Sheet, (int, int, int, int)>();
 
+        /// <summary>Where the picture of an enemy's body sprite stands on the 320 x 224 screen: the
+        /// middle of its feet and its size (what its frame inks), for the 3D enemies.</summary>
+        public static bool BattleInk(BattleSprite sp, out float x, out float feet, out int w, out int h)
+        {
+            x = feet = 0; w = h = 0;
+            var s = Sheet(sp.sheet);
+            if (s == null || sp.frame < 0 || sp.frame >= s.frames) return false;
+            int left, top;
+            switch (sp.anchor)
+            {
+                case BattleAnchor.TopLeft: left = sp.x; top = sp.y; break;
+                case BattleAnchor.Feet: { var b = Inked(s); left = sp.x - (b.x0 + b.x1) / 2; top = sp.y - b.y1; break; }
+                default: return false;
+            }
+            int cx = (sp.frame % s.cols) * s.cellW, cy = (sp.frame / s.cols) * s.cellH;
+            int x0 = s.cellW, y0 = s.cellH, x1 = 0, y1 = 0;
+            for (int yy = 0; yy < s.cellH; yy++)
+                for (int xx = 0; xx < s.cellW; xx++)
+                    if (s.img.px[(cy + yy) * s.img.w + cx + xx].a != 0)
+                    {
+                        if (xx < x0) x0 = xx; if (yy < y0) y0 = yy;
+                        if (xx + 1 > x1) x1 = xx + 1; if (yy + 1 > y1) y1 = yy + 1;
+                    }
+            if (x1 <= x0 || y1 <= y0) return false;
+            x = left + (x0 + x1) / 2f; feet = top + y1; w = x1 - x0; h = y1 - y0;
+            return true;
+        }
+
         /// <summary>What all of a sheet's frames draw, as one box within a cell.</summary>
         static (int x0, int y0, int x1, int y1) Inked(Ps2Sheet s)
         {
