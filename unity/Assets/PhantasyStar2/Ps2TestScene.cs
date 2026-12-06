@@ -256,6 +256,12 @@ namespace PhantasyStar2
                         yield return null; yield return null; scriptHeld = Buttons.None;
                         Log($"script: shot {w[3]} - " + ScriptState());
                         break;
+                    case "record":                                   // record DIR | record off: every frame a JPG there, 30 a second
+                        recordTo = w[1] == "off" ? null : System.IO.Path.Combine(dir, w[1]);
+                        Time.captureFramerate = recordTo == null ? 0 : 30;
+                        if (recordTo != null) { QualitySettings.vSyncCount = 0; Application.targetFrameRate = 30; }
+                        if (recordTo != null) { System.IO.Directory.CreateDirectory(recordTo); StartCoroutine(Record()); }
+                        break;
                     case "state": Log("script: state - " + ScriptState()); break;
                     case "camera":                                   // camera YAW PANX PANY: the 3D view turned and dragged (checking it)
                         if (world3D != null) { world3D.ResetView(); world3D.Yaw = F(1); world3D.PanBy(new Vector2(F(2), F(3))); }
@@ -279,6 +285,21 @@ namespace PhantasyStar2
                     default: Log("script: not understood: " + line); break;
                 }
             }
+        }
+
+        string recordTo; int recordFrame;
+
+        System.Collections.IEnumerator Record()
+        {
+            var tex = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false);
+            string to = recordTo;
+            while (recordTo == to)
+            {
+                yield return new WaitForEndOfFrame();
+                tex.ReadPixels(new Rect(0, 0, tex.width, tex.height), 0, 0);
+                System.IO.File.WriteAllBytes(System.IO.Path.Combine(to, (recordFrame++).ToString("D5") + ".jpg"), tex.EncodeToJPG(92));
+            }
+            Destroy(tex);
         }
 
         System.Collections.IEnumerator TapOnce(string what)
