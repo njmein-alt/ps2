@@ -15,7 +15,7 @@ Tripo GLBs face +X in Blender; longest side = 1.
 | Base (Tripo) | Tripo task | Tripo model | Recoloured twins |
 |---|---|---|---|
 | a  | 01a2498e-d241-7109-ab08-3f241c33d3df | 01a24991-aafb-7bc6-bb0b-bc6fd11d31a2 | f |
-| a2 | 01a2498e-dcf2-79a0-8d79-d9e05477310f | 01a24992-b41e-70d4-9c0e-26c2b34042ff | j, s7 |
+| a2 | 01a24be3-ae94-766e-a92a-78ea8eafe27b (image_to_model, front view only) | 01a24be6-8e28-7916-8228-b867b14d29cc | j, s7 |
 | b  | 01a2498f-89d7-74e8-b6ce-89d74f17fcf8 | 01a24992-04f3-7371-a16e-eba3108d3dbe | b2, i |
 | c  | 01a2498f-9004-744f-8e08-674641608f32 | 01a24992-2892-7571-bc08-4e43edd6a342 | h, s5 |
 | c2 | 01a24990-355b-7625-b29c-e2611e93c584 | 01a24993-f353-7f0e-9388-d8823c90ecc4 | (h2, m2 use c2.glb as is) |
@@ -41,11 +41,11 @@ Usage: `python recolour_enemy.py base_decoded.glb twin.glb <views>/<base> <views
 then `gltf-transform meshopt`.
 
 ## Known issues
-- a2 (and so j, s7): the a2 input views are inconsistent (left and back show the same
-  side profile), so the model is a rounded blob with two eyes instead of the flat
-  one-eyed slug. Needs new views + a new Tripo run if it matters.
-- Recolours come out a little brighter/more saturated than the twin views, because
-  the base textures are brighter than their own views.
+- a2 was remade 2026-12-06 from its front view alone (single-image model): the four a2 views
+  all show the same profile, so the first multiview model was a two-eyed blob. j and s7 were
+  recoloured again from the new a2. The old a2 model (01a24992-b41e-...) is no longer used.
+- Models look more vivid than their HD views. This comes from Tripo's textures (bases too);
+  the recolour adds no brightness (measured: +0.4 L on average over 18 twins).
 
 `groups.jpg`: one row per group; for each enemy the model (3/4 render) then its HD front view.
 
