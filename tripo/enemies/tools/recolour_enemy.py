@@ -66,7 +66,7 @@ def apply_all(blk, sl, dl):
     for s, d in zip(sl, dl):
         cs, cd = np.hypot(*s[1:]), np.hypot(*d[1:])
         L2 = L + (d[0] - s[0])
-        if cs >= 15 and cd >= 15:
+        if cs >= 15:
             th = np.arctan2(d[2], d[1]) - np.arctan2(s[2], s[1])
             r = np.clip(cd / cs, 0.2, 5.0)
             c, sn = np.cos(th), np.sin(th)
@@ -110,7 +110,13 @@ def main():
     inp, outp, bsp, tsp = sys.argv[1:5]
     sigma = float(sys.argv[5]) if len(sys.argv) > 5 else 12.0
     import os
-    if os.path.isdir(bsp):
+    if bsp.endswith("front.png"):
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        from viewmap import spritemap2
+        sl, dl, info, share = spritemap2(bsp, tsp)
+        print("  sprite fit IoU %.2f flip %s" % (info[0], info[1]))
+        for a, b, s in zip(sl, dl, share): print("  ", a.round(1), "->", b.round(1), f"{s:.1%}")
+    elif os.path.isdir(bsp):
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         from viewmap import viewmap
         sl, dl, ious, share = viewmap(bsp, tsp)

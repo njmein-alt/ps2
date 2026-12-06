@@ -1,6 +1,6 @@
 # Enemy models (Tripo shape models + free recolours)
 
-34 enemies from 12 Tripo models. Enemies that share a shape and differ only in
+35 enemies from 12 Tripo models. Enemies that share a shape and differ only in
 colour got one Tripo model; the others were recoloured locally (no credits).
 
 Source views: njmein-alt/homebrew-art `tripo/views/enemies/<id>/{front,left,right,back}.png`.
@@ -48,3 +48,17 @@ then `gltf-transform meshopt`.
   the base textures are brighter than their own views.
 
 `groups.jpg`: one row per group; for each enemy the model (3/4 render) then its HD front view.
+
+## Original-colour set (`models-original/`, `groups_orig.jpg`)
+Same 33 models (all but h2/m2, which equal c2), coloured like the Mega Drive sprites
+instead of the HD views. `models/` = HD-view colours (gen2-like), `models-original/` = sprite colours.
+Made with `recolour_enemy.py base.glb out.glb <base>/front.png <sprite>.png`: the base HD
+front view is fitted onto the sprite (flip + scale + shift search, mask IoU 0.70-0.93;
+the HD views of c, i2, m, s2, p2, p3, a2 are mirrored vs the sprites), 8 colour clusters
+are mapped to the sprite colours at the same pixels, then the 8K texture is recoloured
+as above. Greys in the sprite stay grey (chroma is scaled down, not just hue-shifted).
+Sheet: model, then sprite, per enemy.
+
+## Enemy p
+p (same sprite outline and HD views as a, only recoloured) has no Tripo model of its own:
+`models/p.glb` = recolour of a (HD colours), `models-original/p.glb` = sprite colours.
