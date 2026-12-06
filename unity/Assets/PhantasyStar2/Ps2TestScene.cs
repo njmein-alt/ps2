@@ -1435,6 +1435,27 @@ namespace PhantasyStar2
             return t;
         }
 
+        /// <summary>The battle backdrop as the original shows it while the party is hurt: its colour 0 red ($000E).</summary>
+        Texture2D RedBattleBack()
+        {
+            if (backTex.TryGetValue("battle.red", out var t)) return t;
+            var img = Ps2Art.Screen("battle");
+            if (img != null)
+            {
+                var px = new Color32[img.w * img.h];
+                for (int y = 0; y < img.h; y++) Array.Copy(img.px, y * img.w, px, (img.h - 1 - y) * img.w, img.w);
+                var back = Backdrop();
+                var red = new Color32(238, 0, 0, 255);
+                for (int i = 0; i < px.Length; i++)
+                    if (px[i].r == back.r && px[i].g == back.g && px[i].b == back.b) px[i] = red;
+                t = new Texture2D(img.w, img.h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+                t.SetPixels32(px);
+                t.Apply(false, true);
+            }
+            backTex["battle.red"] = t;
+            return t;
+        }
+
         /// <summary>The mean colour of a picture's left and right edges (a plain fill beside it).</summary>
         static Color32 EdgeColour(Ps2Image art)
         {
@@ -2769,15 +2790,17 @@ namespace PhantasyStar2
             if (Ps2Art.FillScreen)
             {
                 if (motherBrain != null) SetAround(Around.Black);
-                else SetAroundBack(Ps2Art.Gen2 && g2back != null ? g2back : BackTexture("battle"),
-                                   battleView.RedFlash ? new Color(1f, 0.3f, 0.3f, 1f) : Color.white, Ps2Art.Gen2 && g2back != null);
+                else if (Ps2Art.Gen2 && g2back != null)
+                    SetAroundBack(g2back, battleView.RedFlash ? new Color(1f, 0.3f, 0.3f, 1f) : Color.white, true);
+                else SetAroundBack(battleView.RedFlash ? RedBattleBack() : BackTexture("battle"), Color.white);
             }
             Present();
             if (hi && fadeStage == Fade.None)
             {
                 battleHiRes = true;
-                battleBack = g2back;
-                battleRed = battleView.RedFlash;
+                // the original's picture goes red as the original does (its colour 0 only); Gen 2's is tinted
+                battleBack = battleView.RedFlash && !g2 ? RedBattleBack() : g2back;
+                battleRed = battleView.RedFlash && g2;
                 for (int y = 0; y < H; y++) Array.Copy(actorsLayer, y * W, pixels, (H - 1 - y) * W, W);
                 screen.SetPixels32(pixels);
                 screen.Apply(false);
