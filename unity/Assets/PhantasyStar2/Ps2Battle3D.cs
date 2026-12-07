@@ -105,6 +105,10 @@ namespace PhantasyStar2
             public (Transform right, Transform left, Quaternion rightRest, Quaternion leftRest)[] arms;
             public Transform chest; public Vector3 across;      // the shoulders' parent, and the way from one to the other in it
             public Transform head;          // a hero's
+            // running: the legs and arms, each with its mean turn over the run clip - the swing about
+            // it is made wider (`stride`: how far, 0 none), for longer strides than Tripo's run
+            public (Transform bone, Quaternion mid, float k)[] limbs;
+            public float stride;
             public Kind kind;               // an enemy's: how its body moves
             public Renderer[] renderers;
             public bool lit;                // the flash is on
@@ -362,6 +366,7 @@ namespace PhantasyStar2
                 f.output.SetSourcePlayable(f.mixer);
                 foreach (var c in all) if (!c.legacy) f.clips[c.name] = AnimationClipPlayable.Create(f.graph, c);
                 FindArms(f);                                                    // (before any clip: as the model was made)
+                FindLimbs(f);
                 Show(f, "walk", walk.length * 0.25f);                           // (the feet together)
             }
             // as it stands: feet and middle at the holder's origin
@@ -407,6 +412,9 @@ namespace PhantasyStar2
             f.mixer.SetInputWeight(0, 1 - mix);
             f.mixer.SetInputWeight(1, mix);
             f.graph.Evaluate();
+            if (f.stride > 0 && f.limbs != null && f.inputs[0] == "run")
+                foreach (var (bone, mid, k) in f.limbs)
+                    bone.localRotation = Quaternion.SlerpUnclamped(mid, bone.localRotation, 1 + (k - 1) * f.stride * (1 - mix));
             if (arms != 0) Arms(f, arms, Mathf.Clamp01(w));
             f.playing = mix > 0.5f ? over : name;
         }
@@ -434,6 +442,45 @@ namespace PhantasyStar2
                 found.Add((r, l, inv * r.rotation, inv * l.rotation));
             }
             f.arms = found.ToArray();
+        }
+
+        // Tripo's run swings the legs and arms too little for the sprite's dash: each bone's swing
+        // about its mean over the clip is widened by this much
+        static readonly (string bone, float k)[] Wider =
+        {
+            ("Left_UpperLeg", 1.6f), ("Right_UpperLeg", 1.6f), ("Left_LowerLeg", 1.2f), ("Right_LowerLeg", 1.2f),
+            ("Left_UpperArm", 1.35f), ("Right_UpperArm", 1.35f), ("Left_LowerArm", 1.2f), ("Right_LowerArm", 1.2f),
+        };
+        static void FindLimbs(Figure f)
+        {
+            if (!f.clips.ContainsKey("run")) return;
+            var all = f.body.GetComponentsInChildren<Transform>(true);
+            var found = new List<(Transform, Quaternion, float)>();
+            var sum = new List<Vector4>();
+            foreach (var (name, k) in Wider)
+            {
+                var t = System.Array.Find(all, x => x.name == name);
+                if (t != null) { found.Add((t, Quaternion.identity, k)); sum.Add(Vector4.zero); }
+            }
+            float len = f.clips["run"].GetAnimationClip().length;
+            const int N = 24;
+            for (int n = 0; n < N; n++)
+            {
+                Show(f, "run", len * n / N);
+                for (int i = 0; i < found.Count; i++)
+                {
+                    var q = found[i].Item1.localRotation;
+                    var v = new Vector4(q.x, q.y, q.z, q.w);
+                    if (n > 0 && Vector4.Dot(v, sum[i]) < 0) v = -v;     // (the same turn, one sign)
+                    sum[i] += v;
+                }
+            }
+            for (int i = 0; i < found.Count; i++)
+            {
+                var m = sum[i].normalized;
+                found[i] = (found[i].Item1, new Quaternion(m.x, m.y, m.z, m.w), found[i].Item3);
+            }
+            f.limbs = found.ToArray();
         }
 
         // Tripo's slash swings the left arm. The sprites hold the weapon in the right hand, and
@@ -503,6 +550,7 @@ namespace PhantasyStar2
         };
         const float HandUp = 1.9f;          // the slash clip with the arm up
         const float RunFor = 0.6f;          // seconds a member runs out to strike (Ps2TestScene.Run3D)
+        const float RunRate = 0.7f;         // the run clip played that much slower: fewer, longer strides
         const float RunPace = 1.3f;         // the walk clip played that much faster, running (no run clip)
         const float Tick = 4 / 60f;         // a picture of the party's scripts, in seconds
         const float IdleFor = 6f;           // the idle clip's kept part, played there and back
@@ -555,11 +603,13 @@ namespace PhantasyStar2
             // running out to strike: Tripo's run (else the walk, faster) - runAt below 0: -1 - seconds
             // run; else how far along, a stride and a half in all
             string legs = f.clips.ContainsKey("run") ? "run" : "walk";
+            f.stride = 0;
             if (run > 0.01f && f.clips.ContainsKey(legs))
             {
                 wait = legs;
                 float len = f.clips[legs].GetAnimationClip().length;
-                waitAt = runAt < 0 ? Mathf.Repeat((-1 - runAt) * (legs == "run" ? 1 : RunPace), len) : Mathf.Repeat(runAt * 1.5f, 1) * len;
+                waitAt = runAt < 0 ? Mathf.Repeat((-1 - runAt) * (legs == "run" ? RunRate : RunPace), len) : Mathf.Repeat(runAt * 1.5f, 1) * len;
+                if (legs == "run") f.stride = run;
             }
             // (hurt: no clip - Tripo's sits down; the caller rocks the figure back instead)
             if (it.hurt < 0 && it.attack >= 0 && it.script != null && it.act != 0)
