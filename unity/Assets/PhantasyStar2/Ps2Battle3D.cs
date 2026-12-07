@@ -88,6 +88,9 @@ namespace PhantasyStar2
             public AnimationPlayableOutput output;
             public string playing;
             public float fellAt = -1;       // when it was first seen fallen
+            // the arm bones, sword side and other, and how each stands at rest (in the chest's frame)
+            public (Transform right, Transform left, Quaternion rightRest, Quaternion leftRest)[] arms;
+            public Transform chest; public Vector3 across;      // the shoulders' parent, and the way from one to the other in it
         }
         readonly Figure[] figures = new Figure[12];       // 0-7 the enemies' slots, 8-11 the party's
 
@@ -255,6 +258,7 @@ namespace PhantasyStar2
                 f.graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
                 f.output = AnimationPlayableOutput.Create(f.graph, "pose", animator);
                 foreach (var c in all) if (!c.legacy) f.clips[c.name] = AnimationClipPlayable.Create(f.graph, c);
+                FindArms(f);                                                    // (before any clip: as the model was made)
                 Play(f, "walk", walk.length * 0.25f);                           // (the feet together)
             }
             // as it stands: feet and middle at the holder's origin
@@ -282,25 +286,93 @@ namespace PhantasyStar2
             if (f.playing != name) { f.output.SetSourcePlayable(c); f.playing = name; }
             c.SetTime(Mathf.Min(time, c.GetAnimationClip().length - 0.001f));
             f.graph.Evaluate();
+            if (name == "slash") BothHands(f);
+        }
+
+        // Tripo's slash swings one arm; the sprite brings the blade over the head in both hands.
+        // So the other arm does as the sword arm does, mirrored across the body.
+        static readonly string[] ArmBones = { "Shoulder", "UpperArm", "LowerArm", "Hand" };
+        static void FindArms(Figure f)
+        {
+            var found = new List<(Transform, Transform, Quaternion, Quaternion)>();
+            var all = f.body.GetComponentsInChildren<Transform>(true);
+            Transform chest = null;
+            foreach (var b in ArmBones)
+            {
+                var r = System.Array.Find(all, t => t.name == "Right_" + b);
+                var l = System.Array.Find(all, t => t.name == "Left_" + b);
+                if (r == null || l == null) continue;
+                if (chest == null)
+                {   // (the shoulders' parent: the arms mirror across it, as it turns with the swing)
+                    chest = l.parent;
+                    f.chest = chest;
+                    f.across = chest.InverseTransformDirection(l.position - r.position).normalized;
+                }
+                var inv = Quaternion.Inverse(chest.rotation);
+                found.Add((r, l, inv * r.rotation, inv * l.rotation));
+            }
+            f.arms = found.ToArray();
+        }
+
+        static void BothHands(Figure f)
+        {
+            if (f.arms == null || f.chest == null) return;
+            var chest = f.chest.rotation;
+            var inv = Quaternion.Inverse(chest);
+            var n = f.across;
+            foreach (var (r, l, rRest, lRest) in f.arms)        // (shoulder first: each bone's turn from rest, mirrored)
+            {
+                var d = inv * l.rotation * Quaternion.Inverse(lRest);      // (the clip swings the left arm)
+                var v = new Vector3(d.x, d.y, d.z);
+                v = 2 * Vector3.Dot(v, n) * n - v;                           // (a turn, seen in a mirror across the chest)
+                r.rotation = chest * new Quaternion(v.x, v.y, v.z, d.w) * rRest;
+            }
         }
 
         // The parts of Tripo's long preset clips that the fight plays (seconds).
         static readonly Dictionary<string, (float from, float to)> Part = new Dictionary<string, (float, float)>
         {
             { "fall", (0f, 2.2f) },     // standing to lying flat
-            { "cast", (3.0f, 5.2f) },   // hand drawn in, then the arm thrown out
-            { "shoot", (0f, 2.2f) },    // down on one knee, aiming (and back up: Back)
         };
-        // (clips that end away from standing: played there and back through the action)
-        static readonly HashSet<string> Back = new HashSet<string> { "shoot" };
 
         static float Along(Figure f, string name, float k)
         {
             float len = f.clips[name].GetAnimationClip().length;
             var (from, to) = Part.TryGetValue(name, out var p) ? p : (0f, len);
-            k = Mathf.Clamp01(k);
-            if (Back.Contains(name)) k = k < 0.35f ? k / 0.35f : k > 0.8f ? (1 - k) / 0.2f : 1;
-            return Mathf.Lerp(from, Mathf.Min(to, len), k);
+            return Mathf.Lerp(from, Mathf.Min(to, len), Mathf.Clamp01(k));
+        }
+
+        // An action follows the original's sprite script (AnimBattleCharacter: a picture a tick),
+        // so it takes the time the sprite does and holds what the sprite holds. Each picture has
+        // its moment in the clip (seconds; [0]: standing, before and after); the figure moves
+        // between them over `ease` ticks where the sprite jumps.
+        //   sword: 4, 5 the blade overhead, 6 the swing starting, 7, 8 swung down
+        //   technique, item: 1 standing, 2 the hand out;  gun: 1 standing, 3 aiming
+        static readonly Dictionary<string, (float[] at, float ease)> Keys = new Dictionary<string, (float[], float)>
+        {
+            { "slash", (new[] { 0.9f, 0.9f, 0.9f, 0.9f, 1.9f, 2.0f, 2.08f, 2.3f, 2.3f }, 2.5f) },
+            { "cast",  (new[] { 3.2f, 3.2f, 5.0f, 5.0f }, 5f) },
+            { "shoot", (new[] { 0f, 0f, 2.2f, 2.2f }, 6f) },
+        };
+
+        /// <summary>The clip's time for a sprite script `st` ticks in.</summary>
+        static float Scripted(string name, byte[] script, float st)
+        {
+            var (at, ease) = Keys[name];
+            int n = 0;
+            while (n < script.Length && script[n] != 0xFF && script[n] != 0xFE) n++;
+            float key(int i)
+            {
+                if (i < 0 || i >= n) return at[0];
+                while (i > 0 && script[i] >= 0xE0) i--;             // (a command: the picture before it stays)
+                int v = script[i];
+                return v < at.Length ? at[v] : at[0];
+            }
+            // (the script's steps, averaged over `ease` ticks around now)
+            const int Taps = 12;
+            float sum = 0;
+            for (int k = 0; k < Taps; k++) sum += key(Mathf.FloorToInt(st + ((k + 0.5f) / Taps - 0.5f) * ease));
+            return sum / Taps;
         }
 
         /// <summary>A hero's pose for the item: fallen, hurt, attacking (the slash, the shot or the
@@ -323,9 +395,8 @@ namespace PhantasyStar2
                 return true;
             }
             // (hurt: no clip - Tripo's sits down; the caller rocks the figure back instead)
-            if (it.hurt < 0 && it.attack >= 0 && it.slash && f.clips.ContainsKey("slash")) Play(f, "slash", Along(f, "slash", it.attack));
-            else if (it.attack >= 0 && it.act == 3 && f.clips.ContainsKey("shoot")) Play(f, "shoot", Along(f, "shoot", it.attack));
-            else if (it.attack >= 0 && it.act == 2 && f.clips.ContainsKey("cast")) Play(f, "cast", Along(f, "cast", it.attack));
+            string doing = it.hurt >= 0 || it.attack < 0 || it.script == null ? null : it.slash ? "slash" : it.act == 3 ? "shoot" : it.act == 2 ? "cast" : null;
+            if (doing != null && f.clips.ContainsKey(doing)) Play(f, doing, Scripted(doing, it.script, it.st));
             else if (f.clips.ContainsKey("idle"))
             {
                 float len = f.clips["idle"].GetAnimationClip().length;
@@ -385,7 +456,7 @@ namespace PhantasyStar2
         /// sprite's size, how far along its attack it is (0..1, negative: not attacking).
         /// A hero: `act` what it does through `attack` (Ps2Gen2Battle.MemberKind: 1 attack, 2 casting,
         /// 3 gun), `hurt` how far through being hit (0..1, negative: not), `fallen`.</summary>
-        public struct Item { public int slot, id, act; public float x, y, w, h, attack, hurt; public bool hero, slash, fallen; }
+        public struct Item { public int slot, id, act; public byte[] script; public float st; public float x, y, w, h, attack, hurt; public bool hero, slash, fallen; }
 
         /// <summary>The picture of `items` (null: nothing to show). `original`: the sprites' colours.
         /// `backdrop`: the fight's picture, for the floor and the wall (null: none, the models alone).</summary>

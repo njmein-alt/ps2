@@ -2759,6 +2759,7 @@ namespace PhantasyStar2
                     enemies3D.Add(new Ps2Battle3D.Item { hero = true, slot = pslot, id = ch, x = sp.x, y = sp.y + stand.feet, h = stand.tall,
                                                          attack = acting ? t / (float)Math.Max(1, battleView.ActorEnd) : -1, hurt = -1,
                                                          act = acting ? Ps2Gen2Battle.MemberKind(battleView.ActorAnim) : 0,
+                                                         script = acting ? battleView.ActorScript : null, st = t / (float)Math.Max(1, battleView.ActorTick),
                                                          slash = acting && battleView.ActorAnim >= 0 && battleView.ActorAnim < 8 });
                     if (!acting) heroHeld[ch & 7] = (sp.x, sp.y, true);
                     Ps2Art.DrawBattleSprite(sp, screenTop, W, H);      // (the original's, for a fade from here)

@@ -63,6 +63,9 @@ namespace PhantasyStar2
         public bool ActorTechnique { get; private set; }
         /// <summary>The actor's animation (the party's act.anim; -1 none).</summary>
         public int ActorAnim { get; private set; } = -1;
+        /// <summary>The actor's sprite script (a picture a tick of ActorTick frames; null none).</summary>
+        public byte[] ActorScript { get; private set; }
+        public int ActorTick { get; private set; } = 4;
         /// <summary>The technique of the page (0 none), when its effect starts and the effects end,
         /// and the fighters it lands on (0-7 the party's characters, 8-15 the enemies).</summary>
         public int Tech { get; private set; }
@@ -189,6 +192,7 @@ namespace PhantasyStar2
             Actor = actor; ActorEnd = actorEnd; HitAt = hitAt;
             ActorTechnique = shot.hasAction && shot.action.Kind == ActionKind.EnemyTechnique;
             ActorAnim = shot.hasAction ? shot.action.anim : -1;
+            ActorScript = actorScript; ActorTick = actorTick;
             Info = $"t {t} action {shot.hasAction} actor {actor} hit at {hitAt} end {end} hurt {shot.hurt:X} killed {shot.killed:X}";
 
             // ---- enemies ------------------------------------------------------------------------
