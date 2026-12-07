@@ -626,9 +626,9 @@ namespace PhantasyStar2
         /// <summary>An enemy to draw: its slot and number, where its feet are (game pixels) and the
         /// sprite's size as it waits, the same for the picture on show now (now*), how far along its
         /// attack it is (0..1, negative: not attacking), `hurt` and `fallen` (this hit destroys it).
-        /// A hero: `act` what it does through `attack` (Ps2Gen2Battle.MemberKind: 1 attack, 2 casting,
+        /// A hero: `homeX`, `homeY` its own place's feet (with `slash`: x, y are where it strikes from), `act` what it does through `attack` (Ps2Gen2Battle.MemberKind: 1 attack, 2 casting,
         /// 3 gun), `hurt` how far through being hit (0..1, negative: not), `fallen`.</summary>
-        public struct Item { public int slot, id, act; public byte[] script; public float st; public float x, y, w, h, attack, hurt; public float nowX, nowY, nowW, nowH; public bool hero, slash, fallen; }
+        public struct Item { public int slot, id, act; public byte[] script; public float st; public float x, y, w, h, attack, hurt; public float nowX, nowY, nowW, nowH; public float homeX, homeY; public bool hero, slash, fallen; }
 
         /// <summary>The picture of `items` (null: nothing to show). `original`: the sprites' colours.
         /// `backdrop`: the fight's picture, for the floor and the wall (null: none, the models alone).</summary>
@@ -656,8 +656,17 @@ namespace PhantasyStar2
                     // than the enemies), its head a little over where the sprite's is.
                     const float larger = 1.9f;
                     float tall = it.h * larger;
-                    var hp = Floor(it.x, it.y + (tall - it.h) * 0.8f - TestRaise, out float hu);
+                    var hp = Floor(it.slash ? it.homeX : it.x, (it.slash ? it.homeY : it.y) + (tall - it.h) * 0.8f - TestRaise, out float hu);
                     float hs = tall * hu / Mathf.Max(0.001f, hf.size.y);
+                    // A blow with a weapon in the hand: the sprite stands at the enemy, far smaller than
+                    // in its own place - the enemies are a long way off. So the figure, the size it is,
+                    // goes out to in front of the enemy, as far as makes it the sprite's height, and back.
+                    if (it.slash && it.attack >= 0)
+                    {
+                        float a = Mathf.Clamp01(it.attack), m = Mathf.SmoothStep(0, 1, Mathf.Min(a, 1 - a) / 0.12f);
+                        float homeRow = it.homeY + (tall - it.h) * 0.8f - TestRaise;
+                        hp = Vector3.Lerp(hp, Floor(it.x, Vanish + (homeRow - Vanish) * it.h / tall, out _), m);
+                    }
                     // (no clip for what it does: a lean)
                     float lean = it.attack >= 0 && it.act == 0 ? Mathf.Sin(it.attack * Mathf.PI) : 0;
                     if (it.hurt >= 0) lean = -1.6f * Mathf.Sin(Mathf.Clamp01(it.hurt) * Mathf.PI);   // struck: rocked back

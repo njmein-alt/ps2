@@ -2760,7 +2760,9 @@ namespace PhantasyStar2
                                                          attack = acting ? t / (float)Math.Max(1, battleView.ActorEnd) : -1, hurt = -1,
                                                          act = acting ? Ps2Gen2Battle.MemberKind(battleView.ActorAnim) : 0,
                                                          script = acting ? battleView.ActorScript : null, st = t / (float)Math.Max(1, battleView.ActorTick),
-                                                         slash = acting && battleView.ActorAnim >= 0 && battleView.ActorAnim < 8 });
+                                                         slash = acting && battleView.ActorAnim >= 0 && battleView.ActorAnim < 8,
+                                                         homeX = pslot >= 0 ? Ps2BattleView.PartySpot(pslot).x : sp.x,
+                                                         homeY = (pslot >= 0 ? Ps2BattleView.PartySpot(pslot).y : sp.y) + stand.feet });
                     if (!acting) heroHeld[ch & 7] = (sp.x, sp.y, true);
                     Ps2Art.DrawBattleSprite(sp, screenTop, W, H);      // (the original's, for a fade from here)
                     continue;
