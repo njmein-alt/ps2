@@ -2719,9 +2719,7 @@ namespace PhantasyStar2
                 int slot = sp.enemy - 1, id = slot >= 0 ? battle.EnemyId(slot) : 0;
                 if (hi && e3d && slot >= 0 && Ps2Battle3D.Has(id))
                 {
-                    Ps2Art.BattleInk(sp, out float ix, out float ifeet, out int iw, out int ih);
-                    bool acts = battleView.Actor == 8 + slot && t < battleView.ActorEnd;
-                    enemies3D.Add(new Ps2Battle3D.Item { slot = slot, id = id, x = ix, y = ifeet, w = iw, h = ih, attack = acts ? t / (float)Math.Max(1, battleView.ActorEnd) : -1 });
+                    enemies3D.Add(EnemyItem3D(sp, slot, id, t));
                     Ps2Art.DrawBattleSprite(sp, screenTop, W, H);      // (the original's, for a fade from here)
                     continue;
                 }
@@ -2786,6 +2784,14 @@ namespace PhantasyStar2
                 Ps2Art.DrawBattleSprite(sp, screenTop, W, H);
                 if (hi) Ps2Art.DrawBattleSprite(sp, actorsLayer, W, H);
             }
+            // an enemy the original blinks out while it is hit: its model stays (it flinches)
+            if (hi && e3d)
+                foreach (var sp in battleView.Blinked)
+                {
+                    int slot = sp.enemy - 1, id = slot >= 0 ? battle.EnemyId(slot) : 0;
+                    if (slot < 0 || !Ps2Battle3D.Has(id)) continue;
+                    enemies3D.Add(EnemyItem3D(sp, slot, id, t));
+                }
             // a technique's effect as gen2 draws it, on each fighter it lands on, played over the
             // time the original's effects take, its hit where theirs is
             if (hi && g2 && battleView.TechStart >= 0 && Ps2Gen2Battle.HasTech(battleView.Tech) && t >= battleView.TechStart && t < battleView.EffectsEnd)
@@ -2849,6 +2855,26 @@ namespace PhantasyStar2
                 screen.SetPixels32(pixels);
                 screen.Apply(false);
             }
+        }
+
+        /// <summary>An enemy's model for its sprite `sp`: the box of the sprite as it stands waiting
+        /// (the model's size and place) and of the picture on show now (how its attack changes it),
+        /// how far through its attack and through being hit it is, and whether the hit destroys it.</summary>
+        Ps2Battle3D.Item EnemyItem3D(BattleSprite sp, int slot, int id, int t)
+        {
+            Ps2Art.BattleInk(sp, out float ix, out float ifeet, out int iw, out int ih);
+            float rx = ix, rfeet = ifeet; int rw = iw, rh = ih;
+            if (!Ps2Art.BattleInk(Ps2BattleView.EnemyRest(game.Game, slot), out rx, out rfeet, out rw, out rh) || rw <= 0 || rh <= 0)
+                { rx = ix; rfeet = ifeet; rw = iw; rh = ih; }
+            bool acts = battleView.Actor == 8 + slot && t < battleView.ActorEnd;
+            bool hurt = (battleView.EnemyHurt & (1 << slot)) != 0;
+            return new Ps2Battle3D.Item
+            {
+                slot = slot, id = id, x = rx, y = rfeet, w = rw, h = rh, nowX = ix, nowY = ifeet, nowW = iw, nowH = ih,
+                attack = acts ? t / (float)Math.Max(1, battleView.ActorEnd) : -1,
+                hurt = hurt ? Mathf.Clamp01((t - battleView.HitAt) / (float)Ps2BattleView.HurtFrames) : -1,
+                fallen = (battleView.EnemyKilled & (1 << slot)) != 0,
+            };
         }
 
         Texture2D battleBack;

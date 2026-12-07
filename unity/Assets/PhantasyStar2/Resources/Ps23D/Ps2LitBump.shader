@@ -9,6 +9,7 @@ Shader "Ps2/LitBump"
         _BumpMap ("Normal map (linear)", 2D) = "bump" {}
         _BumpScale ("Normal strength", Float) = 1
         _HueCS ("Hue turn (cos, sin), colour strength, brightness", Vector) = (1,0,1,1)
+        _Flash ("Added light", Color) = (0,0,0,0)
     }
     SubShader
     {
@@ -21,6 +22,7 @@ Shader "Ps2/LitBump"
         fixed4 _Color;
         float _BumpScale;
         float4 _HueCS;
+        fixed4 _Flash;      // added light (a fighter struck in the 3D fight)
         struct Input { float2 uv_MainTex; };
         void surf(Input IN, inout SurfaceOutput o)
         {
@@ -33,7 +35,7 @@ Shader "Ps2/LitBump"
             n.xy = (tex2D(_BumpMap, IN.uv_MainTex).rg * 2 - 1) * _BumpScale;
             n.z = sqrt(saturate(1 - dot(n.xy, n.xy)));
             o.Albedo = c.rgb;
-            o.Emission = c.rgb * 0.42;      // the light from all round (Unity's own is left off)
+            o.Emission = c.rgb * 0.42 + _Flash.rgb;      // the light from all round (Unity's own is left off)
             o.Normal = normalize(n);
             o.Alpha = 1;
         }

@@ -44,6 +44,12 @@ namespace PhantasyStar2
 
         readonly List<BattleSprite> sprites = new List<BattleSprite>();
         public IReadOnlyList<BattleSprite> Sprites => sprites;
+        /// <summary>The enemies' bodies left out of Sprites for this frame's blink while they are hit
+        /// (the 3D mode's figures stay, and flinch instead).</summary>
+        public readonly List<BattleSprite> Blinked = new List<BattleSprite>();
+        /// <summary>The enemy slots being hit now, and those of them this hit destroys (a bit a slot).</summary>
+        public int EnemyHurt { get; private set; }
+        public int EnemyKilled { get; private set; }
         /// <summary>The backdrop flashes red while the party takes damage.</summary>
         public bool RedFlash { get; private set; }
         /// <summary>The party members being hit now (a bit a character), for the 3D mode's figures.</summary>
@@ -94,6 +100,8 @@ namespace PhantasyStar2
         public void Update(Ps2Game g, BattleShot shot, int t)
         {
             sprites.Clear();
+            Blinked.Clear();
+            EnemyHurt = EnemyKilled = 0;
             RedFlash = false;
             PartyHurt = 0;
             Finished = true;
@@ -202,7 +210,12 @@ namespace PhantasyStar2
                 int f = 8 + slot;
                 bool hit = shot.hasAction && (shot.hurt & (1 << f)) != 0 && t >= hitAt;
                 if ((shot.killed & (1 << f)) != 0 && t >= hitAt + HitFrames) continue;      // gone
-                if (hit && t < hitAt + HitFrames && ((t - hitAt) & 15) >= 8) continue;      // blinking
+                bool blink = hit && t < hitAt + HitFrames && ((t - hitAt) & 15) >= 8;
+                if (hit && t < hitAt + HitFrames)
+                {
+                    EnemyHurt |= 1 << slot;
+                    if ((shot.killed & (1 << f)) != 0) EnemyKilled |= 1 << slot;
+                }
                 int id = EnemyIdOf(g, slot);
                 if (id == 126) continue;                  // Mother Brain: drawn with the backdrop (Ps2MotherBrain)
                 var e = Ps2.ps2_enemies[id];
@@ -224,7 +237,7 @@ namespace PhantasyStar2
                 var sp = EnemySprite(id, frame, EnemyX(g, slot), EnemyFloor);
                 if (step.next >= 0) sp = Toward(sp, EnemySprite(id, step.next, EnemyX(g, slot), EnemyFloor), step.k);
                 sp.enemy = slot + 1;
-                if (sp.sheet != null) sprites.Add(sp);
+                if (sp.sheet != null) (blink ? Blinked : (List<BattleSprite>)sprites).Add(sp);
             }
 
             // ---- the party: everyone while giving orders; in a fight, the actor and its targets --
@@ -347,6 +360,16 @@ namespace PhantasyStar2
         /// <summary>An enemy's mapping frame `mapping` drawn for an object at (x, y): a body cell at
         /// the place worked out for it (EnemyFrames), or an effect cell centred where its frame
         /// was. Enemies whose box is not known stand on their feet at y.</summary>
+        /// <summary>An enemy as it stands, not acting: its waiting script's first picture, in its slot.</summary>
+        public static BattleSprite EnemyRest(Ps2Game g, int slot)
+        {
+            int id = EnemyIdOf(g, slot);
+            var e = Ps2.ps2_enemies[id];
+            var idle = e.anim[0] < BattleAnims.EnemyIdle.Length ? BattleAnims.EnemyIdle[e.anim[0]] : null;
+            int frame = idle != null ? System.Math.Max(0, ScriptFrame(idle, 0, true, e.anim_delay + 1)) : 0;
+            return EnemySprite(id, frame, EnemyX(g, slot), EnemyFloor);
+        }
+
         static BattleSprite EnemySprite(int id, int mapping, int x, int y)
         {
             var info = id > 0 && id < EnemyFrames.ById.Length ? EnemyFrames.ById[id] : default;

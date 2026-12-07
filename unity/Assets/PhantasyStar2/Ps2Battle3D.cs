@@ -93,6 +93,10 @@ namespace PhantasyStar2
             // the arm bones, sword side and other, and how each stands at rest (in the chest's frame)
             public (Transform right, Transform left, Quaternion rightRest, Quaternion leftRest)[] arms;
             public Transform chest; public Vector3 across;      // the shoulders' parent, and the way from one to the other in it
+            public Kind kind;               // an enemy's: how its body moves
+            public Renderer[] renderers;
+            public bool lit;                // the flash is on
+            public Vector4 pose = new Vector4(1, 1, 0, 0);     // its attack's shape now: taller, wider, aside, up
         }
         readonly Figure[] figures = new Figure[12];       // 0-7 the enemies' slots, 8-11 the party's
 
@@ -511,8 +515,10 @@ namespace PhantasyStar2
             f.holder.transform.SetParent(root.transform, false);
             f.body = Object.Instantiate(prefab, f.holder.transform);
             f.body.transform.localRotation = Quaternion.Euler(0, FaceCamera, 0);
-            foreach (var r in f.body.GetComponentsInChildren<Renderer>()) { r.sharedMaterial = mat; r.gameObject.layer = Layer; }
+            f.renderers = f.body.GetComponentsInChildren<Renderer>();
+            foreach (var r in f.renderers) { r.sharedMaterial = mat; r.gameObject.layer = Layer; }
             f.body.layer = Layer; f.holder.layer = Layer;
+            f.kind = Kinds.TryGetValue(e.shape, out var kind) ? kind : Kind.Walker;
             // as it stands, 1 unit across: feet and middle at the holder's origin
             f.holder.transform.position = Room;
             var b = BoundsOf(f.holder);
@@ -522,14 +528,107 @@ namespace PhantasyStar2
             return f;
         }
 
+        // The enemies have no bones: the whole model moves. It does what the sprite does, which stays
+        // in its place: waiting, the sprite's pictures change (legs, wings) - the model stirs a little,
+        // each as its body would (a walker sways, a crawler shuffles, a flyer hovers, a hopper
+        // breathes, a blob swells and settles); attacking, the sprite's picture grows, rears or
+        // drops - the model takes the picture's box (taller, wider, higher, to a side) and tips at
+        // the party as it grows; struck, the sprite blinks - the model is lit in that rhythm; and
+        // destroyed, the sprite is gone when the blinking ends - the model dwindles away by then
+        // (a machine swells, white, and is gone).
+        public enum Kind { Walker, Crawler, Flyer, Hopper, Blob, Machine }
+        static readonly Dictionary<string, Kind> Kinds = new Dictionary<string, Kind>
+        {
+            { "a", Kind.Crawler }, { "c", Kind.Crawler },                       // the ants; Hit Tail, Center, Scaly
+            { "m", Kind.Flyer }, { "s2", Kind.Flyer }, { "b", Kind.Flyer }, { "f3", Kind.Flyer },   // Mosquito..., Spinner..., Bee..., Locust...
+            { "i2", Kind.Machine },                                             // Whistle, Informer, Tracer
+            { "p2", Kind.Walker }, { "c2", Kind.Walker }, { "p3", Kind.Walker },    // Poisoner..., Carrier..., Polezi...
+            { "f2", Kind.Hopper },                                              // Froggy, Toader, Squat
+            { "a2", Kind.Blob },                                                // Amoeba, Jelly, Slugmess
+        };
+
+        static MaterialPropertyBlock block;
+        static readonly int FlashId = Shader.PropertyToID("_Flash");
+        static void Flash(Figure f, float v)
+        {
+            if (f.renderers == null || (v <= 0 && !f.lit)) return;
+            block ??= new MaterialPropertyBlock();
+            f.lit = v > 0;
+            block.SetColor(FlashId, new Color(v, v, v, 0));
+            foreach (var r in f.renderers) r.SetPropertyBlock(f.lit ? block : null);
+        }
+
+        /// <summary>An enemy's figure for the item: where it stands (p, a pixel there u units, its
+        /// size s), waiting, attacking, struck or destroyed.</summary>
+        void Move(Figure f, Item it, float time, Vector3 p, float u, float s)
+        {
+            float ph = it.slot * 1.7f;
+            float lift = Mathf.Max(0, EnemyRow - it.y);                 // (off the floor, in pixels)
+            float yaw = 0, pitch = 0, roll = 0, up = 0, side = 0, tall = 1, wide = 1, flash = 0;
+            // waiting
+            switch (f.kind)
+            {
+                case Kind.Walker:
+                    yaw = Mathf.Sin(time * 1.1f + ph) * 10; roll = Mathf.Sin(time * 0.9f + ph) * 2.5f;
+                    tall = 1 + Mathf.Sin(time * 1.8f + ph) * 0.012f; break;
+                case Kind.Crawler:
+                    yaw = Mathf.Sin(time * 1.3f + ph) * 9; side = Mathf.Sin(time * 0.8f + ph) * 2;
+                    up = Mathf.Abs(Mathf.Sin(time * 5f + ph)) * 0.01f * it.h; break;
+                case Kind.Flyer: case Kind.Machine:
+                    yaw = Mathf.Sin(time * 1.3f + ph) * 14; roll = Mathf.Sin(time * 1.7f + ph) * 6;
+                    up = Mathf.Sin(time * 2.4f + ph) * 0.05f * it.h; side = Mathf.Sin(time * 0.7f + ph) * 3; break;
+                case Kind.Hopper:
+                    yaw = Mathf.Sin(time * 1.0f + ph) * 8; tall = 1 + Mathf.Sin(time * 2.6f + ph) * 0.04f; wide = 1 - Mathf.Sin(time * 2.6f + ph) * 0.02f; break;
+                case Kind.Blob:
+                    yaw = Mathf.Sin(time * 0.7f + ph) * 6; tall = 1 + Mathf.Sin(time * 2.0f + ph) * 0.07f; wide = 1 - Mathf.Sin(time * 2.0f + ph) * 0.035f; break;
+            }
+            // its attack: the sprite's picture now against the one it waits in (how much taller and
+            // wider, how far aside and up), reached smoothly where the sprite jumps
+            var to = new Vector4(1, 1, 0, 0);
+            if (it.attack >= 0 && it.nowW > 0 && it.nowH > 0)
+                to = new Vector4(Mathf.Clamp(it.nowH / Mathf.Max(1, it.h), 0.6f, 1.6f), Mathf.Clamp(it.nowW / Mathf.Max(1, it.w), 0.6f, 1.6f),
+                                 it.nowX - it.x, Mathf.Max(0, EnemyRow - it.nowY) - lift);
+            f.pose = Vector4.Lerp(f.pose, to, 1 - Mathf.Exp(-Time.unscaledDeltaTime * 16));
+            {
+                float grow = f.pose.x, broad = f.pose.y;
+                float l = Mathf.Clamp01(Mathf.Abs(grow - 1) * 4 + Mathf.Abs(broad - 1) * 4);
+                tall *= grow; wide *= Mathf.Sqrt(broad);
+                side += f.pose.z; up += f.pose.w;
+                pitch = Mathf.Clamp((grow - 1) * 40 + (broad - 1) * 20, -15, 18);              // (rearing: at the party)
+                yaw *= 1 - l;                                                                  // (it faces them)
+            }
+            // struck: lit in the rhythm the sprite blinks in, shaken a little; destroyed: gone by the end
+            bool gone = false;
+            if (it.hurt >= 0)
+            {
+                float h = Mathf.Clamp01(it.hurt);
+                side += Mathf.Sin(h * 42) * 1.5f * (1 - h);
+                flash = 0.8f * (0.5f - 0.5f * Mathf.Cos(h * Ps2BattleView.HurtFrames / 16f * 2 * Mathf.PI));
+                if (it.fallen)
+                {
+                    float d = Mathf.Clamp01((h - 0.45f) / 0.55f), d2 = d * d;
+                    if (f.kind == Kind.Machine) { tall *= 1 + 0.5f * d; wide *= 1 + 0.5f * d; flash = Mathf.Max(flash, d * 3); gone = d > 0.75f; }
+                    else if (f.kind == Kind.Blob) { tall *= 1 - 0.97f * d; wide *= 1 + 0.4f * d; }
+                    else { tall *= 1 - d2; wide *= 1 - d2; flash = Mathf.Max(flash, d); gone = d > 0.97f; }
+                }
+            }
+            Flash(f, flash);
+            f.holder.SetActive(!gone);
+            f.holder.transform.position = p + Vector3.up * ((lift + up) * u) + Vector3.right * (side * u);
+            // (to the camera is -Z: a pitch forward leans it at the party)
+            f.holder.transform.localRotation = Quaternion.Euler(-pitch, 0, roll) * Quaternion.Euler(0, yaw, 0);
+            f.holder.transform.localScale = new Vector3(s * wide, s * tall, s * wide);
+        }
+
         /// <summary>The way the models face, about up (they face -X as they come in).</summary>
         const float FaceCamera = -90;
 
-        /// <summary>An enemy to draw: its slot and number, where its feet are (game pixels), the
-        /// sprite's size, how far along its attack it is (0..1, negative: not attacking).
+        /// <summary>An enemy to draw: its slot and number, where its feet are (game pixels) and the
+        /// sprite's size as it waits, the same for the picture on show now (now*), how far along its
+        /// attack it is (0..1, negative: not attacking), `hurt` and `fallen` (this hit destroys it).
         /// A hero: `act` what it does through `attack` (Ps2Gen2Battle.MemberKind: 1 attack, 2 casting,
         /// 3 gun), `hurt` how far through being hit (0..1, negative: not), `fallen`.</summary>
-        public struct Item { public int slot, id, act; public byte[] script; public float st; public float x, y, w, h, attack, hurt; public bool hero, slash, fallen; }
+        public struct Item { public int slot, id, act; public byte[] script; public float st; public float x, y, w, h, attack, hurt; public float nowX, nowY, nowW, nowH; public bool hero, slash, fallen; }
 
         /// <summary>The picture of `items` (null: nothing to show). `original`: the sprites' colours.
         /// `backdrop`: the fight's picture, for the floor and the wall (null: none, the models alone).</summary>
@@ -576,14 +675,7 @@ namespace PhantasyStar2
                 // (its feet above the enemies' row: it is off the floor, not further away)
                 var p = Floor(it.x, Mathf.Max(it.y, EnemyRow), out float u);
                 float s = Mathf.Min(it.w / Mathf.Max(0.001f, f.size.x), it.h / Mathf.Max(0.001f, f.size.y)) * u;
-                float lunge = it.attack >= 0 ? Mathf.Sin(it.attack * Mathf.PI) : 0;
-                float sway = Mathf.Sin(time * 1.3f + it.slot * 1.7f) * 14 + lunge * 18;
-                float bob = Mathf.Sin(time * 2.1f + it.slot * 0.9f) * 0.015f * it.h + Mathf.Max(0, EnemyRow - it.y);
-                var toCam = cam.transform.position - p; toCam.y = 0;
-                f.holder.SetActive(true);
-                f.holder.transform.position = p + Vector3.up * (bob * u) + toCam * (0.1f * lunge);       // (a lunge: nearer)
-                f.holder.transform.localRotation = Quaternion.Euler(0, sway, 0);
-                f.holder.transform.localScale = Vector3.one * s;
+                Move(f, it, time, p, u, s);
                 any = true;
             }
             if (!any) { root.SetActive(false); return null; }
