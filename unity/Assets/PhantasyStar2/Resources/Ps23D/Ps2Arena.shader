@@ -45,7 +45,9 @@ Shader "Ps2/Arena"
             fixed4 frag(v2f i) : SV_Target
             {
                 float2 uv = i.proj.xy / i.proj.w * 0.5 + 0.5;
-                fixed4 c = tex2D(_MainTex, saturate(uv)) * _Tint;
+                // (past the picture's edges: the picture mirrored, as the screen's margins show it)
+                uv = abs(uv); uv = fmod(uv, 2); uv = uv > 1 ? 2 - uv : uv;
+                fixed4 c = tex2D(_MainTex, uv) * _Tint;
                 c.rgb *= SHADOW_ATTENUATION(i);
                 c.a = 1;
                 return c;

@@ -2713,6 +2713,8 @@ namespace PhantasyStar2
             bool hi = g2back != null && motherBrain == null && fadeStage == Fade.None && whiteFade <= 0 && shownKey == ScreenKey();
             enemies3D.Clear();
             battleHi.Clear();
+            battleShift = Vector2.zero;
+            models3DTex = null;
             if (hi) for (int i = 0; i < actorsLayer.Length; i++) actorsLayer[i] = default;
             int clock = (int)(Time.unscaledTime * 60);
             foreach (var sp in battleView.Sprites)
@@ -2855,17 +2857,47 @@ namespace PhantasyStar2
                                 shots3D.Add(new Ps2Battle3D.Shot { from = from, to = e, k = k, slasher = slasher, key = battle.ShotNumber });
                 }
             }
-            // the models, under the party and the effects
+            // The camera swings round the fight through each action (one way, then the other),
+            // and is back where it was when the action is over.
+            // (upright, half as far: the narrow screen would lose the near member and the far enemies)
+            battle3D.Swing = battle.Shot.hasAction && !battleView.Finished && Ps2Art.ThreeD
+                ? (battle.ShotNumber % 2 == 0 ? 1 : -1) * (BattleTall ? 15 : 30) * Mathf.SmoothStep(0, 1, t / (float)Math.Max(1, battleView.EffectsEnd)) : 0;
+            // the models, under the party and the effects, over the whole screen
             // (the models' arena shows the backdrop itself: red as the picture goes while the party is hurt)
+            {
+                Layout(out var lr, out float ls, out _, out _, out var lext);
+                battle3D.View = Ps2Art.FillScreen && ls > 0
+                    ? new Rect((lext.x - lr.x) / ls, (lext.y - lr.y) / ls, lext.width / ls, lext.height / ls) : new Rect(0, 0, W, H);
+            }
             if (hi && enemies3D.Count > 0 &&
                 battle3D.Draw(enemies3D, !Ps2Art.Gen2, Time.unscaledTime, battleView.RedFlash && !g2 ? RedBattleBack() : g2back,
                               battleView.RedFlash && g2 ? new Color(1f, 0.3f, 0.3f, 1f) : Color.white, shots3D) is RenderTexture models3D)
             {
                 // (the party's legs go down behind the boxes: with the boxes up, nothing of the figures
                 // shows below them - the picture's last rows are the backdrop's)
-                bool boxes = !(battle.Message != null && (!battleView.Finished || Ps2Battle3D.HeroFalling));
-                float rows = boxes ? 216 : H;
-                battleHi.Insert(0, (models3D, new Rect(0, 1 - rows / H, 1, rows / H), new Rect(0, 0, W, rows)));
+                models3DTex = models3D; ground3DTex = battle3D.Ground; models3DView = battle3D.View;
+                // (the flat effects go where the camera's swing has taken what they are on)
+                battleShift = Vector2.zero;
+                if (battle3D.Swing != 0)
+                {
+                    int aim = -1;
+                    for (int f = 0; f < 16 && aim < 0; f++) if (((battle.Shot.hurt | battle.Shot.healed | battle.Shot.action.targets) & (1 << f)) != 0) aim = f;
+                    Vector2 at;
+                    if (aim >= 8) at = new Vector2(Ps2BattleView.EnemyX(game.Game, aim - 8), EnemyFloor - 28);
+                    else
+                    {
+                        int ps = 0;
+                        for (int p = 0; p <= Math.Min((int)game.Game.party_count_m1, 3); p++) if (game.Game.party[p] == aim) ps = p;
+                        var (sx, sy) = Ps2BattleView.PartySpot(ps);
+                        at = new Vector2(sx, sy - 40);
+                    }
+                    battleShift = battle3D.Shifted(at);
+                    for (int i = 0; i < battleHi.Count; i++)
+                    {
+                        var (tx, uv, r0) = battleHi[i];
+                        battleHi[i] = (tx, uv, new Rect(r0.x + battleShift.x, r0.y + battleShift.y, r0.width, r0.height));
+                    }
+                }
             }
             else battle3D.Hide();
             if (Ps2Art.FillScreen)
@@ -2918,6 +2950,9 @@ namespace PhantasyStar2
             };
         }
 
+        Vector2 battleShift;        // the 3D camera's swing: where the flat effects have moved (game pixels)
+        RenderTexture models3DTex, ground3DTex;     // the 3D fight (over models3DView), and its floor and walls alone
+        Rect models3DView;
         Texture2D battleBack;
         bool battleRed;
         readonly (int x, int y, bool set)[] heroHeld = new (int, int, bool)[8];     // where a member's sprite last stood, not acting
@@ -3284,8 +3319,10 @@ namespace PhantasyStar2
             {
                 if (measuring || !battle.EnemyAlive(slot)) continue;
                 string name = battle.EnemyName(slot), kind = Ps2.ps2_enemy_name(battle.EnemyId(slot));
+                // (in 3D, where the camera's swing has taken the enemy)
+                var sw = models3DTex != null && battle3D != null ? battle3D.Shifted(new Vector2(middle, EnemyFloor)) : Vector2.zero;
                 if (name.Length > kind.Length)
-                    GUI.Label(new Rect(pr.x + (middle - 12) * ps, pr.y + (EnemyFloor + 1) * ps, 24 * scale, 10 * scale),
+                    GUI.Label(new Rect(pr.x + (middle + sw.x - 12) * ps, pr.y + (EnemyFloor + sw.y + 1) * ps, 24 * scale, 10 * scale),
                               name.Substring(kind.Length + 1), tagStyle);
             }
 
@@ -3410,12 +3447,26 @@ namespace PhantasyStar2
                 if (battleRed) GUI.color = new Color(1f, 0.3f, 0.3f, 1f);
                 GUI.DrawTexture(r, battleBack, ScaleMode.StretchToFill, false);
                 GUI.color = was;
+                if (models3DTex != null)
+                {   // the 3D fight over the whole screen: the figures down to the boxes' foot, the floor alone below
+                    var v = models3DView;
+                    var all = new Rect(r.x + v.x * scale, r.y + v.y * scale, v.width * scale, v.height * scale);
+                    // (with the boxes up - as DrawBattle has them - nothing of the figures below their foot)
+                    bool boxesUp = !(Ps2Battle3D.HeroesShown && battle.Message != null && (!battleView.Finished || Ps2Battle3D.HeroFalling));
+                    float cut = Mathf.Clamp01(((boxesUp ? 216 : H) - v.y) / v.height);
+                    GUI.DrawTextureWithTexCoords(new Rect(all.x, all.y, all.width, all.height * cut), models3DTex, new Rect(0, 1 - cut, 1, cut), true);
+                    var below = ground3DTex != null ? ground3DTex : models3DTex;
+                    if (cut < 1)
+                        GUI.DrawTextureWithTexCoords(new Rect(all.x, all.y + all.height * cut, all.width, all.height * (1 - cut)), below, new Rect(0, 0, 1, 1 - cut), true);
+                }
                 GUI.BeginGroup(r);
                 foreach (var (tex, uv, at) in battleHi)
                     GUI.DrawTextureWithTexCoords(new Rect(at.x * scale, at.y * scale, at.width * scale, at.height * scale), tex, uv, true);
                 GUI.EndGroup();
             }
-            if (!view3D) GUI.DrawTexture(r, screen, ScaleMode.StretchToFill, fieldHiRes || battleHiRes);
+            if (!view3D)
+                GUI.DrawTexture(battleHiRes ? new Rect(r.x + battleShift.x * scale, r.y + battleShift.y * scale, r.width, r.height) : r,
+                                screen, ScaleMode.StretchToFill, fieldHiRes || battleHiRes);
             else if (veil3D.a > 0)
             {   // the 3D scene shows through; the fade goes over it
                 var was3 = GUI.color;

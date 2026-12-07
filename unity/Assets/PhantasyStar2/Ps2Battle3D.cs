@@ -72,6 +72,13 @@ namespace PhantasyStar2
 
         GameObject root;
         Camera cam;
+        (Vector3 pos, Quaternion rot) baseCam;
+        /// <summary>The camera's swing about the middle of the fight (degrees; 0: the picture's view).</summary>
+        public float Swing;
+        Vector3? actingHero;            // where the member acting stands (the swing keeps them in sight)
+        Vector3? swingPivot;
+        (Vector3 pos, Quaternion rot, Matrix4x4 proj) shown;    // the camera as it took the last picture
+        Matrix4x4 baseVP;
         Light sun;
         RenderTexture rt;
         GameObject ground;              // the floor and the back wall
@@ -121,6 +128,7 @@ namespace PhantasyStar2
             // (level with row Vanish; as high over the floor as the enemies' row is below it)
             cam.transform.localRotation = Quaternion.Euler(Mathf.Atan((H / 2f - Vanish) / Focal) * Mathf.Rad2Deg, 0, 0);
             cam.transform.localPosition = new Vector3(0, EnemyRow - Vanish, 0);
+            baseCam = (cam.transform.localPosition, cam.transform.localRotation);
             var lgo = new GameObject("sun");
             lgo.transform.SetParent(root.transform, false);
             sun = lgo.AddComponent<Light>();
@@ -131,8 +139,6 @@ namespace PhantasyStar2
             sun.shadowBias = 0.05f; sun.shadowNormalBias = 0.4f;
             sun.cullingMask = 1 << Layer;
             sun.transform.localRotation = Quaternion.Euler(40, -42, 0);         // (from the front right: the shadows fall back and left)
-            rt = new RenderTexture(W * Scale, H * Scale, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4, filterMode = FilterMode.Bilinear, name = "fight 3D" };
-            rt.Create();
             if (arena != null && arena.isSupported) BuildGround();
             Isolate();
         }
@@ -738,6 +744,7 @@ namespace PhantasyStar2
             root.SetActive(true);
             Isolate();
             bool any = false;
+            actingHero = null;
             for (int i = 0; i < figures.Length; i++)
                 if (figures[i] != null) figures[i].holder.SetActive(false);
             foreach (var it in items)
@@ -776,6 +783,7 @@ namespace PhantasyStar2
                     // (fallen: lying where they stood, head away)
                     hf.holder.transform.localRotation = it.fallen && !posed ? Quaternion.Euler(84, 0, 0) : Quaternion.Euler(-lean * 8, 0, 0);
                     hf.holder.transform.localScale = Vector3.one * hs;
+                    if (it.attack >= 0) actingHero = hf.holder.transform.position;
                     // (standing in its place: the head over the place's middle, whichever way the pose
                     // leans - the party stands evenly spaced, as the sprites do)
                     if (hf.head == null) hf.head = System.Array.Find(hf.body.GetComponentsInChildren<Transform>(true), t => t.name == "Head");
@@ -812,12 +820,74 @@ namespace PhantasyStar2
             QualitySettings.shadowCascades = 2;
             QualitySettings.shadowCascade2Split = 0.25f;
             QualitySettings.shadowResolution = ShadowResolution.VeryHigh;
+            // the swing: round a point on the floor a little in front of the enemies (they stay in
+            // sight, and so does a member standing nearer)
+            // (a member acting: half way from them to the enemies' row, so both stay in sight; the
+            // point is kept through the action)
+            if (Mathf.Abs(Swing) < 0.01f) swingPivot = null;
+            else if (!swingPivot.HasValue)
+                swingPivot = (actingHero.HasValue ? Vector3.Lerp(actingHero.Value, Floor(W / 2f, EnemyRow + 2, out _), 0.5f)
+                                                  : Vector3.Lerp(Floor(W / 2f, EnemyRow + 2, out _), Floor(W / 2f, 172, out _), 0.3f)) - Room;
+            var pivot = swingPivot ?? Vector3.zero;
+            cam.transform.localPosition = pivot + Quaternion.Euler(0, Swing, 0) * (baseCam.pos - pivot);
+            cam.transform.localRotation = Quaternion.Euler(0, Swing, 0) * baseCam.rot;
+            // the whole screen (View), not only the picture: as the picture's view, carried on past its edges
+            float pix = 2 * cam.nearClipPlane * Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad) / H;     // (a game pixel on the near plane)
+            cam.projectionMatrix = Matrix4x4.Frustum((View.xMin - W / 2f) * pix, (View.xMax - W / 2f) * pix,
+                                                     (H / 2f - View.yMax) * pix, (H / 2f - View.yMin) * pix, cam.nearClipPlane, cam.farClipPlane);
+            float per = Mathf.Min(Scale, 2048 / Mathf.Max(1, View.width), 2048 / Mathf.Max(1, View.height));
+            int tw = Mathf.Max(16, Mathf.RoundToInt(View.width * per)), th = Mathf.Max(16, Mathf.RoundToInt(View.height * per));
+            Target(ref rt, tw, th, "fight 3D");
             cam.targetTexture = rt;
             cam.Render();
+            shown = (cam.transform.localPosition, cam.transform.localRotation, cam.projectionMatrix);
+            // the floor and walls alone, for below the boxes (where the figures go behind them)
+            if (ground != null && ground.activeSelf)
+            {
+                Target(ref groundRt, tw, th, "fight 3D ground");
+                var on = new List<GameObject>();
+                foreach (Transform c in root.transform) if (c.gameObject != ground && c.gameObject.activeSelf && c != cam.transform && c != sun.transform) { on.Add(c.gameObject); c.gameObject.SetActive(false); }
+                cam.targetTexture = groundRt;
+                cam.Render();
+                foreach (var g in on) g.SetActive(true);
+            }
             cam.targetTexture = null;
+            cam.ResetProjectionMatrix();
+            cam.transform.localPosition = baseCam.pos; cam.transform.localRotation = baseCam.rot;
             (QualitySettings.shadows, QualitySettings.shadowDistance, QualitySettings.shadowCascades,
              QualitySettings.shadowResolution, QualitySettings.shadowCascade2Split) = q;
             return rt;
+        }
+
+        /// <summary>What the camera takes in (game pixels of the picture, carried on past its edges).</summary>
+        public Rect View = new Rect(0, 0, W, H);
+        RenderTexture groundRt;
+        /// <summary>The last picture's floor and walls without the figures (null: none).</summary>
+        public RenderTexture Ground => ground != null && ground.activeSelf ? groundRt : null;
+
+        static void Target(ref RenderTexture t, int w, int h, string name)
+        {
+            if (t != null && t.width == w && t.height == h) return;
+            if (t != null) { t.Release(); Object.Destroy(t); }
+            t = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4, filterMode = FilterMode.Bilinear, name = name };
+            t.Create();
+        }
+
+        /// <summary>How far a point of the picture (game pixels), at the enemies' depth, has moved
+        /// on the screen with the camera's swing (for the flat effects drawn over the picture).</summary>
+        public Vector2 Shifted(Vector2 px)
+        {
+            if (cam == null || Mathf.Abs(Swing) < 0.01f) return Vector2.zero;
+            var now = (cam.transform.localPosition, cam.transform.localRotation);
+            cam.transform.localPosition = baseCam.pos; cam.transform.localRotation = baseCam.rot;
+            var ray = cam.ViewportPointToRay(new Vector3(px.x / W, 1 - px.y / H, 0));
+            float depth = Floor(px.x, EnemyRow, out _).z;
+            var p = ray.origin + ray.direction * ((depth - ray.origin.z) / ray.direction.z);
+            cam.transform.localPosition = shown.pos; cam.transform.localRotation = shown.rot; cam.projectionMatrix = shown.proj;
+            var v = cam.WorldToViewportPoint(p);
+            cam.ResetProjectionMatrix();
+            (cam.transform.localPosition, cam.transform.localRotation) = now;
+            return v.z <= 0 ? Vector2.zero : new Vector2(View.x + v.x * View.width - px.x, View.y + (1 - v.y) * View.height - px.y);
         }
 
         /// <summary>The fight is over (or has none of these).</summary>
