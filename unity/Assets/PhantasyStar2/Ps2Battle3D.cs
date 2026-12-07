@@ -462,8 +462,23 @@ namespace PhantasyStar2
                 if (it.slash && f.clips.ContainsKey("slash"))
                 {
                     var at = SlashAt[who];
-                    var (w, t) = Scripted(it.script, it.st, 2.5f, v => v >= 4 && v - 4 < at.Length ? at[v - 4] : -1);
-                    Show(f, wait, waitAt, "slash", t < 0 ? at[0] : t, w, who == 0 ? 1 : 2);
+                    // The swing runs straight through, from the first of the sprite's swing pictures to
+                    // the last: the clip from the first one's moment to the last one's, at one speed
+                    // (the sprite holds a picture and jumps to the next; the figure does not).
+                    int first = -1, last = -1, lo = 0, hi = 0;
+                    for (int i = 0; i < it.script.Length && it.script[i] != 0xFF && it.script[i] != 0xFE; i++)
+                    {
+                        int v = it.script[i];
+                        if (v < 4 || v - 4 >= at.Length) continue;
+                        if (first < 0) { first = i; lo = v - 4; }
+                        last = i; hi = v - 4;
+                    }
+                    var (w, _) = Scripted(it.script, it.st, 4f, v => v >= 4 && v - 4 < at.Length ? 0 : -1);
+                    // (the blow lands at the sprite's swing command, $F4: the swing is down by then, and stays)
+                    int swing = System.Array.IndexOf(it.script, (byte)0xF4);
+                    if (swing > first) last = swing - 1;
+                    float k = first < 0 ? 0 : Mathf.Clamp01((it.st - first) / Mathf.Max(1, last + 1 - first));
+                    Show(f, wait, waitAt, "slash", Mathf.Lerp(at[lo], at[hi], k), w, who == 0 ? 1 : 2);
                     return true;
                 }
                 if (it.act == 3 && f.clips.ContainsKey("fire"))
@@ -666,7 +681,7 @@ namespace PhantasyStar2
                     // goes out to in front of the enemy, as far as makes it the sprite's height, and back.
                     if (it.slash && it.attack >= 0)
                     {
-                        float a = Mathf.Clamp01(it.attack), m = Mathf.SmoothStep(0, 1, Mathf.Min(a, 1 - a) / 0.12f);
+                        float a = Mathf.Clamp01(it.attack), m = Mathf.SmoothStep(0, 1, Mathf.Min(a, 1 - a) / 0.2f);
                         float homeRow = it.homeY + (tall - it.h) * sunk - TestRaise;
                         hp = Vector3.Lerp(hp, Floor(it.x, Vanish + (homeRow - Vanish) * it.h / tall, out _), m);
                     }
