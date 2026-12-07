@@ -93,6 +93,7 @@ namespace PhantasyStar2
             // the arm bones, sword side and other, and how each stands at rest (in the chest's frame)
             public (Transform right, Transform left, Quaternion rightRest, Quaternion leftRest)[] arms;
             public Transform chest; public Vector3 across;      // the shoulders' parent, and the way from one to the other in it
+            public Transform head;          // a hero's
             public Kind kind;               // an enemy's: how its body moves
             public Renderer[] renderers;
             public bool lit;                // the flash is on
@@ -675,6 +676,11 @@ namespace PhantasyStar2
                     // (fallen: lying where they stood, head away)
                     hf.holder.transform.localRotation = it.fallen && !posed ? Quaternion.Euler(84, 0, 0) : Quaternion.Euler(-lean * 8, 0, 0);
                     hf.holder.transform.localScale = Vector3.one * hs;
+                    // (standing in its place: the head over the place's middle, whichever way the pose
+                    // leans - the party stands evenly spaced, as the sprites do)
+                    if (hf.head == null) hf.head = System.Array.Find(hf.body.GetComponentsInChildren<Transform>(true), t => t.name == "Head");
+                    if (hf.head != null && it.attack < 0 && !it.fallen)
+                        hf.holder.transform.position -= new Vector3(hf.head.position.x - hp.x, 0, 0);
                     any = true;
                     continue;
                 }

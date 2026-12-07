@@ -2814,14 +2814,17 @@ namespace PhantasyStar2
                     if (Ps2Gen2Battle.PlaceTech(tech, fcell, fx, fy, out var fat, out var ftex, out var fuv)) battleHi.Add((ftex, fuv, fat));
                 }
             }
-            // The 3D mode keeps the whole party on the field: the original shows a member only while
-            // orders are given, on their turn and when aimed at. The others stand in their places;
-            // one who has fallen lies there.
+            // The original shows a member only while orders are given, on their turn and when aimed
+            // at. The 3D mode does the same, but for these: the one whose turn it is stays (in their
+            // place) once their sprite has gone, and so does one being hit, whose sprite blinks.
+            // With no action on the page the whole party stands in its places; one who has fallen
+            // lies there.
             if (hi && e3d)
                 for (int p = 0; p <= Math.Min((int)game.Game.party_count_m1, 3); p++)
                 {
                     int ch = game.Game.party[p];
                     if (!Ps2Battle3D.HasHero(ch) || enemies3D.Exists(i => i.hero && i.id == ch)) continue;
+                    if (battle.Shot.hasAction && ch != battleView.Actor && ((battle.Shot.hurt | battle.Shot.healed) & (1 << ch)) == 0) continue;
                     var (px, py) = Ps2BattleView.PartySpot(p);
                     // (hit where an enemy went for them: they stay there, as the sprite stood)
                     bool hurt = (battleView.PartyHurt & (1 << ch)) != 0;
