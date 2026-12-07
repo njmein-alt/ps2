@@ -2,7 +2,7 @@
 //
 // tools/gen_3d_models.cjs makes Resources/Ps23D/p_N.glb with the walk and slash clips. This adds
 // the Tripo preset clips made later for the 3D fights (assets/gen2/tripo/party/NN_name/anim/
-// idle, fall, fire .glb: skeleton only, same bone names), without making the model
+// idle, fall, fire, run .glb: skeleton only, same bone names), without making the model
 // again. Long clips are cut to the seconds the game plays (KEEP). A clip already in the model is replaced. The hips stay over the spot (the game places
 // the figure); they still go up and down.
 //
@@ -17,7 +17,7 @@ const { MeshoptDecoder } = require('meshoptimizer');
 const root = path.resolve(process.argv[2]);
 const out = path.join(root, 'unity', 'Assets', 'PhantasyStar2', 'Resources', 'Ps23D');
 const P = path.join(root, 'assets', 'gen2', 'tripo', 'party');
-const CLIPS = ['idle', 'fall', 'fire'];
+const CLIPS = ['idle', 'fall', 'fire', 'run'];
 // Clips the game no longer plays (the cast is the slash's raised hand, the shot is 'fire'; Tripo's
 // 'hurt' sits down and 'chop' is 'slash' again): taken out of a model that has them.
 const DROP = ['cast', 'shoot', 'chop', 'hurt'];

@@ -503,7 +503,7 @@ namespace PhantasyStar2
         };
         const float HandUp = 1.9f;          // the slash clip with the arm up
         const float RunFor = 0.6f;          // seconds a member runs out to strike (Ps2TestScene.Run3D)
-        const float RunPace = 1.3f;         // the walk clip played that much faster, running
+        const float RunPace = 1.3f;         // the walk clip played that much faster, running (no run clip)
         const float Tick = 4 / 60f;         // a picture of the party's scripts, in seconds
         const float IdleFor = 6f;           // the idle clip's kept part, played there and back
 
@@ -552,13 +552,14 @@ namespace PhantasyStar2
             string wait = f.clips.ContainsKey("idle") ? "idle" : "walk";
             float waitAt = wait == "idle" ? Mathf.PingPong(time + it.slot * 2.7f, Mathf.Min(IdleFor, f.clips["idle"].GetAnimationClip().length) - 0.05f)
                                           : f.clips["walk"].GetAnimationClip().length * 0.25f;
-            // running out to strike: the walk (runAt below 0: -1 - seconds run, at a run's pace;
-            // else how far along, a stride and a half in all)
-            if (run > 0.01f && f.clips.ContainsKey("walk"))
+            // running out to strike: Tripo's run (else the walk, faster) - runAt below 0: -1 - seconds
+            // run; else how far along, a stride and a half in all
+            string legs = f.clips.ContainsKey("run") ? "run" : "walk";
+            if (run > 0.01f && f.clips.ContainsKey(legs))
             {
-                wait = "walk";
-                float len = f.clips["walk"].GetAnimationClip().length;
-                waitAt = runAt < 0 ? Mathf.Repeat((-1 - runAt) * RunPace, len) : Mathf.Repeat(runAt * 1.5f, 1) * len;
+                wait = legs;
+                float len = f.clips[legs].GetAnimationClip().length;
+                waitAt = runAt < 0 ? Mathf.Repeat((-1 - runAt) * (legs == "run" ? 1 : RunPace), len) : Mathf.Repeat(runAt * 1.5f, 1) * len;
             }
             // (hurt: no clip - Tripo's sits down; the caller rocks the figure back instead)
             if (it.hurt < 0 && it.attack >= 0 && it.script != null && it.act != 0)
