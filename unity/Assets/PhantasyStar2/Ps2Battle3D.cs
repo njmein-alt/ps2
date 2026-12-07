@@ -528,7 +528,7 @@ namespace PhantasyStar2
         /// <summary>A hero's pose for the item: fallen, attacking (the slash, the shot or the raised
         /// hand, as the sprite's script goes), or waiting. False: it has no clip for a fall (the
         /// figure is laid down instead).</summary>
-        static bool Pose(Figure f, Item it, float time)
+        static bool Pose(Figure f, Item it, float time, float run = 0, float runAt = 0)
         {
             if (!f.graph.IsValid()) return false;
             int who = Mathf.Clamp(it.id, 0, SlashAt.Length - 1);
@@ -550,6 +550,12 @@ namespace PhantasyStar2
             string wait = f.clips.ContainsKey("idle") ? "idle" : "walk";
             float waitAt = wait == "idle" ? Mathf.PingPong(time + it.slot * 2.7f, Mathf.Min(IdleFor, f.clips["idle"].GetAnimationClip().length) - 0.05f)
                                           : f.clips["walk"].GetAnimationClip().length * 0.25f;
+            // running out to strike: the walk, fast (a stride and a half)
+            if (run > 0.01f && f.clips.ContainsKey("walk"))
+            {
+                wait = "walk";
+                waitAt = Mathf.Repeat(runAt * 1.5f, 1) * f.clips["walk"].GetAnimationClip().length;
+            }
             // (hurt: no clip - Tripo's sits down; the caller rocks the figure back instead)
             if (it.hurt < 0 && it.attack >= 0 && it.script != null && it.act != 0)
             {
@@ -572,7 +578,7 @@ namespace PhantasyStar2
                     int swing = System.Array.IndexOf(it.script, (byte)0xF4);
                     if (swing > first) last = swing - 1;
                     float k = first < 0 ? 0 : Mathf.Clamp01((it.st - first) / Mathf.Max(1, last + 1 - first));
-                    Show(f, wait, waitAt, "slash", Mathf.Lerp(at[lo], at[hi], k), w, who == 0 ? 1 : 2);
+                    Show(f, wait, waitAt, "slash", Mathf.Lerp(at[lo], at[hi], k), w * (1 - run), who == 0 ? 1 : 2);
                     return true;
                 }
                 if (it.act == 3 && f.clips.ContainsKey("fire"))
@@ -873,7 +879,15 @@ namespace PhantasyStar2
                     var hf = it.slot >= 0 && it.slot < 4 ? HeroFigure(8 + it.slot, it.id) : null;
                     if (hf == null) continue;
                     hf.holder.SetActive(true);                               // (a figure switched off takes no pose)
-                    bool posed = Pose(hf, it, time);
+                    // (running out to strike and back: how much, and how far along each way)
+                    float run = 0, runAt = 0;
+                    if (it.slash && it.attack >= 0)
+                    {
+                        float a0 = Mathf.Clamp01(it.attack), d0 = a0 < 0.5f ? a0 : 1;     // (out only: home again when it is over, as the sprite)
+                        run = Mathf.SmoothStep(0, 1, d0 / 0.02f) * (1 - Mathf.SmoothStep(0, 1, (d0 - 0.16f) / 0.04f));
+                        runAt = Mathf.Clamp01(d0 / 0.2f);
+                    }
+                    bool posed = Pose(hf, it, time, run, runAt);
                     heroFrame = Time.frameCount;
                     // The sprites are short and broad, and stand half behind the boxes; a model as tall as
                     // one looks small beside it. So it is larger, its feet lower (behind the boxes, nearer
@@ -883,14 +897,15 @@ namespace PhantasyStar2
                     float larger = original ? 1.9f : 3.0f, sunk = original ? 0.8f : 0.87f;
                     float tall = it.h * larger;
                     var hp = Floor(it.slash ? it.homeX : it.x, (it.slash ? it.homeY : it.y) + (tall - it.h) * sunk - TestRaise, out float hu);
-                    float hs = tall * hu / Mathf.Max(0.001f, hf.size.y);
+                    float hs = tall * hu / Mathf.Max(0.001f, hf.size.y), runYaw = 0;
                     heroHome[it.slot] = hp;
-                    // A blow with a weapon in the hand: the figure goes out to the enemy it strikes, close
-                    // enough for the blade to reach it, and back; there it is as tall as the sprite is
+                    // A blow with a weapon in the hand: the figure runs out to the enemy it strikes, close
+                    // enough for the blade to reach it, and stays till the action is over (the sprite is
+                    // then back in its place, not seen going); there it is as tall as the sprite is
                     // beside the enemy in the 2D picture (Gen 2's pictures of the party half as tall again).
                     if (it.slash && it.attack >= 0)
                     {
-                        float a = Mathf.Clamp01(it.attack), m = Mathf.SmoothStep(0, 1, Mathf.Min(a, 1 - a) / 0.2f);
+                        float a = Mathf.Clamp01(it.attack), m = a < 0.5f ? Mathf.SmoothStep(0, 1, a / 0.2f) : 1;
                         float homeRow = it.homeY + (tall - it.h) * sunk - TestRaise;
                         var to = Floor(it.x, Vanish + (homeRow - Vanish) * it.h / tall, out _);
                         float there = hs;
@@ -901,6 +916,9 @@ namespace PhantasyStar2
                             if (StrikeAt(items, it, original, hf.size.z * there, out at)) { to = at; there = Sized(at); }
                         }
                         else there = Sized(to);
+                        // (facing the way it runs, out to the enemy)
+                        var way = to - hp;
+                        if (way.sqrMagnitude > 1e-4f) runYaw = Mathf.LerpAngle(0, Mathf.Atan2(way.x, way.z) * Mathf.Rad2Deg, run);
                         hp = Vector3.Lerp(hp, to, m);
                         hs = Mathf.Lerp(hs, there, m);
                     }
@@ -910,7 +928,7 @@ namespace PhantasyStar2
                     hf.holder.SetActive(true);
                     hf.holder.transform.position = hp;
                     // (fallen: lying where they stood, head away)
-                    hf.holder.transform.localRotation = it.fallen && !posed ? Quaternion.Euler(84, 0, 0) : Quaternion.Euler(-lean * 8, 0, 0);
+                    hf.holder.transform.localRotation = it.fallen && !posed ? Quaternion.Euler(84, 0, 0) : Quaternion.Euler(0, runYaw, 0) * Quaternion.Euler(-lean * 8, 0, 0);
                     hf.holder.transform.localScale = Vector3.one * hs;
                     if (it.attack >= 0) actingHero = hf.holder.transform.position;
                     // (standing in its place: the head over the place's middle, whichever way the pose
