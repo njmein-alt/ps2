@@ -127,6 +127,12 @@ namespace PhantasyStar2
                         game.BeginMap(); Ps2Art.MapLoaded();
                     }
                 }
+                if (a[i] == "-ps2heroclip" && i + 1 < a.Length)
+                {
+                    Ps2Battle3D.TestClip = a[i + 1];
+                    if (i + 2 < a.Length && float.TryParse(a[i + 2], out float at)) Ps2Battle3D.TestTime = at;
+                }
+                if (a[i] == "-ps2heroraise" && i + 1 < a.Length) Ps2Battle3D.TestRaise = float.Parse(a[i + 1]);
                 if (a[i] == "-ps2load" && i + 1 < a.Length) { demo = false; LoadImage(System.IO.File.ReadAllBytes(a[i + 1]), a[i + 1]); front = null; naming = null; }
                 if (a[i] == "-ps2shot" && i + 2 < a.Length) StartCoroutine(ShotAndQuit(a[i + 1], float.Parse(a[i + 2])));
                 if (a[i] == "-ps2tap" && i + 1 < a.Length) StartCoroutine(Taps(a[i + 1]));
@@ -2738,6 +2744,11 @@ namespace PhantasyStar2
                     continue;
                 }
                 int ch = sp.member - 1;
+                if (hi && e3d && ch >= 0 && Ps2Battle3D.HasHero(ch) && (battleView.PartyHurt & (1 << ch)) != 0)
+                {   // being hit: the original blinks the sprite; the model stays (below), where this was
+                    Ps2Art.DrawBattleSprite(sp, screenTop, W, H);
+                    continue;
+                }
                 if (hi && e3d && ch >= 0 && Ps2Battle3D.HasHero(ch))
                 {   // the member's model, as tall as their standing sprite, on its feet (the slot's point)
                     int pslot = -1;
@@ -2746,8 +2757,10 @@ namespace PhantasyStar2
                     var stand = HeroStand(sp.sheet);
                     bool acting = battleView.Actor == ch && t < battleView.ActorEnd;
                     enemies3D.Add(new Ps2Battle3D.Item { hero = true, slot = pslot, id = ch, x = sp.x, y = sp.y + stand.feet, h = stand.tall,
-                                                         attack = acting ? t / (float)Math.Max(1, battleView.ActorEnd) : -1,
+                                                         attack = acting ? t / (float)Math.Max(1, battleView.ActorEnd) : -1, hurt = -1,
+                                                         act = acting ? Ps2Gen2Battle.MemberKind(battleView.ActorAnim) : 0,
                                                          slash = acting && battleView.ActorAnim >= 0 && battleView.ActorAnim < 8 });
+                    if (!acting) heroHeld[ch & 7] = (sp.x, sp.y, true);
                     Ps2Art.DrawBattleSprite(sp, screenTop, W, H);      // (the original's, for a fade from here)
                     continue;
                 }
@@ -2799,8 +2812,13 @@ namespace PhantasyStar2
                     int ch = game.Game.party[p];
                     if (!Ps2Battle3D.HasHero(ch) || enemies3D.Exists(i => i.hero && i.id == ch)) continue;
                     var (px, py) = Ps2BattleView.PartySpot(p);
+                    // (hit where an enemy went for them: they stay there, as the sprite stood)
+                    bool hurt = (battleView.PartyHurt & (1 << ch)) != 0;
+                    if (hurt && heroHeld[ch & 7].set) (px, py) = (heroHeld[ch & 7].x, heroHeld[ch & 7].y);
+                    else heroHeld[ch & 7] = default;
                     var stand = HeroStand("bparty_" + ch);
                     enemies3D.Add(new Ps2Battle3D.Item { hero = true, slot = p, id = ch, x = px, y = py + stand.feet, h = stand.tall, attack = -1,
+                                                         hurt = hurt ? Mathf.Clamp01((t - battleView.HitAt) / (float)Ps2BattleView.HurtFrames) : -1,
                                                          fallen = game.GetChar(ch).hp == 0 });
                 }
             // the models, under the party and the effects
@@ -2832,6 +2850,7 @@ namespace PhantasyStar2
 
         Texture2D battleBack;
         bool battleRed;
+        readonly (int x, int y, bool set)[] heroHeld = new (int, int, bool)[8];     // where a member's sprite last stood, not acting
 
         /// <summary>A member's standing picture: how far its feet are below the slot's point, and its height.</summary>
         (float feet, float tall) HeroStand(string sheet)
@@ -3202,8 +3221,12 @@ namespace PhantasyStar2
 
             // along the bottom: a box per party slot (empty where nobody stands) and, in the middle,
             // FGHT / STGY (WinID_BattleOptions, 136, 168, 48x48)
+            // The 3D mode's party stands behind these boxes. While someone acts, is struck or goes
+            // down, the boxes are put away so the figures show; the message goes where they were.
+            bool clear = Ps2Art.ThreeD && Ps2Battle3D.HeroesShown && battle.Message != null &&
+                         (!battleView.Finished || Ps2Battle3D.HeroFalling);
             int members = Ps2.ps2_get_party_count(game.Game);
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < 4 && !clear; i++)
             {
                 if (i >= members) { Window(r, scale, slotBoxX[i], 168, 64, 48, ""); continue; }
                 int id = Ps2.ps2_get_party_member(game.Game, i);
@@ -3213,7 +3236,7 @@ namespace PhantasyStar2
             bool top = battle.ChoosingInBox;
             var labels = battle.BoxLabels;
             // each choice's box on its own line above it (PlaneMap_WinBattleOptions)
-            NarrowWindow(r, scale, 136, 168, 48, 48, (top && battle.Cursor == 0 ? Chosen : Choice) + "\n" + labels[0] + "\n" +
+            if (!clear) NarrowWindow(r, scale, 136, 168, 48, 48, (top && battle.Cursor == 0 ? Chosen : Choice) + "\n" + labels[0] + "\n" +
                                                      (top && battle.Cursor == 1 ? Chosen : Choice) + "\n" + labels[1]);
 
             // what is happening: just above the boxes (WinID_BattleMessage is 72, 136, 176x32; wider
@@ -3225,7 +3248,7 @@ namespace PhantasyStar2
                 foreach (var l in parts) longest = Math.Max(longest, l.Length);
                 // the original's 160x32 at (80, 136) when the page fits; wider / taller, centred, when not
                 int w = Math.Min(304, Math.Max(160, longest * 7 + 24)), h = Math.Max(32, 12 + 10 * parts.Length);
-                Window(r, scale, 160 - w / 2, 168 - h, w, h, Typed(battle.Message));
+                Window(r, scale, 160 - w / 2, clear ? 216 - h : 168 - h, w, h, Typed(battle.Message));
                 return;
             }
             if (top || battle.Options.Count == 0) return;

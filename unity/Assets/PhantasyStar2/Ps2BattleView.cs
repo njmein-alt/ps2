@@ -46,6 +46,9 @@ namespace PhantasyStar2
         public IReadOnlyList<BattleSprite> Sprites => sprites;
         /// <summary>The backdrop flashes red while the party takes damage.</summary>
         public bool RedFlash { get; private set; }
+        /// <summary>The party members being hit now (a bit a character), for the 3D mode's figures.</summary>
+        public int PartyHurt { get; private set; }
+        public const int HurtFrames = HitFrames;
         /// <summary>The animation of this page has played out.</summary>
         public bool Finished { get; private set; }
         /// <summary>The action's hit has happened (the damage boxes show it from then on).</summary>
@@ -89,6 +92,7 @@ namespace PhantasyStar2
         {
             sprites.Clear();
             RedFlash = false;
+            PartyHurt = 0;
             Finished = true;
             var b = g.battle;
 
@@ -243,6 +247,7 @@ namespace PhantasyStar2
                 bool hurt = (shot.hurt & (1 << ch)) != 0 && t >= hitAt && t < hitAt + HitFrames;
                 if (hurt)
                 {
+                    PartyHurt |= 1 << ch;
                     int k = (t - hitAt) & 15;
                     if (k != 0) { if (k < 8) RedFlash = true; continue; }       // hidden but 1 frame in 16
                 }

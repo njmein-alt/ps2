@@ -83,10 +83,11 @@ namespace PhantasyStar2
             public GameObject holder, body;
             public string key;
             public Vector3 size;            // the model's own width, height and depth, as it stands
-            public PlayableGraph graph;     // a hero's: its walk (standing) and slash
-            public AnimationClipPlayable walk, slash;
+            public PlayableGraph graph;     // a hero's: its clips by name (walk, slash, idle, cast, hurt, fall, shoot)
+            public readonly Dictionary<string, AnimationClipPlayable> clips = new Dictionary<string, AnimationClipPlayable>();
             public AnimationPlayableOutput output;
-            public bool slashing;
+            public string playing;
+            public float fellAt = -1;       // when it was first seen fallen
         }
         readonly Figure[] figures = new Figure[12];       // 0-7 the enemies' slots, 8-11 the party's
 
@@ -242,12 +243,9 @@ namespace PhantasyStar2
                 if (r is SkinnedMeshRenderer sk) sk.updateWhenOffscreen = true;
             }
             foreach (var t in f.holder.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = Layer;
-            AnimationClip walk = null, slash = null;
-            foreach (var c in Resources.LoadAll<AnimationClip>("Ps23D/" + key))
-            {
-                if (c.name == "walk") walk = c;
-                if (c.name == "slash") slash = c;
-            }
+            AnimationClip walk = null;
+            var all = Resources.LoadAll<AnimationClip>("Ps23D/" + key);
+            foreach (var c in all) if (c.name == "walk") walk = c;
             if (walk != null && !walk.legacy)
             {
                 var animator = f.body.GetComponent<Animator>() ?? f.body.AddComponent<Animator>();
@@ -256,11 +254,8 @@ namespace PhantasyStar2
                 f.graph = PlayableGraph.Create("fight " + key);
                 f.graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
                 f.output = AnimationPlayableOutput.Create(f.graph, "pose", animator);
-                f.walk = AnimationClipPlayable.Create(f.graph, walk);
-                if (slash != null && !slash.legacy) f.slash = AnimationClipPlayable.Create(f.graph, slash);
-                f.output.SetSourcePlayable(f.walk);
-                f.walk.SetTime(walk.length * 0.25f);                            // (the feet together)
-                f.graph.Evaluate();
+                foreach (var c in all) if (!c.legacy) f.clips[c.name] = AnimationClipPlayable.Create(f.graph, c);
+                Play(f, "walk", walk.length * 0.25f);                           // (the feet together)
             }
             // as it stands: feet and middle at the holder's origin
             f.holder.transform.position = Room;
@@ -280,16 +275,76 @@ namespace PhantasyStar2
             figures[index] = null;
         }
 
-        /// <summary>A hero's pose: standing, or `attack` (0..1) through the slash.</summary>
-        static void Pose(Figure f, float attack)
+        /// <summary>The hero in clip `name` at `time` seconds (past its end: its last pose).</summary>
+        static void Play(Figure f, string name, float time)
         {
-            if (!f.graph.IsValid()) return;
-            bool slash = attack >= 0 && f.slash.IsValid();
-            if (slash != f.slashing) { f.output.SetSourcePlayable(slash ? f.slash : f.walk); f.slashing = slash; }
-            if (slash) f.slash.SetTime(attack * f.slash.GetAnimationClip().length);
-            else f.walk.SetTime(f.walk.GetAnimationClip().length * 0.25f);
+            var c = f.clips[name];
+            if (f.playing != name) { f.output.SetSourcePlayable(c); f.playing = name; }
+            c.SetTime(Mathf.Min(time, c.GetAnimationClip().length - 0.001f));
             f.graph.Evaluate();
         }
+
+        // The parts of Tripo's long preset clips that the fight plays (seconds).
+        static readonly Dictionary<string, (float from, float to)> Part = new Dictionary<string, (float, float)>
+        {
+            { "fall", (0f, 2.2f) },     // standing to lying flat
+            { "cast", (3.0f, 5.2f) },   // hand drawn in, then the arm thrown out
+            { "shoot", (0f, 2.2f) },    // down on one knee, aiming (and back up: Back)
+        };
+        // (clips that end away from standing: played there and back through the action)
+        static readonly HashSet<string> Back = new HashSet<string> { "shoot" };
+
+        static float Along(Figure f, string name, float k)
+        {
+            float len = f.clips[name].GetAnimationClip().length;
+            var (from, to) = Part.TryGetValue(name, out var p) ? p : (0f, len);
+            k = Mathf.Clamp01(k);
+            if (Back.Contains(name)) k = k < 0.35f ? k / 0.35f : k > 0.8f ? (1 - k) / 0.2f : 1;
+            return Mathf.Lerp(from, Mathf.Min(to, len), k);
+        }
+
+        /// <summary>A hero's pose for the item: fallen, hurt, attacking (the slash, the shot or the
+        /// cast played through the attack), or waiting. False: it has no clip for a fall (the
+        /// figure is laid down instead).</summary>
+        static bool Pose(Figure f, Item it, float time)
+        {
+            if (!f.graph.IsValid()) return false;
+            if (TestClip != null && f.clips.ContainsKey(TestClip))
+            {
+                Play(f, TestClip, TestTime >= 0 ? TestTime : time % f.clips[TestClip].GetAnimationClip().length);
+                return true;
+            }
+            if (!it.fallen) f.fellAt = -1;
+            if (it.fallen && f.clips.ContainsKey("fall"))
+            {
+                if (f.fellAt < 0) f.fellAt = time;
+                if (time - f.fellAt < 1.5f) fallFrame = Time.frameCount;
+                Play(f, "fall", Along(f, "fall", (time - f.fellAt) / 1.2f));
+                return true;
+            }
+            // (hurt: no clip - Tripo's sits down; the caller rocks the figure back instead)
+            if (it.hurt < 0 && it.attack >= 0 && it.slash && f.clips.ContainsKey("slash")) Play(f, "slash", Along(f, "slash", it.attack));
+            else if (it.attack >= 0 && it.act == 3 && f.clips.ContainsKey("shoot")) Play(f, "shoot", Along(f, "shoot", it.attack));
+            else if (it.attack >= 0 && it.act == 2 && f.clips.ContainsKey("cast")) Play(f, "cast", Along(f, "cast", it.attack));
+            else if (f.clips.ContainsKey("idle"))
+            {
+                float len = f.clips["idle"].GetAnimationClip().length;
+                Play(f, "idle", (time + it.slot * 2.7f) % len);
+            }
+            else Play(f, "walk", f.clips["walk"].GetAnimationClip().length * 0.25f);
+            return !it.fallen;
+        }
+
+        static int heroFrame = -9, fallFrame = -9;
+        /// <summary>The party's figures are on the field (drawn this frame or the last).</summary>
+        public static bool HeroesShown => Time.frameCount - heroFrame <= 1;
+        /// <summary>One of them is going down now.</summary>
+        public static bool HeroFalling => Time.frameCount - fallFrame <= 1;
+
+        // test aids (-ps2heroclip NAME [SECONDS], -ps2heroraise PIXELS): every hero in that clip
+        // (looping, or held at that time), and standing higher, clear of the boxes
+        public static string TestClip;
+        public static float TestTime = -1, TestRaise;
 
         static Bounds BoundsOf(GameObject go)
         {
@@ -327,8 +382,10 @@ namespace PhantasyStar2
         const float FaceCamera = -90;
 
         /// <summary>An enemy to draw: its slot and number, where its feet are (game pixels), the
-        /// sprite's size, how far along its attack it is (0..1, negative: not attacking).</summary>
-        public struct Item { public int slot, id; public float x, y, w, h, attack; public bool hero, slash, fallen; }
+        /// sprite's size, how far along its attack it is (0..1, negative: not attacking).
+        /// A hero: `act` what it does through `attack` (Ps2Gen2Battle.MemberKind: 1 attack, 2 casting,
+        /// 3 gun), `hurt` how far through being hit (0..1, negative: not), `fallen`.</summary>
+        public struct Item { public int slot, id, act; public float x, y, w, h, attack, hurt; public bool hero, slash, fallen; }
 
         /// <summary>The picture of `items` (null: nothing to show). `original`: the sprites' colours.
         /// `backdrop`: the fight's picture, for the floor and the wall (null: none, the models alone).</summary>
@@ -348,19 +405,23 @@ namespace PhantasyStar2
                     // in front of the enemies; h: its height
                     var hf = it.slot >= 0 && it.slot < 4 ? HeroFigure(8 + it.slot, it.id) : null;
                     if (hf == null) continue;
-                    Pose(hf, it.slash ? it.attack : -1);
+                    hf.holder.SetActive(true);                               // (a figure switched off takes no pose)
+                    bool posed = Pose(hf, it, time);
+                    heroFrame = Time.frameCount;
                     // The sprites are short and broad, and stand half behind the boxes; a model as tall as
                     // one looks small beside it. So it is larger, its feet lower (behind the boxes, nearer
                     // than the enemies), its head a little over where the sprite's is.
                     const float larger = 1.9f;
                     float tall = it.h * larger;
-                    var hp = Floor(it.x, it.y + (tall - it.h) * 0.8f, out float hu);
+                    var hp = Floor(it.x, it.y + (tall - it.h) * 0.8f - TestRaise, out float hu);
                     float hs = tall * hu / Mathf.Max(0.001f, hf.size.y);
-                    float lean = !it.slash && it.attack >= 0 ? Mathf.Sin(it.attack * Mathf.PI) : 0;
+                    // (no clip for what it does: a lean)
+                    float lean = !it.slash && it.attack >= 0 && hf.playing != "shoot" && hf.playing != "cast" ? Mathf.Sin(it.attack * Mathf.PI) : 0;
+                    if (it.hurt >= 0) lean = -1.6f * Mathf.Sin(Mathf.Clamp01(it.hurt) * Mathf.PI);   // struck: rocked back
                     hf.holder.SetActive(true);
                     hf.holder.transform.position = hp;
                     // (fallen: lying where they stood, head away)
-                    hf.holder.transform.localRotation = it.fallen ? Quaternion.Euler(84, 0, 0) : Quaternion.Euler(-lean * 8, 0, 0);
+                    hf.holder.transform.localRotation = it.fallen && !posed ? Quaternion.Euler(84, 0, 0) : Quaternion.Euler(-lean * 8, 0, 0);
                     hf.holder.transform.localScale = Vector3.one * hs;
                     any = true;
                     continue;
