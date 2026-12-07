@@ -839,7 +839,24 @@ namespace PhantasyStar2.EditorTools
         static void After(FrameFlags flags)
         {
             if ((flags & FrameFlags.CutsceneEnd) != 0) cameByCutscene = true;
-            if (game.Mode == GameMode.Map && (flags & FrameFlags.MapChanged) != 0) game.BeginMap();
+            if (game.Mode == GameMode.Map && (flags & FrameFlags.MapChanged) != 0)
+            {
+                game.BeginMap();
+                Checkpoint();
+            }
+        }
+
+        // -ps2checkpoints: a save the first time the party stands on each map (the play test loads
+        // them in every graphics mode: -ps2load FILE)
+        static string checkpointDir;
+        static readonly HashSet<int> checkpointMaps = new HashSet<int>();
+
+        static void Checkpoint()
+        {
+            if (checkpointDir == null || !checkpointMaps.Add(g.map)) return;
+            ps2_save_here(g, out var image);
+            File.WriteAllBytes(System.IO.Path.Combine(checkpointDir, $"cp_{checkpointMaps.Count:D3}_map{g.map:D3}.bin"), image);
+            Note($"  checkpoint {checkpointMaps.Count}: map {g.map}");
         }
 
         /// <summary>Walks a path with the buttons, one tile at a time. Returns false if something
@@ -1278,6 +1295,11 @@ namespace PhantasyStar2.EditorTools
                 if (args[i] == "-ps2out") outDir = args[i + 1];
             fair = Array.IndexOf(args, "-ps2fair") >= 0;
             resume = Array.IndexOf(args, "-ps2resume") >= 0;
+            if (Array.IndexOf(args, "-ps2checkpoints") >= 0)
+            {
+                checkpointDir = System.IO.Path.Combine(outDir, "checkpoints");
+                Directory.CreateDirectory(checkpointDir);
+            }
             Directory.CreateDirectory(outDir);
             try { Play(outDir); }
             catch (Exception e)

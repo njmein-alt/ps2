@@ -97,6 +97,7 @@ namespace PhantasyStar2
             // for checking a build (not in the original): -ps2gen2 0|1, -ps2fill 0|1, -ps2touch (the touch controls), -ps2zoom Z, -ps2play MAP Y X
             // starts on that map (decimal), -ps2walk DIR SECONDS holds a direction, -ps2shot FILE SECONDS saves the screen then quits,
             // -ps2tap "SECONDS:LINE;..." points at menu lines (Taps), -ps2fight FORMATION starts a fight
+            // -ps2load FILE plays on from a save image (e.g. ps2cs/story.ps1 -Checkpoints writes one for each map)
             var a = Application.isEditor ? new string[0] : Environment.GetCommandLineArgs();   // (the editor's checks have their own)
             for (int i = 0; i < a.Length; i++)
             {
@@ -126,6 +127,7 @@ namespace PhantasyStar2
                         game.BeginMap(); Ps2Art.MapLoaded();
                     }
                 }
+                if (a[i] == "-ps2load" && i + 1 < a.Length) { demo = false; LoadImage(System.IO.File.ReadAllBytes(a[i + 1]), a[i + 1]); front = null; naming = null; }
                 if (a[i] == "-ps2shot" && i + 2 < a.Length) StartCoroutine(ShotAndQuit(a[i + 1], float.Parse(a[i + 2])));
                 if (a[i] == "-ps2tap" && i + 1 < a.Length) StartCoroutine(Taps(a[i + 1]));
                 if (a[i] == "-ps2script" && i + 1 < a.Length) StartCoroutine(Script(a[i + 1]));
@@ -213,6 +215,7 @@ namespace PhantasyStar2
                 switch (w[0])
                 {
                     case "wait": yield return new WaitForSecondsRealtime(F(1)); break;
+                    case "load": demo = false; LoadImage(System.IO.File.ReadAllBytes(w[1]), w[1]); front = null; naming = null; break;   // load FILE: plays on from a save image
                     case "press":
                         for (int n = w.Length > 2 ? int.Parse(w[2]) : 1; n > 0; n--)
                         {
@@ -1121,13 +1124,18 @@ namespace PhantasyStar2
         {
             int slot = ((FileSaves)saves).Newest();
             if (slot < 0) { Log("no save to load"); return; }
-            var image = saves.Read(slot);
+            LoadImage(saves.Read(slot), $"save {slot + 1}");
+        }
+
+        /// <summary>Plays on from a save image (a Data Memory slot, or a file: -ps2load FILE).</summary>
+        void LoadImage(byte[] image, string what)
+        {
             NewGame();
-            if (Ps2.ps2_load_from(game.Game, image) == 0) { Log($"save {slot + 1} is damaged"); return; }
+            if (Ps2.ps2_load_from(game.Game, image) == 0) { Log($"{what} is damaged"); return; }
             game.Game.game_mode = (byte)GameMode.Map;
             tileMap = -1;
             { game.BeginMap(); Ps2Art.MapLoaded(); }
-            Log($"loaded save {slot + 1}");
+            Log($"loaded {what}");
         }
 
         /// <summary>Data Memory slots as files in the app's data folder.</summary>
