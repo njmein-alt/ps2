@@ -502,6 +502,8 @@ namespace PhantasyStar2
             new[] { 1.2f, 1.4f, 1.9f, 2.3f, 2.3f },         // Shir
         };
         const float HandUp = 1.9f;          // the slash clip with the arm up
+        const float RunFor = 0.6f;          // seconds a member runs out to strike (Ps2TestScene.Run3D)
+        const float RunPace = 1.3f;         // the walk clip played that much faster, running
         const float Tick = 4 / 60f;         // a picture of the party's scripts, in seconds
         const float IdleFor = 6f;           // the idle clip's kept part, played there and back
 
@@ -550,11 +552,13 @@ namespace PhantasyStar2
             string wait = f.clips.ContainsKey("idle") ? "idle" : "walk";
             float waitAt = wait == "idle" ? Mathf.PingPong(time + it.slot * 2.7f, Mathf.Min(IdleFor, f.clips["idle"].GetAnimationClip().length) - 0.05f)
                                           : f.clips["walk"].GetAnimationClip().length * 0.25f;
-            // running out to strike: the walk, fast (a stride and a half)
+            // running out to strike: the walk (runAt below 0: -1 - seconds run, at a run's pace;
+            // else how far along, a stride and a half in all)
             if (run > 0.01f && f.clips.ContainsKey("walk"))
             {
                 wait = "walk";
-                waitAt = Mathf.Repeat(runAt * 1.5f, 1) * f.clips["walk"].GetAnimationClip().length;
+                float len = f.clips["walk"].GetAnimationClip().length;
+                waitAt = runAt < 0 ? Mathf.Repeat((-1 - runAt) * RunPace, len) : Mathf.Repeat(runAt * 1.5f, 1) * len;
             }
             // (hurt: no clip - Tripo's sits down; the caller rocks the figure back instead)
             if (it.hurt < 0 && it.attack >= 0 && it.script != null && it.act != 0)
@@ -774,7 +778,7 @@ namespace PhantasyStar2
         /// attack it is (0..1, negative: not attacking), `hurt` and `fallen` (this hit destroys it).
         /// A hero: `homeX`, `homeY` its own place's feet (with `slash`: x, y are where it strikes from), `act` what it does through `attack` (Ps2Gen2Battle.MemberKind: 1 attack, 2 casting,
         /// 3 gun), `hurt` how far through being hit (0..1, negative: not), `fallen`.</summary>
-        public struct Item { public int slot, id, act; public byte[] script; public float st; public float x, y, w, h, attack, hurt; public float nowX, nowY, nowW, nowH; public float homeX, homeY; public int target; public bool hero, slash, fallen; }
+        public struct Item { public int slot, id, act; public byte[] script; public float st; public float x, y, w, h, attack, hurt; public float nowX, nowY, nowW, nowH; public float homeX, homeY, runK; public int target; public bool hero, slash, fallen, running; }
 
         /// <summary>The picture of `items` (null: nothing to show). `original`: the sprites' colours.
         /// `backdrop`: the fight's picture, for the floor and the wall (null: none, the models alone).</summary>
@@ -881,7 +885,12 @@ namespace PhantasyStar2
                     hf.holder.SetActive(true);                               // (a figure switched off takes no pose)
                     // (running out to strike and back: how much, and how far along each way)
                     float run = 0, runAt = 0;
-                    if (it.slash && it.attack >= 0)
+                    if (it.slash && it.attack >= 0 && it.running)
+                    {   // (before the action: run out, at a run's pace)
+                        run = Mathf.SmoothStep(0, 1, it.runK / 0.08f) * (1 - Mathf.SmoothStep(0, 1, (it.runK - 0.9f) / 0.1f));
+                        runAt = -1 - it.runK * RunFor;
+                    }
+                    else if (it.slash && it.attack >= 0)
                     {
                         float a0 = Mathf.Clamp01(it.attack), d0 = a0 < 0.5f ? a0 : 1;     // (out only: home again when it is over, as the sprite)
                         run = Mathf.SmoothStep(0, 1, d0 / 0.02f) * (1 - Mathf.SmoothStep(0, 1, (d0 - 0.16f) / 0.04f));
@@ -906,6 +915,7 @@ namespace PhantasyStar2
                     if (it.slash && it.attack >= 0)
                     {
                         float a = Mathf.Clamp01(it.attack), m = a < 0.5f ? Mathf.SmoothStep(0, 1, a / 0.2f) : 1;
+                        if (it.running) m = Mathf.Lerp(it.runK, Mathf.SmoothStep(0, 1, it.runK), 0.5f);
                         float homeRow = it.homeY + (tall - it.h) * sunk - TestRaise;
                         var to = Floor(it.x, Vanish + (homeRow - Vanish) * it.h / tall, out _);
                         float there = hs;

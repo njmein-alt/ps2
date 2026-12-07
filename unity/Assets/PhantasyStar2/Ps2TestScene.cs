@@ -2672,6 +2672,8 @@ namespace PhantasyStar2
         int shownShot = -1;
         float shotStart;
         const int Lead3D = 24;                  // frames the 3D camera takes to swing round before an action
+        const int Run3D = 36;                   // and a member then takes to run out to strike (3D)
+        int meleeShot = -1;                     // the page whose action is a member's blow with a weapon
 
         void PaintBattle()
         {
@@ -2681,9 +2683,14 @@ namespace PhantasyStar2
             int t = (int)((Time.unscaledTime - shotStart) * 60 * (FastHeld ? 4 : 1));
             // (in 3D the camera first swings round and draws back - the action waits for it)
             int lead = battle.Shot.hasAction && Ps2Art.ThreeD && Ps2Battle3D.Available && motherBrain == null ? t : -1;
-            if (lead >= 0) t = Math.Max(0, t - Lead3D);
+            // (and a member striking with a weapon first runs out to the enemy)
+            int leadAll = Lead3D + (meleeShot == battle.ShotNumber ? Run3D : 0);
+            if (lead >= 0) t = Math.Max(0, t - leadAll);
             battleView.Update(game.Game, battle.Shot, t);
-            if (lead < 0 || lead >= Lead3D) BattleSounds(t);     // (the action's sounds once the swing is done)
+            if (lead >= 0 && battleView.Actor >= 0 && battleView.ActorAnim >= 0 && battleView.ActorAnim < 8)
+                for (int p = 0; p <= Math.Min((int)game.Game.party_count_m1, 3); p++)
+                    if (game.Game.party[p] == battleView.Actor) meleeShot = battle.ShotNumber;
+            if (lead < 0 || lead >= leadAll) BattleSounds(t);     // (the action's sounds once the swing and run are done)
             // the damage boxes change when the hit lands (asm: a $FD hit queues WinID_*EnemyInfo)
             if (battleView.HitLanded && damageShot != battle.ShotNumber && battle.Shot.damage != null)
             {
@@ -2772,6 +2779,8 @@ namespace PhantasyStar2
                                                          act = acting ? Ps2Gen2Battle.MemberKind(battleView.ActorAnim) : 0,
                                                          script = acting ? battleView.ActorScript : null, st = t / (float)Math.Max(1, battleView.ActorTick),
                                                          slash = acting && battleView.ActorAnim >= 0 && battleView.ActorAnim < 8, target = struck,
+                                                         running = lead >= 0 && meleeShot == battle.ShotNumber,
+                                                         runK = lead >= 0 ? Mathf.Clamp01((lead - Lead3D) / (float)Run3D) : 1,
                                                          homeX = pslot >= 0 ? Ps2BattleView.PartySpot(pslot).x : sp.x,
                                                          homeY = (pslot >= 0 ? Ps2BattleView.PartySpot(pslot).y : sp.y) + stand.feet });
                     if (!acting) heroHeld[ch & 7] = (sp.x, sp.y, true);
