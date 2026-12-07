@@ -2710,6 +2710,7 @@ namespace PhantasyStar2
             // goes in layers, as Gen 2's: the backdrop, the models, the party and the effects)
             bool e3d = Ps2Art.ThreeD && motherBrain == null && Ps2Battle3D.Available;
             if (e3d && !g2) g2back = BackTexture("battle");
+            battle3D.Shape = Ps2Gen2Battle.Background(game.Game.map) != null ? Ps2Gen2Battle.Room(game.Game.map) : -1;
             bool hi = g2back != null && motherBrain == null && fadeStage == Fade.None && whiteFade <= 0 && shownKey == ScreenKey();
             enemies3D.Clear();
             battleHi.Clear();

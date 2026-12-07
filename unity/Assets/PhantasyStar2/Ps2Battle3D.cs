@@ -143,29 +143,113 @@ namespace PhantasyStar2
             Isolate();
         }
 
-        /// <summary>The floor (to the back wall) and the back wall, the backdrop thrown on from the camera.</summary>
+        // The room each backdrop picture shows, in the picture's own pixels (320x224), so that the
+        // camera's swing shows its depth. Parts, ';' between them:
+        //   back F        the back wall, its foot on row F (no nearer than row Vanish + 6)
+        //   ceil T F      a ceiling as high as row T is at row F's depth
+        //   left X, right X   a side wall going straight back, meeting the back wall at column X
+        //   block X0 X1 T F   a block standing on the floor, its front on row F from column X0 to X1,
+        //                     row T high, going back to the back wall (walls, pillars, tanks)
+        // From where the camera first stands each part shows just what the picture has there.
+        static readonly Dictionary<int, string> shapes = new Dictionary<int, string>
+        {
+            [-1] = "back 100",                                                  // the original's grid
+            [5] = "back 100", [11] = "back 98", [17] = "back 102", [21] = "back 102", [29] = "back 106", [41] = "back 100",
+            [13] = "back 100; ceil 52 100; left 80; block 80 140 44 101; block 268 380 28 104",       // the grey hall
+            [19] = "back 100; ceil 52 100; left 80; block 80 140 44 101; block 268 380 28 104",
+            [15] = "back 100; ceil 30 100; left 100; block 108 164 48 103; block 262 380 48 103",     // the tanks
+            [25] = "back 99; ceil 50 104; block -60 155 50 104; block 242 380 50 104",                // the dams
+            [45] = "back 99; ceil 50 104; block -60 155 50 104; block 242 380 50 104",
+            [47] = "back 99; ceil 50 104; block -60 155 50 104; block 242 380 50 104",
+            [49] = "back 99; ceil 50 104; block -60 155 50 104; block 242 380 50 104",
+            [31] = "back 99; ceil 30 102; block -60 118 30 102; block 236 380 30 102",                // the temple
+            [33] = "back 99; block -60 90 25 108; block 232 380 25 108",                              // the ice towers
+            [37] = "back 98; ceil 48 98",                                                             // the tower
+            [51] = "back 100; ceil 48 100; left 100; block 284 380 40 104",                           // the ruined hall
+        };
+
+        /// <summary>The backdrop's room (Ps2Gen2Battle.Room; -1 the original's picture).</summary>
+        public int Shape = -1;
+        int builtShape = int.MinValue;
+
+        /// <summary>The room's floor, walls and blocks, the backdrop thrown on from the camera.</summary>
         void BuildGround()
         {
-            float wall = Floor(W / 2f, WallRow, out _).z - Room.z;
-            const float wide = 4000, tall = 4000;
-            var mesh = new Mesh { name = "arena" };
-            mesh.vertices = new[]
-            {
-                new Vector3(-wide, 0, 0), new Vector3(wide, 0, 0), new Vector3(wide, 0, wall), new Vector3(-wide, 0, wall),
-                new Vector3(-wide, 0, wall), new Vector3(wide, 0, wall), new Vector3(wide, tall, wall), new Vector3(-wide, tall, wall),
-            };
-            mesh.normals = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up, Vector3.back, Vector3.back, Vector3.back, Vector3.back };
-            mesh.triangles = new[] { 0, 2, 1, 0, 3, 2, 4, 6, 5, 4, 7, 6 };
-            mesh.RecalculateBounds();
             ground = new GameObject("arena") { layer = Layer };
             ground.transform.SetParent(root.transform, false);
-            ground.AddComponent<MeshFilter>().sharedMesh = mesh;
+            ground.AddComponent<MeshFilter>();
             groundMat = new Material(arena);
             groundMat.SetMatrix("_BaseVP", cam.projectionMatrix * cam.worldToCameraMatrix);
             var mr = ground.AddComponent<MeshRenderer>();
             mr.sharedMaterial = groundMat;
             mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             mr.receiveShadows = true;
+        }
+
+        /// <summary>The picture's point (game pixels) on the upright plane z (room space).</summary>
+        Vector3 AtDepth(float px, float py, float z)
+        {
+            var ray = cam.ViewportPointToRay(new Vector3(px / W, 1 - py / H, 0));
+            return ray.origin + ray.direction * ((Room.z + z - ray.origin.z) / ray.direction.z) - Room;
+        }
+
+        static float Num(string text) => float.Parse(text, System.Globalization.CultureInfo.InvariantCulture);
+
+        /// <summary>Builds the room for Shape (the camera where it first stands).</summary>
+        void ShapeGround()
+        {
+            builtShape = Shape;
+            if (!shapes.TryGetValue(Shape, out var spec)) spec = shapes[-1];
+            const float wide = 4000, tall = 4000, near = -400;
+            float Depth(float row) => Floor(W / 2f, Mathf.Max(row, Vanish + 6), out _).z - Room.z;
+            float back = Depth(WallRow), roof = tall;
+            var parts = new List<string[]>();
+            foreach (var part in spec.Split(';'))
+            {
+                var a = part.Trim().Split(' ');
+                parts.Add(a);
+                if (a[0] == "back") back = Depth(Num(a[1]));
+            }
+            foreach (var a in parts)
+                if (a[0] == "ceil") roof = AtDepth(W / 2f, Num(a[1]), Depth(Num(a[2]))).y;
+            var v = new List<Vector3>(); var n = new List<Vector3>(); var t = new List<int>();
+            void Quad(Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, Vector3 normal)
+            {
+                int b = v.Count;
+                v.Add(p0); v.Add(p1); v.Add(p2); v.Add(p3);
+                for (int k = 0; k < 4; k++) n.Add(normal);
+                t.Add(b); t.Add(b + 1); t.Add(b + 2); t.Add(b); t.Add(b + 2); t.Add(b + 3);
+            }
+            Quad(new Vector3(-wide, 0, near), new Vector3(-wide, 0, back), new Vector3(wide, 0, back), new Vector3(wide, 0, near), Vector3.up);
+            Quad(new Vector3(-wide, 0, back), new Vector3(-wide, roof, back), new Vector3(wide, roof, back), new Vector3(wide, 0, back), Vector3.back);
+            if (roof < tall)
+                Quad(new Vector3(-wide, roof, near), new Vector3(wide, roof, near), new Vector3(wide, roof, back), new Vector3(-wide, roof, back), Vector3.down);
+            foreach (var a in parts)
+            {
+                if (a[0] == "left" || a[0] == "right")
+                {
+                    float x = AtDepth(Num(a[1]), Vanish + 6, back).x;
+                    var normal = a[0] == "left" ? Vector3.right : Vector3.left;
+                    Quad(new Vector3(x, 0, near), new Vector3(x, roof, near), new Vector3(x, roof, back), new Vector3(x, 0, back), normal);
+                }
+                else if (a[0] == "block")
+                {
+                    float x0 = Num(a[1]), x1 = Num(a[2]), top = Num(a[3]), foot = Num(a[4]);
+                    float z = Mathf.Min(Depth(foot), back - 1);
+                    var l = AtDepth(x0, top, z); var r = AtDepth(x1, top, z);
+                    float y = Mathf.Min(l.y, roof);
+                    Quad(new Vector3(l.x, 0, z), new Vector3(l.x, y, z), new Vector3(r.x, y, z), new Vector3(r.x, 0, z), Vector3.back);
+                    Quad(new Vector3(l.x, 0, back), new Vector3(l.x, y, back), new Vector3(l.x, y, z), new Vector3(l.x, 0, z), Vector3.left);
+                    Quad(new Vector3(r.x, 0, z), new Vector3(r.x, y, z), new Vector3(r.x, y, back), new Vector3(r.x, 0, back), Vector3.right);
+                    Quad(new Vector3(l.x, y, z), new Vector3(l.x, y, back), new Vector3(r.x, y, back), new Vector3(r.x, y, z), Vector3.up);
+                }
+            }
+            var mesh = new Mesh { name = "arena " + Shape };
+            mesh.SetVertices(v); mesh.SetNormals(n); mesh.SetTriangles(t, 0);
+            mesh.RecalculateBounds();
+            var mf = ground.GetComponent<MeshFilter>();
+            if (mf.sharedMesh != null) Object.Destroy(mf.sharedMesh);
+            mf.sharedMesh = mesh;
         }
 
         /// <summary>Where the picture's point (game pixels) is on the floor, and how many units a
@@ -809,6 +893,7 @@ namespace PhantasyStar2
             if (ground != null)
             {
                 ground.SetActive(backdrop != null);
+                if (builtShape != Shape) ShapeGround();
                 groundMat.mainTexture = backdrop;
                 groundMat.SetColor("_Tint", tint);
             }

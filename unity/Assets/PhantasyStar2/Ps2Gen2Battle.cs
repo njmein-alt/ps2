@@ -285,6 +285,9 @@ namespace PhantasyStar2
             Set(51, 1, 2);                                   // Skure
         }
 
+        /// <summary>The battle room (its picture's number) of map `map`.</summary>
+        public static int Room(int map) => rooms.TryGetValue(map, out var r) ? r : 5;
+
         /// <summary>The battle background for a battle on map `map` in the Gen 2 mode, or null.</summary>
         public static Texture2D Background(int map)
         {
