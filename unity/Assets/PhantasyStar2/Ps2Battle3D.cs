@@ -885,16 +885,24 @@ namespace PhantasyStar2
                     var hp = Floor(it.slash ? it.homeX : it.x, (it.slash ? it.homeY : it.y) + (tall - it.h) * sunk - TestRaise, out float hu);
                     float hs = tall * hu / Mathf.Max(0.001f, hf.size.y);
                     heroHome[it.slot] = hp;
-                    // A blow with a weapon in the hand: the sprite stands at the enemy, far smaller than
-                    // in its own place - the enemies are a long way off. So the figure, the size it is,
-                    // goes out to the enemy it strikes, close enough for the blade to reach it, and back.
+                    // A blow with a weapon in the hand: the figure goes out to the enemy it strikes, close
+                    // enough for the blade to reach it, and back; there it is as tall as the sprite is
+                    // beside the enemy in the 2D picture (Gen 2's pictures of the party half as tall again).
                     if (it.slash && it.attack >= 0)
                     {
                         float a = Mathf.Clamp01(it.attack), m = Mathf.SmoothStep(0, 1, Mathf.Min(a, 1 - a) / 0.2f);
                         float homeRow = it.homeY + (tall - it.h) * sunk - TestRaise;
                         var to = Floor(it.x, Vanish + (homeRow - Vanish) * it.h / tall, out _);
-                        if (StrikeAt(items, it, original, hf.size.z * hs, out var at)) to = at;
+                        float there = hs;
+                        float Sized(Vector3 q) => it.h * (original ? 1f : 1.5f) * Vector3.Dot(q - cam.transform.position, cam.transform.forward) / Focal / Mathf.Max(0.001f, hf.size.y);
+                        if (StrikeAt(items, it, original, hf.size.z * hs, out var at))
+                        {
+                            there = Sized(at);
+                            if (StrikeAt(items, it, original, hf.size.z * there, out at)) { to = at; there = Sized(at); }
+                        }
+                        else there = Sized(to);
                         hp = Vector3.Lerp(hp, to, m);
+                        hs = Mathf.Lerp(hs, there, m);
                     }
                     // (no clip for what it does: a lean)
                     float lean = it.attack >= 0 && it.act == 0 ? Mathf.Sin(it.attack * Mathf.PI) : 0;
