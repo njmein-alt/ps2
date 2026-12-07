@@ -5,11 +5,14 @@
 // Resources/Ps23D (e_SHAPE.glb, e_ID_c / e_ID_o textures, e_SHAPE_n normal maps) and
 // enemy_models.txt says, a line an enemy: its number, its texture's name, its shape's name.
 //
-// The models stand in a small room of their own (a layer no other camera sees), seen from the
-// front by an orthographic camera that looks at the 320 x 224 picture of the fight: each model's
-// feet where the sprite's are, the sprite's size, a little turn to and fro so it reads as solid.
-// The party stands the same way, seen from behind: the heroes' models (p_N, as on the map), the
-// walk's standing pose, the slash played through a fighting attack.
+// The models stand in an arena of their own (a layer no other camera sees): a floor and a back
+// wall with the fight's backdrop picture thrown onto them from the camera (Ps2Arena.shader), so
+// the picture is the one the 2D fight shows, but the figures stand on it at their depth and
+// their shadows fall on it. The camera has depth; it looks at the 320 x 224 picture of the fight:
+// each model's feet where the sprite's are (the row gives how far away it stands), the sprite's
+// size, a little turn to and fro.
+// The party stands the same way, seen from behind and nearer: the heroes' models (p_N, as on the
+// map), the walk's standing pose, the slash played through a fighting attack.
 // The picture goes to a RenderTexture that the fight draws under the effects.
 using System.Collections.Generic;
 using UnityEngine;
@@ -26,7 +29,13 @@ namespace PhantasyStar2
 
         struct Entry { public string texture, shape; }
         static Dictionary<int, Entry> table;
-        static Shader litBump, lit;
+        static Shader litBump, lit, arena;
+
+        // The camera: the picture's rows meet at row Vanish, far away; the back wall stands on the
+        // floor at row WallRow (behind the enemies, whose feet are at row 120). One unit is one
+        // pixel where the enemies stand.
+        const float Fov = 30, Vanish = 92, WallRow = 106, EnemyRow = Ps2BattleView.EnemyFloor;
+        static readonly float Focal = H / 2f / Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad);     // (pixels)
 
         /// <summary>Which enemies have a model, from enemy_models.txt; false if the game has none.</summary>
         static bool Load()
@@ -42,6 +51,7 @@ namespace PhantasyStar2
             }
             litBump = Resources.Load<Shader>("Ps23D/Ps2LitBump");
             lit = Resources.Load<Shader>("Ps23D/Ps2Lit");
+            arena = Resources.Load<Shader>("Ps23D/Ps2Arena");
             return table.Count > 0 && litBump != null && litBump.isSupported;
         }
 
@@ -64,6 +74,8 @@ namespace PhantasyStar2
         Camera cam;
         Light sun;
         RenderTexture rt;
+        GameObject ground;              // the floor and the back wall
+        Material groundMat;
         readonly Dictionary<string, (GameObject prefab, Material mat)> models = new Dictionary<string, (GameObject, Material)>();
 
         sealed class Figure
@@ -87,27 +99,66 @@ namespace PhantasyStar2
             cgo.transform.SetParent(root.transform, false);
             cam = cgo.AddComponent<Camera>();
             cam.enabled = false;                                  // drawn by hand, once a frame
-            cam.orthographic = true;
-            cam.orthographicSize = H / 2f;
+            cam.orthographic = false;
+            cam.fieldOfView = Fov;
             cam.aspect = W / (float)H;
-            cam.nearClipPlane = 1; cam.farClipPlane = 2000;
+            cam.nearClipPlane = 4; cam.farClipPlane = 4000;
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0, 0, 0, 0);
             cam.cullingMask = 1 << Layer;
             cam.allowHDR = false;
-            cam.transform.localRotation = Quaternion.Euler(10, 0, 0);
-            cam.transform.localPosition = new Vector3(W / 2f, H / 2f, 0) - cam.transform.forward * 600;
+            // (level with row Vanish; as high over the floor as the enemies' row is below it)
+            cam.transform.localRotation = Quaternion.Euler(Mathf.Atan((H / 2f - Vanish) / Focal) * Mathf.Rad2Deg, 0, 0);
+            cam.transform.localPosition = new Vector3(0, EnemyRow - Vanish, 0);
             var lgo = new GameObject("sun");
             lgo.transform.SetParent(root.transform, false);
             sun = lgo.AddComponent<Light>();
             sun.type = LightType.Directional;
-            sun.intensity = 0.85f;
-            sun.shadows = LightShadows.None;
+            sun.intensity = 1f;
+            sun.shadows = LightShadows.Soft;
+            sun.shadowStrength = 0.5f;
+            sun.shadowBias = 0.05f; sun.shadowNormalBias = 0.4f;
             sun.cullingMask = 1 << Layer;
-            sun.transform.localRotation = Quaternion.Euler(38, -22, 0);
+            sun.transform.localRotation = Quaternion.Euler(40, -42, 0);         // (from the front right: the shadows fall back and left)
             rt = new RenderTexture(W * Scale, H * Scale, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4, filterMode = FilterMode.Bilinear, name = "fight 3D" };
             rt.Create();
+            if (arena != null && arena.isSupported) BuildGround();
             Isolate();
+        }
+
+        /// <summary>The floor (to the back wall) and the back wall, the backdrop thrown on from the camera.</summary>
+        void BuildGround()
+        {
+            float wall = Floor(W / 2f, WallRow, out _).z - Room.z;
+            const float wide = 4000, tall = 4000;
+            var mesh = new Mesh { name = "arena" };
+            mesh.vertices = new[]
+            {
+                new Vector3(-wide, 0, 0), new Vector3(wide, 0, 0), new Vector3(wide, 0, wall), new Vector3(-wide, 0, wall),
+                new Vector3(-wide, 0, wall), new Vector3(wide, 0, wall), new Vector3(wide, tall, wall), new Vector3(-wide, tall, wall),
+            };
+            mesh.normals = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up, Vector3.back, Vector3.back, Vector3.back, Vector3.back };
+            mesh.triangles = new[] { 0, 2, 1, 0, 3, 2, 4, 6, 5, 4, 7, 6 };
+            mesh.RecalculateBounds();
+            ground = new GameObject("arena") { layer = Layer };
+            ground.transform.SetParent(root.transform, false);
+            ground.AddComponent<MeshFilter>().sharedMesh = mesh;
+            groundMat = new Material(arena);
+            groundMat.SetMatrix("_BaseVP", cam.projectionMatrix * cam.worldToCameraMatrix);
+            var mr = ground.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = groundMat;
+            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            mr.receiveShadows = true;
+        }
+
+        /// <summary>Where the picture's point (game pixels) is on the floor, and how many units a
+        /// pixel is at that depth.</summary>
+        Vector3 Floor(float px, float py, out float unit)
+        {
+            var ray = cam.ViewportPointToRay(new Vector3(px / W, 1 - Mathf.Max(py, Vanish + 6) / H, 0));
+            var p = ray.origin + ray.direction * ((Room.y - ray.origin.y) / ray.direction.y);
+            unit = Vector3.Dot(p - cam.transform.position, cam.transform.forward) / Focal;
+            return p;
         }
 
         /// <summary>No other camera sees the room and no other light lights it.</summary>
@@ -279,8 +330,9 @@ namespace PhantasyStar2
         /// sprite's size, how far along its attack it is (0..1, negative: not attacking).</summary>
         public struct Item { public int slot, id; public float x, y, w, h, attack; public bool hero, slash; }
 
-        /// <summary>The picture of `items` (null: nothing to show). `original`: the sprites' colours.</summary>
-        public RenderTexture Draw(List<Item> items, bool original, float time)
+        /// <summary>The picture of `items` (null: nothing to show). `original`: the sprites' colours.
+        /// `backdrop`: the fight's picture, for the floor and the wall (null: none, the models alone).</summary>
+        public RenderTexture Draw(List<Item> items, bool original, float time, Texture backdrop, Color tint)
         {
             if (!Load()) return null;
             if (root == null) Build();
@@ -297,11 +349,11 @@ namespace PhantasyStar2
                     var hf = it.slot >= 0 && it.slot < 4 ? HeroFigure(8 + it.slot, it.id) : null;
                     if (hf == null) continue;
                     Pose(hf, it.slash ? it.attack : -1);
-                    float hs = it.h / Mathf.Max(0.001f, hf.size.y);
-                    const float near = 60;                                   // (nearer the camera than the enemies)
+                    var hp = Floor(it.x, it.y, out float hu);                // (low rows: nearer than the enemies)
+                    float hs = it.h * hu / Mathf.Max(0.001f, hf.size.y);
                     float lean = !it.slash && it.attack >= 0 ? Mathf.Sin(it.attack * Mathf.PI) : 0;
                     hf.holder.SetActive(true);
-                    hf.holder.transform.position = Room + new Vector3(it.x, H - it.y + near * Mathf.Tan(10 * Mathf.Deg2Rad), -near);
+                    hf.holder.transform.position = hp;
                     hf.holder.transform.localRotation = Quaternion.Euler(-lean * 8, 0, 0);
                     hf.holder.transform.localScale = Vector3.one * hs;
                     any = true;
@@ -310,20 +362,39 @@ namespace PhantasyStar2
                 var f = it.slot >= 0 && it.slot < 8 && table.TryGetValue(it.id, out var e) ? FigureFor(it.slot, e, original) : null;
                 if (f == null) continue;
                 // the sprite's box is the model's: as large as fits it, standing on the sprite's feet
-                float s = Mathf.Min(it.w / Mathf.Max(0.001f, f.size.x), it.h / Mathf.Max(0.001f, f.size.y));
+                // (its feet above the enemies' row: it is off the floor, not further away)
+                var p = Floor(it.x, Mathf.Max(it.y, EnemyRow), out float u);
+                float s = Mathf.Min(it.w / Mathf.Max(0.001f, f.size.x), it.h / Mathf.Max(0.001f, f.size.y)) * u;
                 float lunge = it.attack >= 0 ? Mathf.Sin(it.attack * Mathf.PI) : 0;
                 float sway = Mathf.Sin(time * 1.3f + it.slot * 1.7f) * 14 + lunge * 18;
-                float bob = Mathf.Sin(time * 2.1f + it.slot * 0.9f) * 0.015f * it.h;
+                float bob = Mathf.Sin(time * 2.1f + it.slot * 0.9f) * 0.015f * it.h + Mathf.Max(0, EnemyRow - it.y);
+                var toCam = cam.transform.position - p; toCam.y = 0;
                 f.holder.SetActive(true);
-                f.holder.transform.position = Room + new Vector3(it.x, H - it.y + bob, -lunge * 24);
+                f.holder.transform.position = p + Vector3.up * (bob * u) + toCam * (0.1f * lunge);       // (a lunge: nearer)
                 f.holder.transform.localRotation = Quaternion.Euler(0, sway, 0);
-                f.holder.transform.localScale = Vector3.one * s * (1 + 0.12f * lunge);
+                f.holder.transform.localScale = Vector3.one * s;
                 any = true;
             }
             if (!any) { root.SetActive(false); return null; }
+            if (ground != null)
+            {
+                ground.SetActive(backdrop != null);
+                groundMat.mainTexture = backdrop;
+                groundMat.SetColor("_Tint", tint);
+            }
+            // the shadows: as far as the back wall, whatever the map's own 3D scene set
+            var q = (QualitySettings.shadows, QualitySettings.shadowDistance, QualitySettings.shadowCascades,
+                     QualitySettings.shadowResolution, QualitySettings.shadowCascade2Split);
+            QualitySettings.shadows = ShadowQuality.All;
+            QualitySettings.shadowDistance = 900;
+            QualitySettings.shadowCascades = 2;
+            QualitySettings.shadowCascade2Split = 0.25f;
+            QualitySettings.shadowResolution = ShadowResolution.VeryHigh;
             cam.targetTexture = rt;
             cam.Render();
             cam.targetTexture = null;
+            (QualitySettings.shadows, QualitySettings.shadowDistance, QualitySettings.shadowCascades,
+             QualitySettings.shadowResolution, QualitySettings.shadowCascade2Split) = q;
             return rt;
         }
 

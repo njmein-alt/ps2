@@ -2792,7 +2792,10 @@ namespace PhantasyStar2
                 }
             }
             // the models, under the party and the effects
-            if (hi && enemies3D.Count > 0 && battle3D.Draw(enemies3D, !Ps2Art.Gen2, Time.unscaledTime) is RenderTexture models3D)
+            // (the models' arena shows the backdrop itself: red as the picture goes while the party is hurt)
+            if (hi && enemies3D.Count > 0 &&
+                battle3D.Draw(enemies3D, !Ps2Art.Gen2, Time.unscaledTime, battleView.RedFlash && !g2 ? RedBattleBack() : g2back,
+                              battleView.RedFlash && g2 ? new Color(1f, 0.3f, 0.3f, 1f) : Color.white) is RenderTexture models3D)
                 battleHi.Insert(0, (models3D, new Rect(0, 0, 1, 1), new Rect(0, 0, W, H)));
             else battle3D.Hide();
             if (Ps2Art.FillScreen)
