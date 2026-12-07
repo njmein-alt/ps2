@@ -62,3 +62,18 @@ Sheet: model, then sprite, per enemy.
 ## Enemy p
 p (same sprite outline and HD views as a, only recoloured) has no Tripo model of its own:
 `models/p.glb` = recolour of a (HD colours), `models-original/p.glb` = sprite colours.
+
+## Gen 2 colour set (`models-gen2/`, `groups_gen2.jpg`)
+35 files (h2 and m2 included: in Gen 2 they have their own colours). Coloured like the flat Gen 2
+battle art the game shows (the standing pose in `unity/.../Resources/Ps2Gen2/enemy_<N>.png.bytes`,
+N = the enemy number from `tripo/objects.csv`, e.g. f = 1 fire ant, a = 2 armour ant, p = 3 pinch
+ant). Made with `tools/gen2_poses.py` (cuts the poses) then `recolour_enemy.py base.glb out.glb
+<views>/<base>/front.png <pose>.png`, same fitting as the original set (mask IoU 0.50-0.91).
+
+Use `models-gen2/` for Gen 2 graphics and `models-original/` for original graphics.
+`models/` keeps the colours of the HD views, which do NOT match Gen 2 (e.g. the views have the
+fire ant green, Gen 2 has it gold-brown).
+
+Shape differences in Gen 2 (colours match, shape does not):
+- i2, t2, w3: a walking gun mech in Gen 2; our models are the original's pods.
+- c2, m2, h2: Gen 2 has three figures (c2 body only, m2 mushroom only, h2 both); ours is one model (both).
