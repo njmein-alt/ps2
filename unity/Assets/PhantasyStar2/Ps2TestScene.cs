@@ -2743,8 +2743,7 @@ namespace PhantasyStar2
                     int pslot = -1;
                     for (int p = 0; p <= Math.Min((int)game.Game.party_count_m1, 3); p++) if (game.Game.party[p] == ch) pslot = p;
                     // (the standing frame's picture: its height, and its feet below the slot's point, behind the boxes)
-                    if (!heroTall.TryGetValue(sp.sheet, out var stand))
-                        heroTall[sp.sheet] = stand = Ps2Art.BattleInk(new BattleSprite { sheet = sp.sheet, frame = 0, anchor = BattleAnchor.PartyOrigin }, out _, out float fy, out _, out int th) ? (fy, th) : (0f, 64);
+                    var stand = HeroStand(sp.sheet);
                     bool acting = battleView.Actor == ch && t < battleView.ActorEnd;
                     enemies3D.Add(new Ps2Battle3D.Item { hero = true, slot = pslot, id = ch, x = sp.x, y = sp.y + stand.feet, h = stand.tall,
                                                          attack = acting ? t / (float)Math.Max(1, battleView.ActorEnd) : -1,
@@ -2791,6 +2790,19 @@ namespace PhantasyStar2
                     if (Ps2Gen2Battle.PlaceTech(tech, fcell, fx, fy, out var fat, out var ftex, out var fuv)) battleHi.Add((ftex, fuv, fat));
                 }
             }
+            // The 3D mode keeps the whole party on the field: the original shows a member only while
+            // orders are given, on their turn and when aimed at. The others stand in their places;
+            // one who has fallen lies there.
+            if (hi && e3d)
+                for (int p = 0; p <= Math.Min((int)game.Game.party_count_m1, 3); p++)
+                {
+                    int ch = game.Game.party[p];
+                    if (!Ps2Battle3D.HasHero(ch) || enemies3D.Exists(i => i.hero && i.id == ch)) continue;
+                    var (px, py) = Ps2BattleView.PartySpot(p);
+                    var stand = HeroStand("bparty_" + ch);
+                    enemies3D.Add(new Ps2Battle3D.Item { hero = true, slot = p, id = ch, x = px, y = py + stand.feet, h = stand.tall, attack = -1,
+                                                         fallen = game.GetChar(ch).hp == 0 });
+                }
             // the models, under the party and the effects
             // (the models' arena shows the backdrop itself: red as the picture goes while the party is hurt)
             if (hi && enemies3D.Count > 0 &&
@@ -2820,6 +2832,14 @@ namespace PhantasyStar2
 
         Texture2D battleBack;
         bool battleRed;
+
+        /// <summary>A member's standing picture: how far its feet are below the slot's point, and its height.</summary>
+        (float feet, float tall) HeroStand(string sheet)
+        {
+            if (!heroTall.TryGetValue(sheet, out var stand))
+                heroTall[sheet] = stand = Ps2Art.BattleInk(new BattleSprite { sheet = sheet, frame = 0, anchor = BattleAnchor.PartyOrigin }, out _, out float fy, out _, out int th) ? (fy, th) : (0f, 64);
+            return stand;
+        }
 
         void PaintScene()
         {

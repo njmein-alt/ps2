@@ -1,4 +1,4 @@
-﻿// Ps2Build.cs - builds the Android APK (PS2 > Build Android APK, or ps2cs/build-apk.ps1).
+// Ps2Build.cs - builds the Android APK (PS2 > Build Android APK, or ps2cs/build-apk.ps1).
 //
 // 64-bit (IL2CPP, ARM64), portrait, signed with Unity's debug key: for installing by hand
 // (adb install, or copying the file to the phone), not for a store. The APK goes to
@@ -27,8 +27,8 @@ namespace PhantasyStar2.EditorTools
             PlayerSettings.productName = "Phantasy Star II";
             PlayerSettings.companyName = "PS2 Remake";
             // raise both with each APK handed out, so Android installs it over the last one
-            PlayerSettings.bundleVersion = "0.104";
-            PlayerSettings.Android.bundleVersionCode = 104;
+            PlayerSettings.bundleVersion = "0.105";
+            PlayerSettings.Android.bundleVersionCode = 105;
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.ps2remake.game");
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;

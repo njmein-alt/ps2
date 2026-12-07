@@ -328,7 +328,7 @@ namespace PhantasyStar2
 
         /// <summary>An enemy to draw: its slot and number, where its feet are (game pixels), the
         /// sprite's size, how far along its attack it is (0..1, negative: not attacking).</summary>
-        public struct Item { public int slot, id; public float x, y, w, h, attack; public bool hero, slash; }
+        public struct Item { public int slot, id; public float x, y, w, h, attack; public bool hero, slash, fallen; }
 
         /// <summary>The picture of `items` (null: nothing to show). `original`: the sprites' colours.
         /// `backdrop`: the fight's picture, for the floor and the wall (null: none, the models alone).</summary>
@@ -359,7 +359,8 @@ namespace PhantasyStar2
                     float lean = !it.slash && it.attack >= 0 ? Mathf.Sin(it.attack * Mathf.PI) : 0;
                     hf.holder.SetActive(true);
                     hf.holder.transform.position = hp;
-                    hf.holder.transform.localRotation = Quaternion.Euler(-lean * 8, 0, 0);
+                    // (fallen: lying where they stood, head away)
+                    hf.holder.transform.localRotation = it.fallen ? Quaternion.Euler(84, 0, 0) : Quaternion.Euler(-lean * 8, 0, 0);
                     hf.holder.transform.localScale = Vector3.one * hs;
                     any = true;
                     continue;
