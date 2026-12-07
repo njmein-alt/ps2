@@ -349,8 +349,13 @@ namespace PhantasyStar2
                     var hf = it.slot >= 0 && it.slot < 4 ? HeroFigure(8 + it.slot, it.id) : null;
                     if (hf == null) continue;
                     Pose(hf, it.slash ? it.attack : -1);
-                    var hp = Floor(it.x, it.y, out float hu);                // (low rows: nearer than the enemies)
-                    float hs = it.h * hu / Mathf.Max(0.001f, hf.size.y);
+                    // The sprites are short and broad, and stand half behind the boxes; a model as tall as
+                    // one looks small beside it. So it is larger, its feet lower (behind the boxes, nearer
+                    // than the enemies), its head a little over where the sprite's is.
+                    const float larger = 1.9f;
+                    float tall = it.h * larger;
+                    var hp = Floor(it.x, it.y + (tall - it.h) * 0.8f, out float hu);
+                    float hs = tall * hu / Mathf.Max(0.001f, hf.size.y);
                     float lean = !it.slash && it.attack >= 0 ? Mathf.Sin(it.attack * Mathf.PI) : 0;
                     hf.holder.SetActive(true);
                     hf.holder.transform.position = hp;
