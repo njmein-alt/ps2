@@ -2840,7 +2840,13 @@ namespace PhantasyStar2
             if (hi && enemies3D.Count > 0 &&
                 battle3D.Draw(enemies3D, !Ps2Art.Gen2, Time.unscaledTime, battleView.RedFlash && !g2 ? RedBattleBack() : g2back,
                               battleView.RedFlash && g2 ? new Color(1f, 0.3f, 0.3f, 1f) : Color.white) is RenderTexture models3D)
-                battleHi.Insert(0, (models3D, new Rect(0, 0, 1, 1), new Rect(0, 0, W, H)));
+            {
+                // (the party's legs go down behind the boxes: with the boxes up, nothing of the figures
+                // shows below them - the picture's last rows are the backdrop's)
+                bool boxes = !(battle.Message != null && (!battleView.Finished || Ps2Battle3D.HeroFalling));
+                float rows = boxes ? 216 : H;
+                battleHi.Insert(0, (models3D, new Rect(0, 1 - rows / H, 1, rows / H), new Rect(0, 0, W, rows)));
+            }
             else battle3D.Hide();
             if (Ps2Art.FillScreen)
             {

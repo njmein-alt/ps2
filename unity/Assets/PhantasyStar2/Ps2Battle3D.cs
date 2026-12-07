@@ -655,9 +655,11 @@ namespace PhantasyStar2
                     // The sprites are short and broad, and stand half behind the boxes; a model as tall as
                     // one looks small beside it. So it is larger, its feet lower (behind the boxes, nearer
                     // than the enemies), its head a little over where the sprite's is.
-                    const float larger = 1.9f;
+                    // (Gen 2's pictures of the party are far larger than the sprites, cut off at the waist
+                    // by the boxes: the figures are as broad as those)
+                    float larger = original ? 1.9f : 3.0f, sunk = original ? 0.8f : 0.87f;
                     float tall = it.h * larger;
-                    var hp = Floor(it.slash ? it.homeX : it.x, (it.slash ? it.homeY : it.y) + (tall - it.h) * 0.8f - TestRaise, out float hu);
+                    var hp = Floor(it.slash ? it.homeX : it.x, (it.slash ? it.homeY : it.y) + (tall - it.h) * sunk - TestRaise, out float hu);
                     float hs = tall * hu / Mathf.Max(0.001f, hf.size.y);
                     // A blow with a weapon in the hand: the sprite stands at the enemy, far smaller than
                     // in its own place - the enemies are a long way off. So the figure, the size it is,
@@ -665,7 +667,7 @@ namespace PhantasyStar2
                     if (it.slash && it.attack >= 0)
                     {
                         float a = Mathf.Clamp01(it.attack), m = Mathf.SmoothStep(0, 1, Mathf.Min(a, 1 - a) / 0.12f);
-                        float homeRow = it.homeY + (tall - it.h) * 0.8f - TestRaise;
+                        float homeRow = it.homeY + (tall - it.h) * sunk - TestRaise;
                         hp = Vector3.Lerp(hp, Floor(it.x, Vanish + (homeRow - Vanish) * it.h / tall, out _), m);
                     }
                     // (no clip for what it does: a lean)
