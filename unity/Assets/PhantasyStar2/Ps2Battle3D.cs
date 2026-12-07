@@ -648,7 +648,90 @@ namespace PhantasyStar2
 
         /// <summary>The picture of `items` (null: nothing to show). `original`: the sprites' colours.
         /// `backdrop`: the fight's picture, for the floor and the wall (null: none, the models alone).</summary>
-        public RenderTexture Draw(List<Item> items, bool original, float time, Texture backdrop, Color tint)
+        /// <summary>A shot on its way: from a member (`from`: their place in the party) to an enemy
+        /// (`to`: its slot), `k` how far along (0..1; a slasher 1..2 on its way back), `key` the
+        /// action's (the muzzle is where the hand was when it went off).</summary>
+        public struct Shot { public int from, to, key; public float k; public bool slasher; }
+
+        readonly List<GameObject> shotObjects = new List<GameObject>();
+        readonly Dictionary<int, Vector3> muzzles = new Dictionary<int, Vector3>();
+        int muzzleKey = -1;
+        Material boltMat, discMat;
+
+        GameObject ShotObject(int i, bool disc)
+        {
+            while (shotObjects.Count <= i) shotObjects.Add(null);
+            var go = shotObjects[i];
+            if (go != null && go.name == (disc ? "disc" : "bolt")) return go;
+            if (go != null) Object.Destroy(go);
+            go = GameObject.CreatePrimitive(disc ? PrimitiveType.Cylinder : PrimitiveType.Capsule);
+            go.name = disc ? "disc" : "bolt";
+            Object.Destroy(go.GetComponent<Collider>());
+            go.layer = Layer;
+            go.transform.SetParent(root.transform, false);
+            if (boltMat == null && lit != null)
+            {
+                boltMat = new Material(lit) { color = new Color(1f, 0.95f, 0.55f) };
+                boltMat.SetColor("_Flash", new Color(0.9f, 0.7f, 0.15f, 0));
+                discMat = new Material(lit) { color = new Color(0.8f, 0.85f, 0.95f) };
+                discMat.SetColor("_Flash", new Color(0.25f, 0.25f, 0.3f, 0));
+            }
+            var r = go.GetComponent<MeshRenderer>();
+            r.sharedMaterial = disc ? discMat : boltMat;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            shotObjects[i] = go;
+            return go;
+        }
+
+        /// <summary>A gun's shot flies from the hand to each enemy it is aimed at; a slasher spins
+        /// out to them and back. (The original shows only the hit, at the enemy.)</summary>
+        void Shots(List<Shot> shots, float time)
+        {
+            int n = 0;
+            if (shots != null)
+                foreach (var sh in shots)
+                {
+                    var hero = sh.from >= 0 && sh.from < 4 ? figures[8 + sh.from] : null;
+                    var foe = sh.to >= 0 && sh.to < 8 ? figures[sh.to] : null;
+                    if (hero == null || foe == null || !hero.holder.activeSelf) continue;
+                    var aim = foe.holder.transform.position + Vector3.up * (foe.size.y * foe.holder.transform.localScale.y * 0.5f);
+                    if (sh.key != muzzleKey) { muzzles.Clear(); muzzleKey = sh.key; }
+                    int mk = sh.from * 8 + sh.to;
+                    if (!muzzles.TryGetValue(mk, out var muzzle))
+                    {   // (the hand nearer the enemy, as the shot goes off)
+                        muzzle = hero.holder.transform.position + Vector3.up * (hero.size.y * hero.holder.transform.localScale.y * 0.6f);
+                        if (hero.arms != null && hero.arms.Length > 0)
+                        {
+                            var (rh, lh, _, _) = hero.arms[hero.arms.Length - 1];
+                            muzzle = (rh.position - aim).sqrMagnitude < (lh.position - aim).sqrMagnitude ? rh.position : lh.position;
+                        }
+                        muzzles[mk] = muzzle;
+                    }
+                    bool back = sh.slasher && sh.k >= 1;
+                    float k = Mathf.Clamp01(back ? sh.k - 1 : sh.k);
+                    Vector3 a = back ? aim : muzzle, b = back ? muzzle : aim;
+                    // a slasher: one blade, spinning flat; a shot: a ball of light and a trail of smaller ones
+                    for (int tr = 0; tr < (sh.slasher ? 1 : 4); tr++)
+                    {
+                        float kk = k - tr * 0.07f;
+                        if (kk < 0) break;
+                        var pos = Vector3.Lerp(a, b, sh.slasher ? Mathf.SmoothStep(0, 1, kk) : kk);
+                        float px = Vector3.Dot(pos - cam.transform.position, cam.transform.forward) / Focal;     // (units a pixel there)
+                        var go = ShotObject(n++, sh.slasher);
+                        go.SetActive(true);
+                        go.transform.position = pos;
+                        if (sh.slasher)
+                        {   // tipped toward the camera
+                            go.transform.rotation = Quaternion.Euler(-60, 0, 0) * Quaternion.Euler(0, time * 1400, 0);
+                            go.transform.localScale = new Vector3(14 * px, 0.6f * px, 14 * px);
+                        }
+                        else go.transform.localScale = Vector3.one * (9 - tr * 2) * px;
+                    }
+                }
+            for (int i = n; i < shotObjects.Count; i++) if (shotObjects[i] != null) shotObjects[i].SetActive(false);
+        }
+
+        public RenderTexture Draw(List<Item> items, bool original, float time, Texture backdrop, Color tint, List<Shot> shots = null)
         {
             if (!Load()) return null;
             if (root == null) Build();
@@ -706,11 +789,15 @@ namespace PhantasyStar2
                 // the sprite's box is the model's: as large as fits it, standing on the sprite's feet
                 // (its feet above the enemies' row: it is off the floor, not further away)
                 var p = Floor(it.x, Mathf.Max(it.y, EnemyRow), out float u);
-                float s = Mathf.Min(it.w / Mathf.Max(0.001f, f.size.x), it.h / Mathf.Max(0.001f, f.size.y)) * u;
+                // (between fitting its width and its height: the models are seen lower down than the
+                // pictures, so one as wide as the picture looks smaller than it)
+                float fw = it.w / Mathf.Max(0.001f, f.size.x), fh = it.h / Mathf.Max(0.001f, f.size.y);
+                float s = Mathf.Min(Mathf.Sqrt(fw * fh), 1.35f * Mathf.Min(fw, fh)) * u;
                 Move(f, it, time, p, u, s);
                 any = true;
             }
             if (!any) { root.SetActive(false); return null; }
+            Shots(shots, time);
             if (ground != null)
             {
                 ground.SetActive(backdrop != null);

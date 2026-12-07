@@ -2647,6 +2647,7 @@ namespace PhantasyStar2
         readonly Ps2Battle3D battle3D = new Ps2Battle3D();
         readonly Dictionary<string, (float feet, float tall)> heroTall = new Dictionary<string, (float, float)>();
         readonly List<Ps2Battle3D.Item> enemies3D = new List<Ps2Battle3D.Item>();
+        readonly List<Ps2Battle3D.Shot> shots3D = new List<Ps2Battle3D.Shot>();
         Color32? backdrop;
 
         /// <summary>The battle picture's backdrop: its commonest colour.</summary>
@@ -2835,11 +2836,30 @@ namespace PhantasyStar2
                                                          hurt = hurt ? Mathf.Clamp01((t - battleView.HitAt) / (float)Ps2BattleView.HurtFrames) : -1,
                                                          fallen = game.GetChar(ch).hp == 0 });
                 }
+            // a gun's shot or a slasher on its way, from the shot ($F5) to the hit
+            shots3D.Clear();
+            if (hi && e3d && battle.Shot.hasAction && battleView.Actor >= 0 && battleView.Actor < 8 && battleView.ActorScript != null)
+            {
+                int anim = battleView.ActorAnim, f5 = Array.IndexOf(battleView.ActorScript, (byte)0xF5);
+                bool slasher = anim == 9;
+                if ((anim == 8 || anim == 11 || slasher) && f5 >= 0)
+                {
+                    int at = f5 * battleView.ActorTick, hit = Math.Max(at + (slasher ? 8 : 16), battleView.HitAt);
+                    float k = (t - at) / (float)(hit - at);
+                    int from = -1;
+                    for (int p = 0; p <= Math.Min((int)game.Game.party_count_m1, 3); p++) if (game.Game.party[p] == battleView.Actor) from = p;
+                    int aimed = battle.Shot.hurt | battle.Shot.healed | battle.Shot.action.targets;
+                    if (from >= 0 && k >= 0 && k < (slasher ? 2 : 1))
+                        for (int e = 0; e < 8; e++)
+                            if ((aimed & (1 << (8 + e))) != 0)
+                                shots3D.Add(new Ps2Battle3D.Shot { from = from, to = e, k = k, slasher = slasher, key = battle.ShotNumber });
+                }
+            }
             // the models, under the party and the effects
             // (the models' arena shows the backdrop itself: red as the picture goes while the party is hurt)
             if (hi && enemies3D.Count > 0 &&
                 battle3D.Draw(enemies3D, !Ps2Art.Gen2, Time.unscaledTime, battleView.RedFlash && !g2 ? RedBattleBack() : g2back,
-                              battleView.RedFlash && g2 ? new Color(1f, 0.3f, 0.3f, 1f) : Color.white) is RenderTexture models3D)
+                              battleView.RedFlash && g2 ? new Color(1f, 0.3f, 0.3f, 1f) : Color.white, shots3D) is RenderTexture models3D)
             {
                 // (the party's legs go down behind the boxes: with the boxes up, nothing of the figures
                 // shows below them - the picture's last rows are the backdrop's)
@@ -2877,6 +2897,16 @@ namespace PhantasyStar2
             float rx = ix, rfeet = ifeet; int rw = iw, rh = ih;
             if (!Ps2Art.BattleInk(Ps2BattleView.EnemyRest(game.Game, slot), out rx, out rfeet, out rw, out rh) || rw <= 0 || rh <= 0)
                 { rx = ix; rfeet = ifeet; rw = iw; rh = ih; }
+            // (with Gen 2's graphics, the size of Gen 2's picture of it standing: the sprite's
+            // pictures are scaled to that)
+            if (Ps2Art.Gen2 && Ps2Gen2Battle.Has(id) && rw > 0 && rh > 0 &&
+                Ps2Gen2Battle.Place(id, Ps2Gen2Battle.Pose(id, 0, 0), Ps2BattleView.EnemyX(game.Game, slot), EnemyFloor, out var gat, out _, out _) &&
+                gat.width > 0 && gat.height > 0)
+            {
+                float sx = gat.width / rw, sy = gat.height / rh;
+                ix = gat.center.x + (ix - rx) * sx; ifeet = gat.yMax + (ifeet - rfeet) * sy; iw = (int)(iw * sx); ih = (int)(ih * sy);
+                rx = gat.center.x; rfeet = gat.yMax; rw = (int)gat.width; rh = (int)gat.height;
+            }
             bool acts = battleView.Actor == 8 + slot && t < battleView.ActorEnd;
             bool hurt = (battleView.EnemyHurt & (1 << slot)) != 0;
             return new Ps2Battle3D.Item
