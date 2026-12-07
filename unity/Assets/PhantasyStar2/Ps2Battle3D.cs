@@ -83,9 +83,11 @@ namespace PhantasyStar2
             public GameObject holder, body;
             public string key;
             public Vector3 size;            // the model's own width, height and depth, as it stands
-            public PlayableGraph graph;     // a hero's: its clips by name (walk, slash, idle, cast, hurt, fall, shoot)
+            public PlayableGraph graph;     // a hero's: its clips by name (walk, slash, idle, fall, fire)
             public readonly Dictionary<string, AnimationClipPlayable> clips = new Dictionary<string, AnimationClipPlayable>();
             public AnimationPlayableOutput output;
+            public AnimationMixerPlayable mixer;                // two clips at a time, one fading into the other
+            public readonly string[] inputs = new string[2];
             public string playing;
             public float fellAt = -1;       // when it was first seen fallen
             // the arm bones, sword side and other, and how each stands at rest (in the chest's frame)
@@ -257,9 +259,11 @@ namespace PhantasyStar2
                 f.graph = PlayableGraph.Create("fight " + key);
                 f.graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
                 f.output = AnimationPlayableOutput.Create(f.graph, "pose", animator);
+                f.mixer = AnimationMixerPlayable.Create(f.graph, 2);
+                f.output.SetSourcePlayable(f.mixer);
                 foreach (var c in all) if (!c.legacy) f.clips[c.name] = AnimationClipPlayable.Create(f.graph, c);
                 FindArms(f);                                                    // (before any clip: as the model was made)
-                Play(f, "walk", walk.length * 0.25f);                           // (the feet together)
+                Show(f, "walk", walk.length * 0.25f);                           // (the feet together)
             }
             // as it stands: feet and middle at the holder's origin
             f.holder.transform.position = Room;
@@ -279,14 +283,33 @@ namespace PhantasyStar2
             figures[index] = null;
         }
 
-        /// <summary>The hero in clip `name` at `time` seconds (past its end: its last pose).</summary>
-        static void Play(Figure f, string name, float time)
+        static void Input(Figure f, int port, string name, float time)
         {
             var c = f.clips[name];
-            if (f.playing != name) { f.output.SetSourcePlayable(c); f.playing = name; }
-            c.SetTime(Mathf.Min(time, c.GetAnimationClip().length - 0.001f));
+            if (f.inputs[port] != name)
+            {
+                if (f.inputs[1 - port] == name) { f.graph.Disconnect(f.mixer, 1 - port); f.inputs[1 - port] = null; }
+                if (f.inputs[port] != null) f.graph.Disconnect(f.mixer, port);
+                f.graph.Connect(c, 0, f.mixer, port);
+                f.inputs[port] = name;
+            }
+            c.SetTime(Mathf.Clamp(time, 0, c.GetAnimationClip().length - 0.001f));
+        }
+
+        /// <summary>The hero in clip `name` at `time` seconds (past its end: its last pose); with
+        /// `over`, that clip at `overTime` faded in over it by `w` (0 none, 1 all). arms: what the
+        /// arms do with the second clip (or the only one): 1 both as the sword arm, 2 changed over.</summary>
+        static void Show(Figure f, string name, float time, string over = null, float overTime = 0, float w = 1, int arms = 0)
+        {
+            if (over == null || over == name || !f.clips.ContainsKey(over)) { over = null; w = arms != 0 ? w : 0; }
+            Input(f, 0, name, time);
+            if (over != null && w > 0.001f) Input(f, 1, over, overTime);
+            float mix = over != null && f.inputs[1] == over ? Mathf.Clamp01(w) : 0;
+            f.mixer.SetInputWeight(0, 1 - mix);
+            f.mixer.SetInputWeight(1, mix);
             f.graph.Evaluate();
-            if (name == "slash") BothHands(f);
+            if (arms != 0) Arms(f, arms, Mathf.Clamp01(w));
+            f.playing = mix > 0.5f ? over : name;
         }
 
         // Tripo's slash swings one arm; the sprite brings the blade over the head in both hands.
@@ -314,18 +337,30 @@ namespace PhantasyStar2
             f.arms = found.ToArray();
         }
 
-        static void BothHands(Figure f)
+        // Tripo's slash swings the left arm. The sprites hold the weapon in the right hand, and
+        // Rolf's sword in both: the arms are mirrored across the chest, the right as the left
+        // (mode 1), or each as the other (mode 2), by `w`.
+        static void Arms(Figure f, int mode, float w)
         {
-            if (f.arms == null || f.chest == null) return;
+            if (f.arms == null || f.chest == null || w <= 0) return;
             var chest = f.chest.rotation;
             var inv = Quaternion.Inverse(chest);
             var n = f.across;
-            foreach (var (r, l, rRest, lRest) in f.arms)        // (shoulder first: each bone's turn from rest, mirrored)
+            Quaternion mirrored(Quaternion now, Quaternion rest, Quaternion otherRest)
             {
-                var d = inv * l.rotation * Quaternion.Inverse(lRest);      // (the clip swings the left arm)
+                var d = inv * now * Quaternion.Inverse(rest);
                 var v = new Vector3(d.x, d.y, d.z);
                 v = 2 * Vector3.Dot(v, n) * n - v;                           // (a turn, seen in a mirror across the chest)
-                r.rotation = chest * new Quaternion(v.x, v.y, v.z, d.w) * rRest;
+                return chest * new Quaternion(v.x, v.y, v.z, d.w) * otherRest;
+            }
+            // (as the clip left them, before any is turned: a bone turned takes those below it along)
+            var was = new (Quaternion r, Quaternion l)[f.arms.Length];
+            for (int i = 0; i < was.Length; i++) was[i] = (f.arms[i].right.rotation, f.arms[i].left.rotation);
+            for (int i = 0; i < was.Length; i++)                // (shoulder first)
+            {
+                var (r, l, rRest, lRest) = f.arms[i];
+                r.rotation = Quaternion.Slerp(was[i].r, mirrored(was[i].l, lRest, rRest), w);
+                if (mode == 2) l.rotation = Quaternion.Slerp(was[i].l, mirrored(was[i].r, rRest, lRest), w);
             }
         }
 
@@ -343,47 +378,65 @@ namespace PhantasyStar2
         }
 
         // An action follows the original's sprite script (AnimBattleCharacter: a picture a tick),
-        // so it takes the time the sprite does and holds what the sprite holds. Each picture has
-        // its moment in the clip (seconds; [0]: standing, before and after); the figure moves
-        // between them over `ease` ticks where the sprite jumps.
-        //   sword: 4, 5 the blade overhead, 6 the swing starting, 7, 8 swung down
-        //   technique, item: 1 standing, 2 the hand out;  gun: 1 standing, 3 aiming
-        static readonly Dictionary<string, (float[] at, float ease)> Keys = new Dictionary<string, (float[], float)>
+        // so it takes the time the sprite does and holds what the sprite holds. The figure waits
+        // as it does (idle), and the action's clip fades in over that while the script shows the
+        // action's pictures, eased over a few ticks where the sprite jumps.
+        //   a weapon in the hand (scripts 0-7): pictures 4 to 8, each with its moment in the slash
+        //     clip (seconds), by character as their sprites differ:
+        //       Rolf: the blade over the head in both hands (4, 5), swinging (6), swung down (7)
+        //       Nei: the claw going up (5), straight up (6), raked down (7, 8)
+        //       Amy, Shir: the knife drawn back (4, 5), high (6), cut down (7)
+        //       Hugh, Kain: the knife drawn back (4-6), thrust out to the side (7)
+        //       Anna: the slasher drawn back (4-6), high (7), thrown down (8)
+        //   a technique, an item, a slasher thrown (10, 12, 9): picture 2, a hand held up - the
+        //     slash clip where the arm is up
+        //   a gun (8, 11): picture 3, the gun levelled - the fire clip, from the shot
+        static readonly float[][] SlashAt =
         {
-            { "slash", (new[] { 0.9f, 0.9f, 0.9f, 0.9f, 1.9f, 2.0f, 2.08f, 2.3f, 2.3f }, 2.5f) },
-            { "cast",  (new[] { 3.2f, 3.2f, 5.0f, 5.0f }, 5f) },
-            { "shoot", (new[] { 0f, 0f, 2.2f, 2.2f }, 6f) },
+            new[] { 1.9f, 2.0f, 2.08f, 2.3f, 2.3f },        // Rolf
+            new[] { 1.2f, 1.65f, 1.9f, 2.3f, 2.45f },       // Nei
+            new[] { 1.5f, 1.5f, 1.8f, 1.9f, 1.9f },         // Rudo
+            new[] { 1.2f, 1.4f, 1.9f, 2.3f, 2.3f },         // Amy
+            new[] { 1.1f, 1.25f, 1.35f, 1.55f, 1.55f },     // Hugh
+            new[] { 1.0f, 1.2f, 1.4f, 1.9f, 2.3f },         // Anna
+            new[] { 1.1f, 1.25f, 1.35f, 1.55f, 1.55f },     // Kain
+            new[] { 1.2f, 1.4f, 1.9f, 2.3f, 2.3f },         // Shir
         };
+        const float HandUp = 1.9f;          // the slash clip with the arm up
+        const float Tick = 4 / 60f;         // a picture of the party's scripts, in seconds
+        const float IdleFor = 6f;           // the idle clip's kept part, played there and back
 
-        /// <summary>The clip's time for a sprite script `st` ticks in.</summary>
-        static float Scripted(string name, byte[] script, float st)
+        /// <summary>The script's pictures around `st` ticks in, averaged over `ease` ticks: how far
+        /// the action's own are showing (w), and their mean moment in the clip (at; -1 none).</summary>
+        static (float w, float at) Scripted(byte[] script, float st, float ease, System.Func<int, float> moment)
         {
-            var (at, ease) = Keys[name];
             int n = 0;
             while (n < script.Length && script[n] != 0xFF && script[n] != 0xFE) n++;
-            float key(int i)
-            {
-                if (i < 0 || i >= n) return at[0];
-                while (i > 0 && script[i] >= 0xE0) i--;             // (a command: the picture before it stays)
-                int v = script[i];
-                return v < at.Length ? at[v] : at[0];
-            }
-            // (the script's steps, averaged over `ease` ticks around now)
             const int Taps = 12;
-            float sum = 0;
-            for (int k = 0; k < Taps; k++) sum += key(Mathf.FloorToInt(st + ((k + 0.5f) / Taps - 0.5f) * ease));
-            return sum / Taps;
+            float sum = 0, hits = 0;
+            for (int k = 0; k < Taps; k++)
+            {
+                int i = Mathf.FloorToInt(st + ((k + 0.5f) / Taps - 0.5f) * ease);
+                if (i < 0 || i >= n) continue;
+                while (i > 0 && script[i] >= 0xE0) i--;             // (a command: the picture before it stays)
+                float m = moment(script[i]);
+                if (m < 0) continue;
+                sum += m; hits++;
+            }
+            return (hits / Taps, hits > 0 ? sum / hits : -1);
         }
 
-        /// <summary>A hero's pose for the item: fallen, hurt, attacking (the slash, the shot or the
-        /// cast played through the attack), or waiting. False: it has no clip for a fall (the
+        /// <summary>A hero's pose for the item: fallen, attacking (the slash, the shot or the raised
+        /// hand, as the sprite's script goes), or waiting. False: it has no clip for a fall (the
         /// figure is laid down instead).</summary>
         static bool Pose(Figure f, Item it, float time)
         {
             if (!f.graph.IsValid()) return false;
+            int who = Mathf.Clamp(it.id, 0, SlashAt.Length - 1);
             if (TestClip != null && f.clips.ContainsKey(TestClip))
             {
-                Play(f, TestClip, TestTime >= 0 ? TestTime : time % f.clips[TestClip].GetAnimationClip().length);
+                Show(f, TestClip, TestTime >= 0 ? TestTime : time % f.clips[TestClip].GetAnimationClip().length,
+                     arms: TestClip == "slash" ? (who == 0 ? 1 : 2) : 0);
                 return true;
             }
             if (!it.fallen) f.fellAt = -1;
@@ -391,18 +444,38 @@ namespace PhantasyStar2
             {
                 if (f.fellAt < 0) f.fellAt = time;
                 if (time - f.fellAt < 1.5f) fallFrame = Time.frameCount;
-                Play(f, "fall", Along(f, "fall", (time - f.fellAt) / 1.2f));
+                Show(f, "fall", Along(f, "fall", (time - f.fellAt) / 1.2f));
                 return true;
             }
+            // waiting: the idle clip's kept part there and back, each member at their own moment
+            string wait = f.clips.ContainsKey("idle") ? "idle" : "walk";
+            float waitAt = wait == "idle" ? Mathf.PingPong(time + it.slot * 2.7f, Mathf.Min(IdleFor, f.clips["idle"].GetAnimationClip().length) - 0.05f)
+                                          : f.clips["walk"].GetAnimationClip().length * 0.25f;
             // (hurt: no clip - Tripo's sits down; the caller rocks the figure back instead)
-            string doing = it.hurt >= 0 || it.attack < 0 || it.script == null ? null : it.slash ? "slash" : it.act == 3 ? "shoot" : it.act == 2 ? "cast" : null;
-            if (doing != null && f.clips.ContainsKey(doing)) Play(f, doing, Scripted(doing, it.script, it.st));
-            else if (f.clips.ContainsKey("idle"))
+            if (it.hurt < 0 && it.attack >= 0 && it.script != null && it.act != 0)
             {
-                float len = f.clips["idle"].GetAnimationClip().length;
-                Play(f, "idle", (time + it.slot * 2.7f) % len);
+                if (it.slash && f.clips.ContainsKey("slash"))
+                {
+                    var at = SlashAt[who];
+                    var (w, t) = Scripted(it.script, it.st, 2.5f, v => v >= 4 && v - 4 < at.Length ? at[v - 4] : -1);
+                    Show(f, wait, waitAt, "slash", t < 0 ? at[0] : t, w, who == 0 ? 1 : 2);
+                    return true;
+                }
+                if (it.act == 3 && f.clips.ContainsKey("fire"))
+                {
+                    int shot = System.Array.IndexOf(it.script, (byte)0xF5);
+                    var (w, _) = Scripted(it.script, it.st, 4f, v => v == 3 ? 0 : -1);
+                    Show(f, wait, waitAt, "fire", (it.st - Mathf.Max(0, shot)) * Tick, w);
+                    return true;
+                }
+                if (f.clips.ContainsKey("slash"))
+                {   // a technique, an item, a slasher: the hand up
+                    var (w, _) = Scripted(it.script, it.st, 5f, v => v == 2 ? 0 : -1);
+                    Show(f, wait, waitAt, "slash", HandUp, w, 2);
+                    return true;
+                }
             }
-            else Play(f, "walk", f.clips["walk"].GetAnimationClip().length * 0.25f);
+            Show(f, wait, waitAt);
             return !it.fallen;
         }
 
@@ -487,7 +560,7 @@ namespace PhantasyStar2
                     var hp = Floor(it.x, it.y + (tall - it.h) * 0.8f - TestRaise, out float hu);
                     float hs = tall * hu / Mathf.Max(0.001f, hf.size.y);
                     // (no clip for what it does: a lean)
-                    float lean = !it.slash && it.attack >= 0 && hf.playing != "shoot" && hf.playing != "cast" ? Mathf.Sin(it.attack * Mathf.PI) : 0;
+                    float lean = it.attack >= 0 && it.act == 0 ? Mathf.Sin(it.attack * Mathf.PI) : 0;
                     if (it.hurt >= 0) lean = -1.6f * Mathf.Sin(Mathf.Clamp01(it.hurt) * Mathf.PI);   // struck: rocked back
                     hf.holder.SetActive(true);
                     hf.holder.transform.position = hp;

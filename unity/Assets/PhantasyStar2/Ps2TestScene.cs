@@ -147,7 +147,9 @@ namespace PhantasyStar2
                     if (n >= 0 && n + 1 < a.Length)
                     {
                         int count = Mathf.Clamp(int.Parse(a[n + 1]), 1, 4);
-                        for (int c = 0; c < count; c++) g.party[c] = (byte)c;
+                        int from = Array.IndexOf(a, "-ps2partyfrom");       // -ps2partyfrom K: starting with character K (0-7)
+                        from = from >= 0 && from + 1 < a.Length ? Mathf.Clamp(int.Parse(a[from + 1]), 0, 8 - count) : 0;
+                        for (int c = 0; c < count; c++) g.party[c] = (byte)(c + from);
                         g.party_count_m1 = (byte)(count - 1);
                     }
                     g.battle.formation = (ushort)int.Parse(a[i + 1]);
