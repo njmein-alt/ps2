@@ -2671,6 +2671,7 @@ namespace PhantasyStar2
         public string BattleInfo => battleView.Info;
         int shownShot = -1;
         float shotStart;
+        const int Lead3D = 24;                  // frames the 3D camera takes to swing round before an action
 
         void PaintBattle()
         {
@@ -2678,8 +2679,11 @@ namespace PhantasyStar2
             // the animation of the page on show, timed from when it came up (60 frames a second)
             if (battle.ShotNumber != shownShot) { shownShot = battle.ShotNumber; shotStart = Time.unscaledTime; }
             int t = (int)((Time.unscaledTime - shotStart) * 60 * (FastHeld ? 4 : 1));
+            // (in 3D the camera first swings round and draws back - the action waits for it)
+            int lead = battle.Shot.hasAction && Ps2Art.ThreeD && Ps2Battle3D.Available && motherBrain == null ? t : -1;
+            if (lead >= 0) t = Math.Max(0, t - Lead3D);
             battleView.Update(game.Game, battle.Shot, t);
-            BattleSounds(t);
+            if (lead < 0 || lead >= Lead3D) BattleSounds(t);     // (the action's sounds once the swing is done)
             // the damage boxes change when the hit lands (asm: a $FD hit queues WinID_*EnemyInfo)
             if (battleView.HitLanded && damageShot != battle.ShotNumber && battle.Shot.damage != null)
             {
@@ -2760,11 +2764,14 @@ namespace PhantasyStar2
                     // (the standing frame's picture: its height, and its feet below the slot's point, behind the boxes)
                     var stand = HeroStand(sp.sheet);
                     bool acting = battleView.Actor == ch && t < battleView.ActorEnd;
+                    // (the enemy struck: the first one aimed at)
+                    int struck = -1;
+                    for (int f = 8; f < 16 && struck < 0; f++) if ((battle.Shot.action.targets & (1 << f)) != 0) struck = f - 8;
                     enemies3D.Add(new Ps2Battle3D.Item { hero = true, slot = pslot, id = ch, x = sp.x, y = sp.y + stand.feet, h = stand.tall,
                                                          attack = acting ? t / (float)Math.Max(1, battleView.ActorEnd) : -1, hurt = -1,
                                                          act = acting ? Ps2Gen2Battle.MemberKind(battleView.ActorAnim) : 0,
                                                          script = acting ? battleView.ActorScript : null, st = t / (float)Math.Max(1, battleView.ActorTick),
-                                                         slash = acting && battleView.ActorAnim >= 0 && battleView.ActorAnim < 8,
+                                                         slash = acting && battleView.ActorAnim >= 0 && battleView.ActorAnim < 8, target = struck,
                                                          homeX = pslot >= 0 ? Ps2BattleView.PartySpot(pslot).x : sp.x,
                                                          homeY = (pslot >= 0 ? Ps2BattleView.PartySpot(pslot).y : sp.y) + stand.feet });
                     if (!acting) heroHeld[ch & 7] = (sp.x, sp.y, true);
@@ -2858,11 +2865,16 @@ namespace PhantasyStar2
                                 shots3D.Add(new Ps2Battle3D.Shot { from = from, to = e, k = k, slasher = slasher, key = battle.ShotNumber });
                 }
             }
-            // The camera swings round the fight through each action (one way, then the other),
+            // Before each action the camera swings round the fight (one way, then the other) and
+            // draws back, so the one acting is in sight where they start; it holds through the action
             // and is back where it was when the action is over.
             // (upright, half as far: the narrow screen would lose the near member and the far enemies)
-            battle3D.Swing = battle.Shot.hasAction && !battleView.Finished && Ps2Art.ThreeD
-                ? (battle.ShotNumber % 2 == 0 ? 1 : -1) * (BattleTall ? 15 : 30) * Mathf.SmoothStep(0, 1, t / (float)Math.Max(1, battleView.EffectsEnd)) : 0;
+            float swung = lead >= 0 && !battleView.Finished ? Mathf.SmoothStep(0, 1, lead / (float)Lead3D) : 0;
+            battle3D.Swing = (battle.ShotNumber % 2 == 0 ? 1 : -1) * (BattleTall ? 15 : 30) * swung;
+            battle3D.Zoom = 1 + (BattleTall ? 0.6f : 0.45f) * swung;
+            battle3D.ActorSlot = -1;
+            for (int p = 0; p <= Math.Min((int)game.Game.party_count_m1, 3); p++)
+                if (battle.Shot.hasAction && battleView.Actor >= 0 && game.Game.party[p] == battleView.Actor) battle3D.ActorSlot = p;
             // the models, under the party and the effects, over the whole screen
             // (the models' arena shows the backdrop itself: red as the picture goes while the party is hurt)
             {

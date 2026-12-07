@@ -75,8 +75,12 @@ namespace PhantasyStar2
         (Vector3 pos, Quaternion rot) baseCam;
         /// <summary>The camera's swing about the middle of the fight (degrees; 0: the picture's view).</summary>
         public float Swing;
+        public float Zoom = 1;          // how much more the camera takes in than the picture (drawn back)
         Vector3? actingHero;            // where the member acting stands (the swing keeps them in sight)
         Vector3? swingPivot;
+        readonly Vector3?[] heroHome = new Vector3?[4];    // where each party place's member stands
+        /// <summary>The party place of the member acting now (-1: none, or an enemy).</summary>
+        public int ActorSlot = -1;
         (Vector3 pos, Quaternion rot, Matrix4x4 proj) shown;    // the camera as it took the last picture
         Matrix4x4 baseVP;
         Light sun;
@@ -726,6 +730,36 @@ namespace PhantasyStar2
             f.holder.transform.localScale = new Vector3(s * wide, s * tall, s * wide);
         }
 
+        /// <summary>Where a member striking `it.target` stands: just before that enemy's front, in
+        /// line with where the sprite strikes from (but never off to its side).</summary>
+        bool StrikeAt(List<Item> items, Item it, bool original, float depth, out Vector3 at)
+        {
+            at = default;
+            int target = it.target;
+            if (target < 0)
+            {   // (none aimed at - a blow that does not land: the one the sprite stands by)
+                float best = float.MaxValue;
+                foreach (var e in items)
+                    if (!e.hero && table.ContainsKey(e.id) && Mathf.Abs(e.x - it.x) < best) { best = Mathf.Abs(e.x - it.x); target = e.slot; }
+                if (target < 0) return false;
+            }
+            foreach (var e in items)
+            {
+                if (e.hero || e.slot != target || !table.TryGetValue(e.id, out var entry)) continue;
+                var f = FigureFor(e.slot, entry, original);
+                if (f == null) return false;
+                var p = Floor(e.x, Mathf.Max(e.y, EnemyRow), out float u);
+                float fw = e.w / Mathf.Max(0.001f, f.size.x), fh = e.h / Mathf.Max(0.001f, f.size.y);
+                float s = Mathf.Min(Mathf.Sqrt(fw * fh), 1.35f * Mathf.Min(fw, fh)) * u;
+                float half = f.size.x * s * 0.35f;
+                float x = p.x + Mathf.Clamp((it.x - e.x) * u, -half, half);
+                // (its front, less the member's own half depth: the blade swung forward meets it)
+                at = new Vector3(x, p.y, p.z - f.size.z * s * 0.5f - depth * 0.35f);
+                return true;
+            }
+            return false;
+        }
+
         /// <summary>The way the models face, about up (they face -X as they come in).</summary>
         const float FaceCamera = -90;
 
@@ -734,7 +768,7 @@ namespace PhantasyStar2
         /// attack it is (0..1, negative: not attacking), `hurt` and `fallen` (this hit destroys it).
         /// A hero: `homeX`, `homeY` its own place's feet (with `slash`: x, y are where it strikes from), `act` what it does through `attack` (Ps2Gen2Battle.MemberKind: 1 attack, 2 casting,
         /// 3 gun), `hurt` how far through being hit (0..1, negative: not), `fallen`.</summary>
-        public struct Item { public int slot, id, act; public byte[] script; public float st; public float x, y, w, h, attack, hurt; public float nowX, nowY, nowW, nowH; public float homeX, homeY; public bool hero, slash, fallen; }
+        public struct Item { public int slot, id, act; public byte[] script; public float st; public float x, y, w, h, attack, hurt; public float nowX, nowY, nowW, nowH; public float homeX, homeY; public int target; public bool hero, slash, fallen; }
 
         /// <summary>The picture of `items` (null: nothing to show). `original`: the sprites' colours.
         /// `backdrop`: the fight's picture, for the floor and the wall (null: none, the models alone).</summary>
@@ -850,14 +884,17 @@ namespace PhantasyStar2
                     float tall = it.h * larger;
                     var hp = Floor(it.slash ? it.homeX : it.x, (it.slash ? it.homeY : it.y) + (tall - it.h) * sunk - TestRaise, out float hu);
                     float hs = tall * hu / Mathf.Max(0.001f, hf.size.y);
+                    heroHome[it.slot] = hp;
                     // A blow with a weapon in the hand: the sprite stands at the enemy, far smaller than
                     // in its own place - the enemies are a long way off. So the figure, the size it is,
-                    // goes out to in front of the enemy, as far as makes it the sprite's height, and back.
+                    // goes out to the enemy it strikes, close enough for the blade to reach it, and back.
                     if (it.slash && it.attack >= 0)
                     {
                         float a = Mathf.Clamp01(it.attack), m = Mathf.SmoothStep(0, 1, Mathf.Min(a, 1 - a) / 0.2f);
                         float homeRow = it.homeY + (tall - it.h) * sunk - TestRaise;
-                        hp = Vector3.Lerp(hp, Floor(it.x, Vanish + (homeRow - Vanish) * it.h / tall, out _), m);
+                        var to = Floor(it.x, Vanish + (homeRow - Vanish) * it.h / tall, out _);
+                        if (StrikeAt(items, it, original, hf.size.z * hs, out var at)) to = at;
+                        hp = Vector3.Lerp(hp, to, m);
                     }
                     // (no clip for what it does: a lean)
                     float lean = it.attack >= 0 && it.act == 0 ? Mathf.Sin(it.attack * Mathf.PI) : 0;
@@ -907,17 +944,29 @@ namespace PhantasyStar2
             QualitySettings.shadowResolution = ShadowResolution.VeryHigh;
             // the swing: round a point on the floor a little in front of the enemies (they stay in
             // sight, and so does a member standing nearer)
-            // (a member acting: half way from them to the enemies' row, so both stay in sight; the
+            // (a member acting: between them and the enemies' row, so both stay in sight; the
             // point is kept through the action)
             if (Mathf.Abs(Swing) < 0.01f) swingPivot = null;
             else if (!swingPivot.HasValue)
-                swingPivot = (actingHero.HasValue ? Vector3.Lerp(actingHero.Value, Floor(W / 2f, EnemyRow + 2, out _), 0.5f)
+            {
+                var from = ActorSlot >= 0 && ActorSlot < 4 && heroHome[ActorSlot].HasValue ? heroHome[ActorSlot] : actingHero;
+                // (between the member and the enemies where both move as far across the picture:
+                // nearer the member, as far from the camera as their depths' harmonic mean)
+                var foes = Floor(W / 2f, EnemyRow + 2, out _);
+                float dh = 0, de = 1;
+                if (from.HasValue)
+                {
+                    dh = Mathf.Max(1, Vector3.Dot(from.Value - cam.transform.position, cam.transform.forward));
+                    de = Mathf.Max(1, Vector3.Dot(foes - cam.transform.position, cam.transform.forward));
+                }
+                swingPivot = (from.HasValue ? Vector3.Lerp(from.Value, foes, dh / (dh + de))
                                                   : Vector3.Lerp(Floor(W / 2f, EnemyRow + 2, out _), Floor(W / 2f, 172, out _), 0.3f)) - Room;
+            }
             var pivot = swingPivot ?? Vector3.zero;
             cam.transform.localPosition = pivot + Quaternion.Euler(0, Swing, 0) * (baseCam.pos - pivot);
             cam.transform.localRotation = Quaternion.Euler(0, Swing, 0) * baseCam.rot;
             // the whole screen (View), not only the picture: as the picture's view, carried on past its edges
-            float pix = 2 * cam.nearClipPlane * Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad) / H;     // (a game pixel on the near plane)
+            float pix = 2 * cam.nearClipPlane * Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad) / H * Zoom;     // (a game pixel on the near plane)
             cam.projectionMatrix = Matrix4x4.Frustum((View.xMin - W / 2f) * pix, (View.xMax - W / 2f) * pix,
                                                      (H / 2f - View.yMax) * pix, (H / 2f - View.yMin) * pix, cam.nearClipPlane, cam.farClipPlane);
             float per = Mathf.Min(Scale, 2048 / Mathf.Max(1, View.width), 2048 / Mathf.Max(1, View.height));
