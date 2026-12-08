@@ -20,9 +20,10 @@ a=np.asarray(tex).astype(float); m=np.asarray(mask)>0; rg=np.asarray(ring)>0
 lum=a.mean(2)
 print('sole px',m.sum(),'dark in sole',(m&(lum<90)).sum())
 # boot colour: bright pixels just above the sole
-ref=a[rg&(lum>120)]; col=np.median(ref,0) if len(ref) else np.array([200,200,205.]); print('boot',col)
-dark=m&(lum<110)
+mx=a.max(2)
+ref=a[rg&(mx>=70)]; col=np.median(ref,0) if len(ref) else np.array([200,200,205.]); print('boot',col)
+dark=m&(mx<60)               # near black only: dark boots (Nei's purple) stay
 # keep a little shading: scale by brightness relative
-k=(0.82+0.18*(lum/110)).clip(0,1)[...,None]
+k=(0.82+0.18*(mx/60)).clip(0,1)[...,None]
 a[dark]=(col*k)[dark]
 Image.fromarray(a.clip(0,255).astype(np.uint8)).save(sys.argv[3],quality=92)

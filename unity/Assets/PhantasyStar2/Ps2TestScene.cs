@@ -121,8 +121,9 @@ namespace PhantasyStar2
                     int n = Array.IndexOf(a, "-ps2party");      // -ps2party N: the first N characters (1-4)
                     if (n >= 0 && n + 1 < a.Length && Array.IndexOf(a, "-ps2fight") < 0)
                     {
-                        int count = Mathf.Clamp(int.Parse(a[n + 1]), 1, 4);
-                        for (int c = 0; c < count; c++) game.Game.party[c] = (byte)c;
+                        var ids = a[n + 1].Split(',');                  // or -ps2party 4,5,6,7: those characters
+                        int count = ids.Length > 1 ? Mathf.Min(ids.Length, 4) : Mathf.Clamp(int.Parse(a[n + 1]), 1, 4);
+                        for (int c = 0; c < count; c++) game.Game.party[c] = (byte)(ids.Length > 1 ? int.Parse(ids[c]) : c);
                         game.Game.party_count_m1 = (byte)(count - 1);
                         game.BeginMap(); Ps2Art.MapLoaded();
                     }
