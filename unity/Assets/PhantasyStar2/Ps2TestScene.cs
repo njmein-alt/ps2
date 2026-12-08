@@ -2101,7 +2101,8 @@ namespace PhantasyStar2
                     int front = turns ? 4 : 0, back = turns ? 1 : 0, way = turns ? cell % 12 / 3 : 1;
                     var g2 = Ps2Art.Gen2 ? Ps2World3D.Gen2Sheet("people_" + key, sheet) : null;
                     if (g2 != null) world3D.PersonAt(slot, "gen2 " + key, g2, front, back, way, a.x, a.y + 2, sheet, front);
-                    else world3D.PersonAt(slot, key, sheet, front, back, way, a.x, a.y + 2);
+                    // (the original's graphics: the Tripo model made from the owner's render, where there is one)
+                    else if (!world3D.Townsperson(slot, key, a.x, a.y + 2, way)) world3D.PersonAt(slot, key, sheet, front, back, way, a.x, a.y + 2);
                     continue;
                 }
                 if (Ps2Art.Gen2 && Ps2Gen2Fields.People(key) is Texture2D ptex)

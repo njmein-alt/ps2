@@ -73,6 +73,11 @@ const M = path.join(root, 'assets', 'orig', 'tripo', 'party');
 if (fs.existsSync(M))
     fs.readdirSync(M).filter(d => /^\d\d_/.test(d) && fs.existsSync(path.join(M, d, 'rigged.glb'))).sort().forEach(d =>
         jobs.push([`m_${parseInt(d, 10) - 1}`, path.join(M, d, 'rigged.glb'), 10000, path.join(M, d, 'anim')]));
+// the townspeople made the same way (owner 2026-12-08), t_<key> (young_man, child, ...)
+const T = path.join(root, 'assets', 'orig', 'tripo', 'people');
+if (fs.existsSync(T))
+    fs.readdirSync(T).filter(d => /^\d\d_/.test(d) && fs.existsSync(path.join(T, d, 'rigged.glb'))).sort().forEach(d =>
+        jobs.push([`t_${d.slice(3)}`, path.join(T, d, 'rigged.glb'), 10000, path.join(T, d, 'anim')]));
 
 function triangles(doc) {
     let n = 0;

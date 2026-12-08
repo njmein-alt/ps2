@@ -1556,6 +1556,7 @@ namespace PhantasyStar2
             public GameObject go;
             public int character = -1;
             public string set;                  // the model set: "p_" or "m_" (Party)
+            public string model;                // its model's name
             public PlayableGraph graph;
             public AnimationClipPlayable walk;
             public Animation legacy;
@@ -1576,11 +1577,18 @@ namespace PhantasyStar2
 
         void LoadHero(Hero h, int character, string set)
         {
+            h.character = character; h.set = set;
+            LoadFigure(h, set + (character & 7), set == "m_", set == "m_" ? MapHeroSize : PeopleSize);
+        }
+
+        /// <summary>Model `name` into `h`: `mapShape` for those made from the map sprites (not stretched,
+        /// `size` times the hero height every way), else the fight models' shape.</summary>
+        void LoadFigure(Hero h, string name, bool mapShape, float size)
+        {
             if (h.go != null) { if (h.graph.IsValid()) h.graph.Destroy(); UnityEngine.Object.Destroy(h.go); }
-            h.character = character; h.set = set; h.placed = false; h.legacy = null;
-            string name = set + (character & 7);
+            h.placed = false; h.legacy = null; h.model = name;
             var (prefab, mat) = Model(name);
-            h.go = new GameObject("hero " + character);
+            h.go = new GameObject(name);
             h.go.transform.SetParent(root.transform, false);
             if (prefab == null) return;
             var body = UnityEngine.Object.Instantiate(prefab, h.go.transform);
@@ -1596,10 +1604,10 @@ namespace PhantasyStar2
             body.transform.localScale *= HeroHeight / Mathf.Max(0.001f, tall);
             // (deeper front to back: seen from the side the models were thin beside the original's figures)
             // (the m_ models already have the map sprite's shape: not stretched, sized like the 2D sprite on screen)
-            if (set != "m_") body.transform.localScale = Vector3.Scale(body.transform.localScale, new Vector3(HeroDeep, 1, 1));
+            if (!mapShape) body.transform.localScale = Vector3.Scale(body.transform.localScale, new Vector3(HeroDeep, 1, 1));
             // (taller, not wider: against a shop the original's figures stand two thirds of its height and are slim)
-            h.size = set == "m_" ? MapHeroSize : PeopleSize;
-            h.go.transform.localScale = set == "m_" ? Vector3.one * MapHeroSize : new Vector3(1, FigureTall, 1) * PeopleSize;
+            h.size = size;
+            h.go.transform.localScale = mapShape ? Vector3.one * size : new Vector3(1, FigureTall, 1) * size;
             AnimationClip clip = null;
             foreach (var c in Resources.LoadAll<AnimationClip>("Ps23D/" + name)) if (c.name == "walk") clip = c;
             if (clip != null)
@@ -1617,7 +1625,7 @@ namespace PhantasyStar2
                     var animator = body.GetComponent<Animator>() ?? body.AddComponent<Animator>();
                     animator.applyRootMotion = false;
                     animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-                    h.graph = PlayableGraph.Create("hero " + character);
+                    h.graph = PlayableGraph.Create(name);
                     h.graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
                     var output = AnimationPlayableOutput.Create(h.graph, "walk", animator);
                     h.walk = AnimationClipPlayable.Create(h.graph, clip);
@@ -1631,6 +1639,7 @@ namespace PhantasyStar2
         public void Begin()
         {
             foreach (var h in heroes) if (h != null) h.used = false;
+            foreach (var h in townsfolk.Values) h.used = false;
             foreach (var f in figures.Values) f.used = false;
             foreach (var p in persons.Values) p.used = false;
             lyingUsed = 0;
@@ -1644,8 +1653,33 @@ namespace PhantasyStar2
             if (slot < 0 || slot >= heroes.Length) return;
             var h = heroes[slot] ?? (heroes[slot] = new Hero());
             if (h.character != character || h.set != set || h.go == null) LoadHero(h, character, set);
+            Pose(h, x, y, facing >= 9 ? 90 : facing >= 6 ? -90 : facing >= 3 ? 180 : 0);      // up, down, left, right
+        }
+
+        // ---- townspeople as Tripo models (t_<key>, made from the owner's renders of their map sprites) ----
+        readonly Dictionary<int, Hero> townsfolk = new Dictionary<int, Hero>();
+
+        /// <summary>Each one's standing height in its map sprite (px), against the heroes' 30.</summary>
+        static float SpriteTall(string key) => key switch
+        {
+            "child" => 23, "motavian" => 23, "dezolian" => 36, "young_woman" => 29, "old_man" => 29, "earthman" => 31, _ => 30,
+        };
+
+        /// <summary>A townsperson as its Tripo model at its feet's place on the map (px); `way` is the
+        /// sprite's column (0 up, 1 down, 2 left, 3 right). False when there is no model for `key`.</summary>
+        public bool Townsperson(int slot, string key, float x, float y, int way)
+        {
+            string name = "t_" + key;
+            if (!HasModel(name)) return false;
+            if (!townsfolk.TryGetValue(slot, out var h)) townsfolk[slot] = h = new Hero();
+            if (h.model != name || h.go == null) LoadFigure(h, name, true, MapHeroSize * SpriteTall(key) / 30f);
+            Pose(h, x, y, way == 0 ? 0 : way == 1 ? 180 : way == 2 ? -90 : 90);
+            return true;
+        }
+
+        void Pose(Hero h, float x, float y, float want)
+        {
             h.used = true;
-            float want = facing >= 9 ? 90 : facing >= 6 ? -90 : facing >= 3 ? 180 : 0;      // up, down, left, right
             float moved = 0;
             if (!h.placed) { h.yaw = want; h.phase = StandPhase; }
             else
@@ -2285,12 +2319,14 @@ namespace PhantasyStar2
         {
             for (int i = lyingUsed; i < lying.Count; i++) lying[i].go.SetActive(false);
             foreach (var h in heroes) if (h?.go != null) { h.go.SetActive(h.used); if (!h.used) h.placed = false; }
+            foreach (var h in townsfolk.Values) if (h.go != null) { h.go.SetActive(h.used); if (!h.used) h.placed = false; }
             foreach (var f in figures.Values) if (!f.used) { f.go.SetActive(false); f.shade.SetActive(false); }
             foreach (var p in persons.Values) if (!p.used) { p.go.SetActive(false); p.placed = false; }
             if (fogOn)
             {   // the fog of war: no one shows where it is still dark
                 foreach (var f in figures.Values) if (f.used && !SeenAt(f.go.transform.position)) { f.go.SetActive(false); f.shade.SetActive(false); }
                 foreach (var p in persons.Values) if (p.used && !SeenAt(p.go.transform.position)) p.go.SetActive(false);
+                foreach (var h in townsfolk.Values) if (h.used && h.go != null && !SeenAt(h.go.transform.position)) h.go.SetActive(false);
             }
         }
 
