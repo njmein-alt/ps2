@@ -2884,6 +2884,14 @@ namespace PhantasyStar2
             battle3D.ActorSlot = -1;
             for (int p = 0; p <= Math.Min((int)game.Game.party_count_m1, 3); p++)
                 if (battle.Shot.hasAction && battleView.Actor >= 0 && game.Game.party[p] == battleView.Actor) battle3D.ActorSlot = p;
+            // (an enemy acting on a member: the member it hits is the one kept in sight, as the 2D
+            // picture shows them before it)
+            if (battle3D.ActorSlot < 0 && battle.Shot.hasAction)
+            {
+                int aimed = battle.Shot.hurt | battle.Shot.healed | battle.Shot.action.targets;
+                for (int p = 0; p <= Math.Min((int)game.Game.party_count_m1, 3) && battle3D.ActorSlot < 0; p++)
+                    if (game.Game.party[p] < 8 && (aimed & (1 << game.Game.party[p])) != 0) battle3D.ActorSlot = p;
+            }
             // the models, under the party and the effects, over the whole screen
             // (the models' arena shows the backdrop itself: red as the picture goes while the party is hurt)
             {
