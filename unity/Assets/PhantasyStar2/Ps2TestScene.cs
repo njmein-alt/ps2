@@ -889,10 +889,9 @@ namespace PhantasyStar2
             if (TilesPressed) showTiles = !showTiles;
             if (TweenPressed) Ps2Art.Tweening = !Ps2Art.Tweening;
             if (AutomapPressed) AutomapKey();
-            ZoomInput();
-            CameraInput();
-
             Buttons held = scriptedInput != null ? scriptedInput() : ReadHeld();
+            if (automap != null) AutomapInput(held);
+            else { ZoomInput(); CameraInput(); }
             if (benchResult != null && Time.unscaledTime > benchDone + 1 && (held & (Buttons.A | Buttons.B | Buttons.Start)) != 0) benchResult = null;
             if (world3D != null && (held & (Buttons.Up | Buttons.Down | Buttons.Left | Buttons.Right)) != 0)
                 world3D.Recentre(3 * Time.unscaledDeltaTime);   // walking: the 3D view eases back onto the party
@@ -963,8 +962,10 @@ namespace PhantasyStar2
             if (naming != null) { NamingFrame(pressed); return; }
             if (front != null) { FrontFrame(pressed); return; }
             if (automap != null)
-            {   // the automap: the game waits; any button closes it
-                if ((pressed & (Buttons.A | Buttons.B | Buttons.C | Buttons.Start)) != 0) { automap = null; Log("automap closed"); }
+            {   // the automap: the game waits; A zooms in, C out, B or Start closes it (the d-pad scrolls: AutomapInput)
+                if ((pressed & (Buttons.B | Buttons.Start)) != 0) { automap = null; Log("automap closed"); }
+                else if ((pressed & Buttons.A) != 0) AutomapZoom(1.5f);
+                else if ((pressed & Buttons.C) != 0) AutomapZoom(1 / 1.5f);
                 return;
             }
             if (mapMenu != null) { MenuFrame(pressed); return; }
@@ -1112,6 +1113,17 @@ namespace PhantasyStar2
 
         Texture2D automap;                      // showing: the map so far
         string automapTitle;
+        // scrolling and zooming it: the block at the middle of the map's room, and pixels a block as
+        // a multiple of the fitted view's (amZoom 1: as it opens). amRoom / amFit / amMin / amMax are
+        // from the last drawing.
+        Vector2 amCentre;
+        float amZoom = 1, amFit = 1, amMin = 1, amMax = 1;
+        Rect amRoom;
+        bool amFresh;
+        Vector3 amMouseWas;
+        bool amDragging;
+        Vector2 amLeader;                       // the party's block (the copy in the room, on the open land)
+        bool amLeaderShown;
 
         void OpenAutomap()
         {
@@ -1119,6 +1131,7 @@ namespace PhantasyStar2
             if (automap == null) { Log("no automap here"); return; }
             int pct = Mathf.RoundToInt(Ps2Automap.Explored(game.Game) * 100);
             automapTitle = $"{Ps2Automap.Name(game.Game)}  {pct}%";
+            amFresh = true; amZoom = 1;
             game.GetActor(0, out var lead);
             Log($"automap {automapTitle} ({Ps2Automap.Size.x}x{Ps2Automap.Size.y} blocks, leader {lead.x},{lead.y})");
         }
@@ -1129,6 +1142,48 @@ namespace PhantasyStar2
             if (automap != null) { automap = null; return; }
             if (front == null && naming == null && battle == null && sceneMenu == null && mapMenu == null && !demo &&
                 messages.Count == 0 && overlay == null && game.Mode == GameMode.Map && !game.WaitingForAnswer) OpenAutomap();
+        }
+
+        /// <summary>Zooms the automap by `by`, within what makes sense: the whole map at least, about
+        /// five blocks across the room at most.</summary>
+        void AutomapZoom(float by)
+        {
+            float was = amZoom;
+            amZoom = Mathf.Clamp(amZoom * by, amMin, amMax);
+            // about the party's mark where it shows (it stays put on the screen), else the middle
+            if (amLeaderShown) amCentre = amLeader + (amCentre - amLeader) * (was / amZoom);
+        }
+
+        /// <summary>Once a frame while the automap shows: the d-pad (or a finger, or the mouse dragged)
+        /// scrolls it, two fingers or the wheel (or + / -) zoom, two quick taps put it back.</summary>
+        void AutomapInput(Buttons held)
+        {
+            if (amRoom.width <= 0) return;
+            float k = amFit * amZoom, dt = Time.unscaledDeltaTime;
+            float speed = 0.35f * Mathf.Min(amRoom.width, amRoom.height) / k;                // blocks a second
+            var d = Vector2.zero;
+            if ((held & Buttons.Left) != 0) d.x -= 1;
+            if ((held & Buttons.Right) != 0) d.x += 1;
+            if ((held & Buttons.Up) != 0) d.y -= 1;
+            if ((held & Buttons.Down) != 0) d.y += 1;
+            amCentre += d * speed * dt;
+            // (Drag and the mouse: screen pixels, the screen's way up; the map follows the finger)
+            if (Ps2TouchPad.Pinching) AutomapZoom(Ps2TouchPad.Pinch);
+            else if (Ps2TouchPad.Drag != Vector2.zero) amCentre += new Vector2(-Ps2TouchPad.Drag.x, Ps2TouchPad.Drag.y) / k;
+            if (Ps2TouchPad.DoubleTap) amFresh = true;
+            if (Input.touchCount == 0)
+            {
+                var m = Input.mousePosition;
+                if (Input.GetMouseButtonDown(0)) amDragging = !Ps2TouchPad.OnControls(new Vector2(m.x, Screen.height - m.y));
+                if (amDragging && Input.GetMouseButton(0)) amCentre += new Vector2(-(m.x - amMouseWas.x), m.y - amMouseWas.y) / k;
+                if (!Input.GetMouseButton(0)) amDragging = false;
+                amMouseWas = m;
+            }
+            float wheel = WheelSteps;
+            if (wheel != 0) AutomapZoom(Mathf.Pow(1.15f, wheel));
+            if (Input.GetKeyDown(KeyCode.Equals) || Input.GetKeyDown(KeyCode.KeypadPlus)) AutomapZoom(1.5f);
+            if (Input.GetKeyDown(KeyCode.Minus) || Input.GetKeyDown(KeyCode.KeypadMinus)) AutomapZoom(1 / 1.5f);
+            if (Input.GetKeyDown(KeyCode.Home)) amFresh = true;
         }
 
         void DrawAutomap(Rect r, float scale)
@@ -1142,26 +1197,50 @@ namespace PhantasyStar2
             // the title in a window at the top of the screen, the map in all the room below it
             float m = 8 * scale;
             var titleAt = new Rect(r.x, Mathf.Min(r.y, m) - 8 * scale, r.width, r.height);
-            Window(titleAt, scale, 8, 8, 304, 24, automapTitle);
-            float top = titleAt.y + 40 * scale;
+            Window(titleAt, scale, 8, 8, 304, 34, automapTitle + "\n<color=#aaaaaa>A ZOOM IN  C ZOOM OUT  B BACK</color>");
+            float top = titleAt.y + 50 * scale;
             var room = new Rect(side + m, top, Screen.width - 2 * side - 2 * m, bottom - top - m);
             var size = Ps2Automap.Size;
+            bool wraps = Ps2Automap.Wraps;
+            // as it opens: what is explored fills the room (Ps2Automap.View)
             var view = Ps2Automap.View(3, Mathf.Min(size.x, 40), Mathf.Min(size.y, 28));
-            float k = Mathf.Min(room.width / view.width, room.height / view.height);
-            var at = new Rect(room.x + (room.width - view.width * k) / 2, room.y + (room.height - view.height * k) / 2, view.width * k, view.height * k);
+            amFit = Mathf.Min(room.width / view.width, room.height / view.height);
+            // (zoomed right out: the whole map; on the open land, which repeats, no more than once over)
+            float whole = wraps ? Mathf.Max(room.width / size.x, room.height / size.y) : Mathf.Min(room.width / size.x, room.height / size.y);
+            amMin = wraps ? whole / amFit : Mathf.Min(1, whole / amFit);
+            amMax = Mathf.Max(Mathf.Max(1, amMin), room.width / 5f / amFit);
+            if (amFresh) { amFresh = false; amZoom = 1; amCentre = view.center; }
+            amZoom = Mathf.Clamp(amZoom, amMin, amMax);
+            amRoom = room;
+            float k = amFit * amZoom;
+            float w = room.width / k, h = room.height / k;
+            // the centre stays where some of the map shows; round the wrap on the open land
+            if (wraps) { amCentre.x = Mathf.Repeat(amCentre.x, size.x); amCentre.y = Mathf.Repeat(amCentre.y, size.y); }
+            else
+            {
+                amCentre.x = w >= size.x ? size.x / 2f : Mathf.Clamp(amCentre.x, w / 2, size.x - w / 2);
+                amCentre.y = h >= size.y ? size.y / 2f : Mathf.Clamp(amCentre.y, h / 2, size.y - h / 2);
+            }
+            var seen = new Rect(amCentre.x - w / 2, amCentre.y - h / 2, w, h);              // blocks in the room
+            var part = seen;                                                            // ... that are the map's
+            if (!wraps) part = Rect.MinMaxRect(Mathf.Max(0, seen.xMin), Mathf.Max(0, seen.yMin), Mathf.Min(size.x, seen.xMax), Mathf.Min(size.y, seen.yMax));
+            var at = new Rect(room.x + (part.x - seen.x) * k, room.y + (part.y - seen.y) * k, part.width * k, part.height * k);
             GUI.color = new Color(0.08f, 0.1f, 0.22f, 1);                     // the map's extent, unvisited
             GUI.DrawTexture(at, Texture2D.whiteTexture);
             GUI.color = Color.white;
-            // (row 0 of the picture is the map's bottom)
-            var uv = new Rect((float)view.x / size.x, 1f - (float)(view.y + view.height) / size.y, (float)view.width / size.x, (float)view.height / size.y);
+            // (row 0 of the picture is the map's bottom; the open land's repeats)
+            var uv = new Rect(part.x / size.x, 1f - part.yMax / size.y, part.width / size.x, part.height / size.y);
             GUI.DrawTextureWithTexCoords(at, automap, uv, true);
-            // where the party is: a red mark in white that pulses
+            // where the party is: a red mark in white that pulses (the nearest copy on the open land)
             game.GetActor(0, out var lead);
+            float bx = lead.x / 32f - seen.x, by = lead.y / 32f - seen.y;
+            if (wraps) { bx = Mathf.Repeat(bx, size.x); by = Mathf.Repeat(by, size.y); }
+            amLeader = new Vector2(seen.x + bx, seen.y + by);
+            amLeaderShown = bx >= 0 && by >= 0 && bx <= w && by <= h;
+            if (amLeaderShown)
             {
-                float bx = lead.x / 32f - view.x, by = lead.y / 32f - view.y;
-                if (Ps2Automap.Wraps) { bx = Mathf.Repeat(bx, size.x); by = Mathf.Repeat(by, size.y); }
                 float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6);
-                float px = at.x + bx * k, py = at.y + by * k, d = Mathf.Max(10, 1.2f * k) * (1 + 0.25f * pulse);
+                float px = room.x + bx * k, py = room.y + by * k, d = Mathf.Clamp(1.2f * k, 10, 40 * scale / 4) * (1 + 0.25f * pulse);
                 float e = Mathf.Max(2, d / 6);
                 GUI.color = Color.white;
                 GUI.DrawTexture(new Rect(px - d / 2 - e, py - d / 2 - e, d + 2 * e, d + 2 * e), Texture2D.whiteTexture);
