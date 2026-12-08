@@ -550,6 +550,7 @@ namespace PhantasyStar2
         };
         const float HandUp = 1.9f;          // the slash clip with the arm up
         const float RunFor = 0.6f;          // seconds a member runs out to strike (Ps2TestScene.Run3D)
+        const float StrikeGap = 1.8f;       // a member striking stands this many of its own depths before the enemy's front (owner 0.124: closer looked too close)
         const float RunRate = 0.7f;         // the run clip played that much slower: fewer, longer strides
         const float RunPace = 1.3f;         // the walk clip played that much faster, running (no run clip)
         const float Tick = 4 / 60f;         // a picture of the party's scripts, in seconds
@@ -872,7 +873,7 @@ namespace PhantasyStar2
                 float half = f.size.x * s * 0.35f;
                 float x = p.x + Mathf.Clamp((it.x - e.x) * u, -half, half);
                 // (its front, less the member's own half depth: the blade swung forward meets it)
-                at = new Vector3(x, p.y, p.z - f.size.z * s * 0.5f - depth * 0.35f);
+                at = new Vector3(x, p.y, p.z - f.size.z * s * 0.65f - depth * StrikeGap);
                 return true;
             }
             return false;

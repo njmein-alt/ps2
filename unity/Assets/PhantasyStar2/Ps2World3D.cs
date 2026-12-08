@@ -20,7 +20,9 @@ namespace PhantasyStar2
     public sealed partial class Ps2World3D
     {
         public const int Layer = 30;
-        const float Pitch = 42f, Fov = 30f;
+        // (owner 0.124: the default view should show what the 2D one does - steeper, and the ground's
+        // area on screen the 2D view's; it was 42 degrees, more ground top to bottom than 2D)
+        const float Pitch = 55f, Fov = 30f;
 
         /// <summary>The maps drawn in 3D in the 3D mode: Motavia's towns.</summary>
         public static bool Covers(int map) => map >= Ids.MAP_PASEO && map <= Ids.MAP_PIATA;
@@ -1555,6 +1557,7 @@ namespace PhantasyStar2
         const float HeroDeep = 1.35f;                  // the model's depth (its facing axis, X) stretched by this
         const float HeroHeight = 1.3f;                 // units (a 32 px block)
         const float FigureTall = 1.17f;                // heroes and townspeople, upward only
+        const float PeopleSize = 0.85f;                // owner 0.124: heroes and townspeople were too big beside the 2D sprites' world
         const float Stride = 1.47f;                    // how far the walk goes in one turn of its clip, in the model's heights
         const float StandPhase = 0.25f;                // where in the walk the feet are together
         readonly Hero[] heroes = new Hero[16];
@@ -1582,7 +1585,7 @@ namespace PhantasyStar2
             // (deeper front to back: seen from the side the models were thin beside the original's figures)
             body.transform.localScale = Vector3.Scale(body.transform.localScale, new Vector3(HeroDeep, 1, 1));
             // (taller, not wider: against a shop the original's figures stand two thirds of its height and are slim)
-            h.go.transform.localScale = new Vector3(1, FigureTall, 1);
+            h.go.transform.localScale = new Vector3(1, FigureTall, 1) * PeopleSize;
             AnimationClip clip = null;
             foreach (var c in Resources.LoadAll<AnimationClip>("Ps23D/" + name)) if (c.name == "walk") clip = c;
             if (clip != null)
@@ -1636,7 +1639,7 @@ namespace PhantasyStar2
                 h.yaw = Mathf.MoveTowardsAngle(h.yaw, want, 900f * Time.unscaledDeltaTime);
             }
             h.placed = true; h.lastX = x; h.lastY = y;
-            if (moved > 0) { h.phase = Mathf.Repeat(h.phase + moved / (Stride * HeroHeight), 1f); h.still = 0; }
+            if (moved > 0) { h.phase = Mathf.Repeat(h.phase + moved / (Stride * HeroHeight * PeopleSize), 1f); h.still = 0; }
             else if ((h.still += Time.unscaledDeltaTime) > 0.08f)
             {   // standing: on to where the feet come together
                 float rest = h.phase < 0.5f ? StandPhase : StandPhase + 0.5f;
@@ -2234,7 +2237,7 @@ namespace PhantasyStar2
             p.go.SetActive(true);
             p.go.transform.position = At(x, y);
             p.go.transform.rotation = Quaternion.Euler(0, p.yaw, 0);
-            p.go.transform.localScale = new Vector3(1.15f, 1.15f * FigureTall, 1.15f);   // as tall as the party beside them
+            p.go.transform.localScale = new Vector3(1.15f, 1.15f * FigureTall, 1.15f) * PeopleSize;   // as tall as the party beside them
         }
 
         readonly List<(GameObject go, MeshRenderer mr)> lying = new List<(GameObject, MeshRenderer)>();
@@ -2295,7 +2298,9 @@ namespace PhantasyStar2
                 look.z = Mathf.Clamp(look.z, -(seenY1 + 1), -seenY0);
                 pan = look - At(x, y);
             }
-            float d = across / 64f / (Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad) * aspect);
+            // (tilted, the ground runs 1/sin(pitch) further top to bottom than across: closer by the root
+            // of that, the ground on screen is as much as the flat view's)
+            float d = across * Mathf.Sqrt(Mathf.Sin(Pitch * Mathf.Deg2Rad)) / 64f / (Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad) * aspect);
             aimDistance = d;
             cam.transform.rotation = Quaternion.Euler(Pitch, Yaw, 0);
             cam.transform.position = At(x, y) + pan - cam.transform.forward * d;
