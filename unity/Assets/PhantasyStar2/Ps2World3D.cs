@@ -48,6 +48,7 @@ namespace PhantasyStar2
             new Rule { block = 0x7C, bw = 1, bh = 1, model = "b_flower_pot", cx = 16, width = 30, turn = -90 },
             new Rule { block = 0x7B, bw = 1, bh = 1, model = "b_gravestone", cx = 16, width = 10, turn = -90 },   // (four a block: Graves)
             new Rule { block = 0x18, bw = 2, bh = 2, model = "b_central_tower", cx = 32, width = 60, turn = -90, tall = 1.25f },
+            new Rule { block = 0x1E, bw = 2, bh = 2, model = DomeHouseModel },             // (Dezolis: made here, Ps2World3DSnow.cs)
         };
 
         // the sign by a shop's door: the block at the building's bottom right
@@ -965,7 +966,7 @@ namespace PhantasyStar2
                     int k = (y >> 6) * across + (x >> 6);
                     Color32 c = default;
                     int srcBand = 1, srcBlk = fg[k];
-                    if (!standing[k] && !(overland && IsModelled(fg[k])) && !(townBlocks && fg[k] == FrontGrass) && !(bushes && (fg[k] == Bushes || IsTree(fg[k]))) && !(townBlocks && IsWall(fg[k])) && !(dungeon && IsCatwalk(fg[k])) && useFront)
+                    if (!standing[k] && !(overland && IsModelled(fg[k])) && !(townBlocks && fg[k] == FrontGrass) && !(bushes && (fg[k] == Bushes || IsTree(fg[k]))) && !(snowTown && fg[k] == SnowPine) && !(townBlocks && IsWall(fg[k])) && !(dungeon && IsCatwalk(fg[k])) && useFront)
                     {
                         c = Px(1, fg[k], x & 63, y & 63);
                         if (townBlocks && hi == null && c.a != 0 && beside[k] && GroundSlot(gsheet, fg[k], c, 1, deepOf) == -1) c = default;
@@ -1102,6 +1103,7 @@ namespace PhantasyStar2
             if (dungeon || snowy) WallModels(g, wsheet, across, down, bg, fg, useFront, useBack); else WallModelCount = 0;
             if (townBlocks) Walls(g, across, down, Px);
             if (bushes) Trees(g, across, down, Px);
+            if (snowTown) SnowPines(g, across, down, Px);
             if (overland) { Overland(across, down, bg, fg); MetalRelief(sheet, across, down, fg, gtex, w, h); StartFog("0", w, h); } else ReliefBlocks = 0;
             if (snowModels) SnowOverland(across, down, bg);
 
@@ -1140,6 +1142,11 @@ namespace PhantasyStar2
                         var gs = Place(rule.model, town.transform, rule.turn, rule.width / 32f);
                         if (gs != null) gs.transform.position = At(left + gx, by * 32 + gy);
                     }
+                    continue;
+                }
+                if (rule.model == DomeHouseModel)
+                {
+                    DomeHouse(left, bottom, new int[] { fg[by * across + bx], fg[by * across + bx + 1], fg[(by + 1) * across + bx], fg[(by + 1) * across + bx + 1] }, Px);
                     continue;
                 }
                 if (rule.model != null)
