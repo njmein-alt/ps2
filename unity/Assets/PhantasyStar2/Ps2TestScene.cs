@@ -274,6 +274,7 @@ namespace PhantasyStar2
                         if (recordTo != null) { System.IO.Directory.CreateDirectory(recordTo); StartCoroutine(Record()); }
                         break;
                     case "state": Log("script: state - " + ScriptState()); break;
+                    case "automap": AutomapKey(); break;            // automap: the M key (the automap opened or closed)
                     case "camera":                                   // camera YAW PANX PANY: the 3D view turned and dragged (checking it)
                         if (world3D != null) { world3D.ResetView(); world3D.Yaw = F(1); world3D.PanBy(new Vector2(F(2), F(3))); }
                         break;
@@ -327,7 +328,7 @@ namespace PhantasyStar2
             yield return new WaitForSecondsRealtime(0.5f);
         }
 
-        bool ScriptFree => front == null && naming == null && battle == null && sceneMenu == null && mapMenu == null &&
+        bool ScriptFree => front == null && naming == null && battle == null && sceneMenu == null && mapMenu == null && automap == null &&
                            !demo && messages.Count == 0 && overlay == null && game.Mode == GameMode.Map &&
                            game.Game.cutscene_flag == 0 && !game.Game.interaction_pending;
         float scriptFreeSince = -1;
@@ -351,6 +352,7 @@ namespace PhantasyStar2
                 case "naming": return naming != null;
                 case "scene": return sceneMenu != null;
                 case "mapmenu": return mapMenu != null;
+                case "automap": return automap != null;
                 case "message": return messages.Count > 0 || overlay != null || sceneMenu?.Message != null || battle?.Message != null;
                 case "choosing": return Choosing || (sceneMenu != null && sceneMenu.Choosing) || (mapMenu != null && mapMenu.Choosing) ||
                                         (battle != null && (battle.Options.Count > 0 || battle.ChoosingInBox));
@@ -738,6 +740,7 @@ namespace PhantasyStar2
             {
                 case FrontChoice.NewGame:
                     Ps2World3D.ClearFog();                // the overworld's fog of war: nothing explored yet
+                    Ps2Automap.Clear();                   // the automap: nowhere visited yet
                     bool afterIntro = front.Kind == FrontKind.Intro;
                     if (afterIntro)
                     {
@@ -834,6 +837,7 @@ namespace PhantasyStar2
         static bool LoadPressed => Application.isEditor && KDown(Key.L);
         static bool TilesPressed => Application.isEditor && KDown(Key.G);
         static bool TweenPressed => KDown(Key.I);          // in-between frames on/off
+        static bool AutomapPressed => KDown(Key.M);        // the automap
         static bool FastHeld => K(Key.F);
         static float WheelSteps => Mouse.current != null ? Mouse.current.scroll.ReadValue().y / 120f : 0;
 #else
@@ -867,6 +871,7 @@ namespace PhantasyStar2
         static bool TilesPressed => Application.isEditor && Input.GetKeyDown(KeyCode.G);
         static float WheelSteps => Input.mouseScrollDelta.y;
         static bool TweenPressed => Input.GetKeyDown(KeyCode.I);
+        static bool AutomapPressed => Input.GetKeyDown(KeyCode.M) || Input.GetKeyDown(KeyCode.JoystickButton6);
         static bool FastHeld => K(KeyCode.F);
 #endif
 
@@ -883,6 +888,7 @@ namespace PhantasyStar2
             if (StepPressed) stepOnce = true;
             if (TilesPressed) showTiles = !showTiles;
             if (TweenPressed) Ps2Art.Tweening = !Ps2Art.Tweening;
+            if (AutomapPressed) AutomapKey();
             ZoomInput();
             CameraInput();
 
@@ -956,6 +962,11 @@ namespace PhantasyStar2
             if (demo) { DemoFrame(pressed); return; }
             if (naming != null) { NamingFrame(pressed); return; }
             if (front != null) { FrontFrame(pressed); return; }
+            if (automap != null)
+            {   // the automap: the game waits; any button closes it
+                if ((pressed & (Buttons.A | Buttons.B | Buttons.C | Buttons.Start)) != 0) { automap = null; Log("automap closed"); }
+                return;
+            }
             if (mapMenu != null) { MenuFrame(pressed); return; }
             if (sceneMenu != null || game.Mode == GameMode.Scene) { SceneFrame(pressed); return; }
             if (battle == null && (game.Mode == GameMode.Ending || game.Mode == GameMode.Sega))
@@ -1016,6 +1027,7 @@ namespace PhantasyStar2
             }
             var f = game.MapFrame(held, pressed, busy);
             Ps2Art.MapFrame(game.Game);
+            if (game.Mode == GameMode.Map) Ps2Automap.Walk(game.Game);
             if (game.WaitingForAnswer) return;     // the frame finishes when the player answers
             AfterFrame(f);
         }
@@ -1076,7 +1088,9 @@ namespace PhantasyStar2
             mapMenu.Press(pressed);
             if (!mapMenu.Done) return;
             bool graphics = mapMenu.GraphicsSwitched;
+            bool wantMap = mapMenu.AutomapWanted;
             EndMapMenu();                      // the next map frame picks up what changed
+            if (wantMap) OpenAutomap();
             if (graphics) SwitchGraphics();
         }
 
@@ -1092,6 +1106,70 @@ namespace PhantasyStar2
             tileMap = -1;
             { game.BeginMap(); Ps2Art.MapLoaded(); }
             Log("graphics switched: " + Ps2Art.GraphicsName);
+        }
+
+        // ---- the automap (not in the original; Ps2Automap) ------------------------------------
+
+        Texture2D automap;                      // showing: the map so far
+        string automapTitle;
+
+        void OpenAutomap()
+        {
+            automap = Ps2Automap.Picture(game.Game);
+            if (automap == null) { Log("no automap here"); return; }
+            int pct = Mathf.RoundToInt(Ps2Automap.Explored(game.Game) * 100);
+            automapTitle = $"{Ps2Automap.Name(game.Game)}  {pct}%";
+            game.GetActor(0, out var lead);
+            Log($"automap {automapTitle} ({Ps2Automap.Size.x}x{Ps2Automap.Size.y} blocks, leader {lead.x},{lead.y})");
+        }
+
+        /// <summary>The M key: the automap while the party is free to walk (a press closes it).</summary>
+        void AutomapKey()
+        {
+            if (automap != null) { automap = null; return; }
+            if (front == null && naming == null && battle == null && sceneMenu == null && mapMenu == null && !demo &&
+                messages.Count == 0 && overlay == null && game.Mode == GameMode.Map && !game.WaitingForAnswer) OpenAutomap();
+        }
+
+        void DrawAutomap(Rect r, float scale)
+        {
+            var was = GUI.color;
+            float bottom = Screen.height - (Ps2TouchPad.Shown && !Ps2TouchPad.Landscape ? Ps2TouchPad.Height : 0);
+            float side = Ps2TouchPad.SideBand;
+            GUI.color = Color.black;                                         // (opaque: in linear colour a dim one lets much through)
+            GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
+            GUI.color = was;
+            // the title in a window at the top of the screen, the map in all the room below it
+            float m = 8 * scale;
+            var titleAt = new Rect(r.x, Mathf.Min(r.y, m) - 8 * scale, r.width, r.height);
+            Window(titleAt, scale, 8, 8, 304, 24, automapTitle);
+            float top = titleAt.y + 40 * scale;
+            var room = new Rect(side + m, top, Screen.width - 2 * side - 2 * m, bottom - top - m);
+            var size = Ps2Automap.Size;
+            var view = Ps2Automap.View(3, Mathf.Min(size.x, 40), Mathf.Min(size.y, 28));
+            float k = Mathf.Min(room.width / view.width, room.height / view.height);
+            var at = new Rect(room.x + (room.width - view.width * k) / 2, room.y + (room.height - view.height * k) / 2, view.width * k, view.height * k);
+            GUI.color = new Color(0.08f, 0.1f, 0.22f, 1);                     // the map's extent, unvisited
+            GUI.DrawTexture(at, Texture2D.whiteTexture);
+            GUI.color = Color.white;
+            // (row 0 of the picture is the map's bottom)
+            var uv = new Rect((float)view.x / size.x, 1f - (float)(view.y + view.height) / size.y, (float)view.width / size.x, (float)view.height / size.y);
+            GUI.DrawTextureWithTexCoords(at, automap, uv, true);
+            // where the party is: a red mark in white that pulses
+            game.GetActor(0, out var lead);
+            {
+                float bx = lead.x / 32f - view.x, by = lead.y / 32f - view.y;
+                if (Ps2Automap.Wraps) { bx = Mathf.Repeat(bx, size.x); by = Mathf.Repeat(by, size.y); }
+                float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6);
+                float px = at.x + bx * k, py = at.y + by * k, d = Mathf.Max(10, 1.2f * k) * (1 + 0.25f * pulse);
+                float e = Mathf.Max(2, d / 6);
+                GUI.color = Color.white;
+                GUI.DrawTexture(new Rect(px - d / 2 - e, py - d / 2 - e, d + 2 * e, d + 2 * e), Texture2D.whiteTexture);
+                GUI.color = new Color(0.9f, 0.1f + 0.3f * pulse, 0.1f, 1);
+                GUI.DrawTexture(new Rect(px - d / 2, py - d / 2, d, d), Texture2D.whiteTexture);
+            }
+            GUI.color = was;
+            Ps2TouchPad.Draw();                                                // its buttons close the map
         }
 
         void EndMapMenu()
@@ -3048,7 +3126,7 @@ namespace PhantasyStar2
             var o = menu.Options;
             bool top = o.Count > 0 && o[0] == "ITEM";
             // SAVE (saving anywhere) is this remake's own sixth line
-            string[] labels = { "ITEM", "STATE", "TECH", "STRNG", "EQP", "SAVE", "OPTION", "WARP" };   // OPTION and WARP: this remake's too
+            string[] labels = { "ITEM", "STATE", "TECH", "STRNG", "EQP", "SAVE", "MAP", "OPTION", "WARP" };   // MAP, OPTION and WARP: this remake's too
             int lines = top ? o.Count : labels.Length, height = 72 + 10 * (lines - 5);
             if (top) Window(r, scale, 8, 8, 80, height, MenuText("", o, menu.Cursor, lines));
             else Window(r, scale, 8, 8, 80, height, Choice + " " + string.Join("\n" + Choice + " ", labels));
@@ -3553,6 +3631,7 @@ namespace PhantasyStar2
 
             if (naming != null) { DrawDialogue(r, scale, naming); return; }
             if (front != null) { DrawFront(r, scale); return; }
+            if (automap != null) { DrawAutomap(r, scale); return; }
             if (battle != null) { if (BattleTall) DrawBattleFilled(r, scale); else DrawBattle(r, scale); return; }
             if (sceneMenu != null) { if (SceneFilled) DrawSceneFilled(scale); else DrawSceneDialogue(r, scale, sceneMenu); return; }
             if (mapMenu != null) { DrawMapMenu(r, scale, mapMenu); return; }

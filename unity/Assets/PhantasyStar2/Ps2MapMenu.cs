@@ -14,7 +14,8 @@
 // (not in the original): the title menu's switches - smooth animation, the graphics, fill screen,
 // speed walk, 3D - during the game; the graphics and 3D switches close the menu (GraphicsSwitched: the host
 // then plays on in the other graphics, Ps2TestScene.SwitchGraphics). And WARP (not in the original):
-// to any town, dungeon floor or quarter of Motavia's or Dezolis's open land (Core/Ps2.Warp.cs).
+// to any town, dungeon floor or quarter of Motavia's or Dezolis's open land (Core/Ps2.Warp.cs). And MAP
+// (not in the original): the automap, where the party has been on this map (Ps2Automap; AutomapWanted).
 using System.Collections.Generic;
 using static PhantasyStar2.Consts;
 using static PhantasyStar2.Ids;
@@ -27,6 +28,9 @@ namespace PhantasyStar2
 
         /// <summary>OPTION switched the graphics: the host should reload the map in them.</summary>
         public bool GraphicsSwitched { get; private set; }
+
+        /// <summary>MAP was picked: the host shows the automap (Ps2Automap) once the menu is gone.</summary>
+        public bool AutomapWanted { get; private set; }
         readonly IPs2SaveSlots saves;
 
         public Ps2MapMenu(Ps2Session session, IPs2SaveSlots saves = null) : base(session)
@@ -53,9 +57,10 @@ namespace PhantasyStar2
                 var top = Menu($"MESETA {g.money}").Add("ITEM", 0).Add("STATE", 4).Add("TECH", 1)
                                                    .Add("STRNG", 3).Add("EQP", 2);
                 if (saves != null) top.Add("SAVE", 5);
-                top.Add("OPTION", 6).Add("WARP", 7);
+                top.Add("MAP", 8).Add("OPTION", 6).Add("WARP", 7);
                 yield return top;
                 if (picked < 0) yield break;
+                if (picked == 8) { AutomapWanted = true; yield break; }
                 IEnumerable<Prompt> part = picked == 0 ? ItemMenu() : picked == 1 ? TechMenu() : picked == 2 ? EquipMenu()
                                          : picked == 3 ? Status() : picked == 5 ? SaveMenu() : picked == 6 ? OptionMenu()
                                          : picked == 7 ? WarpMenu() : Order();

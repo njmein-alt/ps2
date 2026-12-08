@@ -129,8 +129,9 @@ namespace PhantasyStar2
 
         /// <summary>Draws the part of the current map that the camera sees (the map wraps), from
         /// the engine's layouts. With `covering`, draws only what goes over the sprites.
-        /// False if there is no art or no map loaded.</summary>
-        public static bool DrawMap(Ps2Game g, Color32[] dst, int dw, int dh, int camX, int camY, bool covering)
+        /// False if there is no art or no map loaded. With `still` (the automap), the strip planes that
+        /// move on their own are left out and nothing about the scrolling is changed.</summary>
+        public static bool DrawMap(Ps2Game g, Color32[] dst, int dw, int dh, int camX, int camY, bool covering, bool still = false)
         {
             if (g.gen2 != null) return Ps2Gen2Fields.Draw(g, dst, dw, dh, camX, camY, covering);   // gen2's own map
             Ps2Image sheet = Blocks(g.map);
@@ -144,8 +145,8 @@ namespace PhantasyStar2
             //  - front strip (scroll_mode bit 15, the dungeons): plane A follows the camera, twice
             //    as fast when the map's flag bit 7 is set, starting from 0 at the load;
             //  - back strip (bit 14, Gaira and Noah): plane B stays put, or drifts by itself.
-            bool frontStrip = (g.scroll_mode & 0x8000) != 0, backStrip = (g.scroll_mode & 0x4000) != 0;
-            if (stripMap != g.map || stripReset) { stripMap = g.map; stripReset = false; stripX0 = camX; stripY0 = camY; }
+            bool frontStrip = !still && (g.scroll_mode & 0x8000) != 0, backStrip = !still && (g.scroll_mode & 0x4000) != 0;
+            if (!still && (stripMap != g.map || stripReset)) { stripMap = g.map; stripReset = false; stripX0 = camX; stripY0 = camY; }
             int speed = (Ps2.ps2_maps[g.map % Consts.PS2_MAP_COUNT].flags & 0x80) != 0 ? 2 : 1;
             int fx0 = speed * (camX - stripX0), fy0 = speed * (camY - stripY0);
             if (frontStrip) frontFull = true;
