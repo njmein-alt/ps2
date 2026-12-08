@@ -25,8 +25,9 @@ namespace PhantasyStar2
         public static float Pitch = 55f;               // (-ps2pitch for checks: a low angle shows heights as the 2D view does)
         const float Fov = 30f;
 
-        /// <summary>The maps drawn in 3D in the 3D mode: Motavia's towns.</summary>
-        public static bool Covers(int map) => map >= Ids.MAP_PASEO && map <= Ids.MAP_PIATA;
+        /// <summary>The maps drawn in 3D in the 3D mode: Motavia's towns and Dezolis's (the same town
+        /// blocks in the snow palette).</summary>
+        public static bool Covers(int map) => map >= Ids.MAP_PASEO && map <= Ids.MAP_RYUON;
 
         // A building: the front (upper) layer's block at its top left corner, its size in blocks,
         // the model, where the model's middle is across the blocks (px), its width (px), and how
@@ -825,7 +826,7 @@ namespace PhantasyStar2
         public void Build(Ps2Game g)
         {
             if (builtMap == g.map && town != null) return;
-            cam.backgroundColor = new Color(0.10f, 0.30f, 0.12f);
+            cam.backgroundColor = g.map >= Ids.MAP_AUKBA && Covers(g.map) ? new Color(0.78f, 0.88f, 0.92f) : new Color(0.10f, 0.30f, 0.12f);
             if (town != null) UnityEngine.Object.Destroy(town);
             foreach (var o in townOwned) UnityEngine.Object.Destroy(o);
             townOwned.Clear();
@@ -881,14 +882,23 @@ namespace PhantasyStar2
                            : Ps2Art.BlockPixel(sheet, band, blk, x >> 1, y >> 1);
             const int Grass = 0x52, Paving = 0x56, Tree = 0x23, Bushes = 0x7D, FlowerPot = 0x7C;
             const int FrontGrass = 0x53;        // the other grass block; on the front layer (some towns) the Gen 2 repaint has none, the back layer's shows
+            // Dezolis's towns: the land is snow (blocks 71-7A), the commonest of them on the back layer
+            bool snowTown = townBlocks && g.map >= Ids.MAP_AUKBA;
+            int land = Grass;
+            if (snowTown)
+            {
+                var counts = new int[256];
+                foreach (var b in bg) if (b >= 0x71 && b <= 0x7A) counts[b]++;
+                for (int b = 0x71; b <= 0x7A; b++) if (counts[b] > counts[land]) land = b;
+            }
 
             // the meadow (tools/gen_3d_grass.py): one seamless picture 16 blocks a side at 128 px a
             // block, in place of the grass block over and over (which has the same bush on every
             // square). It lies under the whole town; the town's grass is left see-through over it.
             var meadow = Meadow3D();
-            bool field = hi != null && meadow != null && litCut != null;
+            bool field = hi != null && meadow != null && litCut != null && !snowTown;
             var meadowColour = new Color32(122, 176, 60, 0);
-            Color32 Meadow(int x, int y) => field ? meadowColour : Px(0, Grass, x & 63, y & 63);
+            Color32 Meadow(int x, int y) => field ? meadowColour : Px(0, land, x & 63, y & 63);
 
             bool IsMeadow(int k) => townBlocks && (bg[k] == 0 || bg[k] == Grass || bg[k] == FrontGrass);
             var leaves = Leaves3D();
@@ -974,7 +984,7 @@ namespace PhantasyStar2
                         c = new Color32(0, 0, 0, 255); srcBlk = -1;
                         if (backStrip) { see = true; holes = true; }
                     }
-                    if (c.a == 0) { see = field && IsMeadow(k); c = IsMeadow(k) ? Meadow(x, y) : Px(0, snowModels && IsSnowModelled(bg[k]) ? 0 : bg[k], x & 63, y & 63); srcBand = 0; srcBlk = IsMeadow(k) ? Grass : snowModels && IsSnowModelled(bg[k]) ? 0 : bg[k]; }   // (block 0 is nothing: under a tree, past the town's edge)
+                    if (c.a == 0) { see = field && IsMeadow(k); c = IsMeadow(k) ? Meadow(x, y) : Px(0, snowModels && IsSnowModelled(bg[k]) ? 0 : bg[k], x & 63, y & 63); srcBand = 0; srcBlk = IsMeadow(k) ? land : snowModels && IsSnowModelled(bg[k]) ? 0 : bg[k]; }   // (block 0 is nothing: under a tree, past the town's edge)
                     if (gmask != null && ((x | y) & 1) == 0)
                     {
                         int slot = dungeon ? (srcBlk < 0 ? -1 : DungeonSlot(dsheet, srcBlk, c))
@@ -1000,7 +1010,7 @@ namespace PhantasyStar2
                 if (walls > 0) Debug.Log($"[ps2] 3D map {g.map}: {wallLocal.Count} wall tiles over {walls} px");
             }
             else { GroundCounts = null; WallPixels = 0; }
-            FxBuild(g, gmask, w, h, gmask == null ? null : dungeon ? dungeonWet : gsheet >= 0 ? groundWet : null, dungeon, snowy);
+            FxBuild(g, gmask, w, h, gmask == null ? null : dungeon ? dungeonWet : gsheet >= 0 ? groundWet : null, dungeon, snowy || snowTown);
             if (field)
             {   // the painted grass round a tree or a bush comes off where it touches the meadow
                 var todo = new Stack<int>();
@@ -1036,7 +1046,7 @@ namespace PhantasyStar2
                 for (int y = 0; y < 64; y++)
                     for (int x = 0; x < 64; x++)
                     {
-                        var c = Px(0, townBlocks ? Grass : bg[0], x, y); c.a = 255;
+                        var c = Px(0, townBlocks ? land : bg[0], x, y); c.a = 255;
                         epx[(63 - y) * 64 + x] = c;
                     }
                 etex.SetPixels32(epx);
@@ -1049,7 +1059,7 @@ namespace PhantasyStar2
             Lying("around", etex, lit, (wide / 2f - Around) * 32, (deep / 2f - Around) * 32, wide * 32, deep * 32, -0.02f, new Vector2(wide / (float)each, deep / (float)each));
             if (gmask != null && !dungeon)
             {   // and its texture, where the land's block has one
-                int ab = townBlocks ? Grass : bg[0];
+                int ab = townBlocks ? land : bg[0];
                 int aslot = GroundSlot(gsheet, ab, Px(0, ab, 0, 0), 0, (_, __) => false);
                 if (aslot == GGrassDirt) aslot = GGrass;
                 waterAround = aslot >= 0 && groundWet[aslot] > 0;
