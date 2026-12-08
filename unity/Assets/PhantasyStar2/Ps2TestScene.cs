@@ -2975,6 +2975,7 @@ namespace PhantasyStar2
             {
                 slot = slot, id = id, x = rx, y = rfeet, w = rw, h = rh, nowX = ix, nowY = ifeet, nowW = iw, nowH = ih,
                 attack = acts ? t / (float)Math.Max(1, battleView.ActorEnd) : -1,
+                strike = acts && battleView.HitAt > 0 ? battleView.HitAt / (float)Math.Max(1, battleView.ActorEnd) : -1,
                 hurt = hurt ? Mathf.Clamp01((t - battleView.HitAt) / (float)Ps2BattleView.HurtFrames) : -1,
                 fallen = (battleView.EnemyKilled & (1 << slot)) != 0,
             };

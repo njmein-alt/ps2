@@ -707,6 +707,11 @@ namespace PhantasyStar2
         // the party as it grows; struck, the sprite blinks - the model is lit in that rhythm; and
         // destroyed, the sprite is gone when the blinking ends - the model dwindles away by then
         // (a machine swells, white, and is gone).
+        // Owner (0.123): more than that - each body moves its own way: a walker steps, a crawler
+        // scuttles, a flyer beats its wings, a hopper hops; attacking, it draws back and lunges
+        // at the party (a flyer swoops, a hopper leaps, a blob stretches out), the blow landing
+        // where the sprite's does; struck, it is knocked back; destroyed, it falls its own way
+        // (a walker topples, a crawler and a hopper turn over, a flyer drops) before it is gone.
         public enum Kind { Walker, Crawler, Flyer, Hopper, Blob, Machine }
         static readonly Dictionary<string, Kind> Kinds = new Dictionary<string, Kind>
         {
@@ -735,21 +740,34 @@ namespace PhantasyStar2
         {
             float ph = it.slot * 1.7f;
             float lift = Mathf.Max(0, EnemyRow - it.y);                 // (off the floor, in pixels)
-            float yaw = 0, pitch = 0, roll = 0, up = 0, side = 0, tall = 1, wide = 1, flash = 0;
+            float yaw = 0, pitch = 0, roll = 0, up = 0, side = 0, fwd = 0, tall = 1, wide = 1, flash = 0;
             // waiting
             switch (f.kind)
             {
-                case Kind.Walker:
-                    yaw = Mathf.Sin(time * 1.1f + ph) * 10; roll = Mathf.Sin(time * 0.9f + ph) * 2.5f;
+                case Kind.Walker:       // (stepping: a bob and a rock each step)
+                    yaw = Mathf.Sin(time * 1.1f + ph) * 10; roll = Mathf.Sin(time * 0.9f + ph) * 2.5f + Mathf.Sin(time * 2.4f + ph) * 2.5f;
+                    up = Mathf.Abs(Mathf.Sin(time * 2.4f + ph)) * 0.02f * it.h;
                     tall = 1 + Mathf.Sin(time * 1.8f + ph) * 0.012f; break;
-                case Kind.Crawler:
-                    yaw = Mathf.Sin(time * 1.3f + ph) * 9; side = Mathf.Sin(time * 0.8f + ph) * 2;
-                    up = Mathf.Abs(Mathf.Sin(time * 5f + ph)) * 0.01f * it.h; break;
-                case Kind.Flyer: case Kind.Machine:
+                case Kind.Crawler:      // (scuttling: quick little runs from side to side)
+                    yaw = Mathf.Sin(time * 1.3f + ph) * 9 + Mathf.Sin(time * 3.3f + ph) * 4;
+                    side = Mathf.Sin(time * 0.8f + ph) * 2 + Mathf.Sin(time * 3.3f + ph) * 1.2f;
+                    up = Mathf.Abs(Mathf.Sin(time * 7f + ph)) * 0.012f * it.h; break;
+                case Kind.Flyer:        // (hovering on beating wings)
+                    yaw = Mathf.Sin(time * 1.3f + ph) * 14; roll = Mathf.Sin(time * 1.7f + ph) * 6;
+                    up = Mathf.Sin(time * 2.4f + ph) * 0.07f * it.h + Mathf.Sin(time * 18f + ph) * 0.012f * it.h;
+                    wide = 1 + Mathf.Sin(time * 18f + ph) * 0.03f;
+                    side = Mathf.Sin(time * 0.7f + ph) * 3; break;
+                case Kind.Machine:
                     yaw = Mathf.Sin(time * 1.3f + ph) * 14; roll = Mathf.Sin(time * 1.7f + ph) * 6;
                     up = Mathf.Sin(time * 2.4f + ph) * 0.05f * it.h; side = Mathf.Sin(time * 0.7f + ph) * 3; break;
-                case Kind.Hopper:
-                    yaw = Mathf.Sin(time * 1.0f + ph) * 8; tall = 1 + Mathf.Sin(time * 2.6f + ph) * 0.04f; wide = 1 - Mathf.Sin(time * 2.6f + ph) * 0.02f; break;
+                case Kind.Hopper:       // (breathing, and now and then a hop on the spot)
+                {
+                    yaw = Mathf.Sin(time * 1.0f + ph) * 8; tall = 1 + Mathf.Sin(time * 2.6f + ph) * 0.04f; wide = 1 - Mathf.Sin(time * 2.6f + ph) * 0.02f;
+                    float c = Mathf.Repeat(time * 0.3f + ph * 0.37f, 1);
+                    if (c < 0.08f) { tall *= 1 - 0.12f * Mathf.Sin(c / 0.08f * Mathf.PI); wide *= 1 + 0.06f * Mathf.Sin(c / 0.08f * Mathf.PI); }
+                    else if (c < 0.2f) { float k = (c - 0.08f) / 0.12f; up = Mathf.Sin(k * Mathf.PI) * 0.18f * it.h; tall *= 1 + 0.08f * Mathf.Sin(k * Mathf.PI); }
+                    break;
+                }
                 case Kind.Blob:
                     yaw = Mathf.Sin(time * 0.7f + ph) * 6; tall = 1 + Mathf.Sin(time * 2.0f + ph) * 0.07f; wide = 1 - Mathf.Sin(time * 2.0f + ph) * 0.035f; break;
             }
@@ -760,12 +778,33 @@ namespace PhantasyStar2
                 to = new Vector4(Mathf.Clamp(it.nowH / Mathf.Max(1, it.h), 0.6f, 1.6f), Mathf.Clamp(it.nowW / Mathf.Max(1, it.w), 0.6f, 1.6f),
                                  it.nowX - it.x, Mathf.Max(0, EnemyRow - it.nowY) - lift);
             f.pose = Vector4.Lerp(f.pose, to, 1 - Mathf.Exp(-Time.unscaledDeltaTime * 16));
+            // the lunge: drawn back, then at the party as the blow lands, then back to its place
+            float lunge = 0, wind = 0;
+            if (it.attack >= 0)
+            {
+                float a = it.attack, peak = it.strike > 0.1f && it.strike < 0.95f ? it.strike : 0.5f;
+                float pull = peak * 0.55f;
+                wind = a < pull ? Mathf.Sin(a / pull * Mathf.PI) : 0;
+                lunge = a < pull ? 0 : a < peak ? Mathf.SmoothStep(0, 1, (a - pull) / Mathf.Max(0.02f, peak - pull))
+                                              : 1 - Mathf.SmoothStep(0, 1, (a - peak) / Mathf.Max(0.05f, (1 - peak) * 0.8f));
+                fwd += (lunge * 0.9f - wind * 0.2f) * it.h;
+                pitch += lunge * 18 - wind * 14; up += wind * 0.06f * it.h;
+                switch (f.kind)
+                {
+                    case Kind.Flyer: up -= lunge * 0.35f * it.h; fwd += lunge * 0.3f * it.h; break;            // (a swoop)
+                    case Kind.Hopper: up += 4 * lunge * (1 - lunge) * 0.5f * it.h; fwd += lunge * 0.2f * it.h; // (a leap)
+                                      tall *= 1 - 0.12f * wind; wide *= 1 + 0.06f * wind; break;
+                    case Kind.Blob: tall *= 1 + 0.15f * wind - 0.2f * lunge; wide *= 1 + 0.15f * lunge; break; // (swell, stretch)
+                    case Kind.Machine: fwd -= lunge * 0.15f * it.h; roll += lunge * 25; break;
+                    case Kind.Crawler: up += lunge * 0.04f * it.h; break;
+                }
+            }
             {
                 float grow = f.pose.x, broad = f.pose.y;
                 float l = Mathf.Clamp01(Mathf.Abs(grow - 1) * 4 + Mathf.Abs(broad - 1) * 4);
                 tall *= grow; wide *= Mathf.Sqrt(broad);
                 side += f.pose.z; up += f.pose.w;
-                pitch = Mathf.Clamp((grow - 1) * 40 + (broad - 1) * 20, -15, 18);              // (rearing: at the party)
+                pitch += Mathf.Clamp((grow - 1) * 40 + (broad - 1) * 20, -15, 18);              // (rearing: at the party)
                 yaw *= 1 - l;                                                                  // (it faces them)
             }
             // struck: lit in the rhythm the sprite blinks in, shaken a little; destroyed: gone by the end
@@ -774,18 +813,36 @@ namespace PhantasyStar2
             {
                 float h = Mathf.Clamp01(it.hurt);
                 side += Mathf.Sin(h * 42) * 1.5f * (1 - h);
+                // (knocked back by the blow, and back on its feet)
+                float knock = h < 0.1f ? h / 0.1f : Mathf.Max(0, 1 - (h - 0.1f) / 0.5f);
+                knock = Mathf.SmoothStep(0, 1, knock);
+                fwd -= knock * 0.3f * it.h; pitch -= knock * 20; up += knock * 0.05f * it.h;
                 flash = 0.8f * (0.5f - 0.5f * Mathf.Cos(h * Ps2BattleView.HurtFrames / 16f * 2 * Mathf.PI));
                 if (it.fallen)
                 {
                     float d = Mathf.Clamp01((h - 0.45f) / 0.55f), d2 = d * d;
-                    if (f.kind == Kind.Machine) { tall *= 1 + 0.5f * d; wide *= 1 + 0.5f * d; flash = Mathf.Max(flash, d * 3); gone = d > 0.75f; }
+                    // (falling its own way over the first part, then dwindling away)
+                    float fall = Mathf.SmoothStep(0, 1, Mathf.Clamp01((h - 0.3f) / 0.4f));
+                    float end = Mathf.Clamp01((h - 0.6f) / 0.4f), e2 = end * end;
+                    int way = it.slot % 2 == 0 ? 1 : -1;
+                    if (f.kind == Kind.Machine) { tall *= 1 + 0.5f * d; wide *= 1 + 0.5f * d; flash = Mathf.Max(flash, d * 3); gone = d > 0.75f; roll += d * 40 * way; }
                     else if (f.kind == Kind.Blob) { tall *= 1 - 0.97f * d; wide *= 1 + 0.4f * d; }
-                    else { tall *= 1 - d2; wide *= 1 - d2; flash = Mathf.Max(flash, d); gone = d > 0.97f; }
+                    else
+                    {
+                        switch (f.kind)
+                        {
+                            case Kind.Walker: roll += fall * 75 * way; side += fall * 0.3f * it.w * way; break;        // (topples over)
+                            case Kind.Crawler: roll += fall * 160 * way; up += Mathf.Sin(fall * Mathf.PI) * 0.15f * it.h; break;  // (flips onto its back)
+                            case Kind.Hopper: roll += fall * 180 * way; up += Mathf.Sin(fall * Mathf.PI) * 0.3f * it.h; break;   // (a last leap, over)
+                            case Kind.Flyer: up -= fall * (lift + up); roll += fall * 100 * way; pitch += fall * 30; break;     // (drops)
+                        }
+                        tall *= 1 - e2; wide *= 1 - e2; flash = Mathf.Max(flash, end); gone = end > 0.97f;
+                    }
                 }
             }
             Flash(f, flash);
             f.holder.SetActive(!gone);
-            f.holder.transform.position = p + Vector3.up * ((lift + up) * u) + Vector3.right * (side * u);
+            f.holder.transform.position = p + Vector3.up * (Mathf.Max(0, lift + up) * u) + Vector3.right * (side * u) - Vector3.forward * (fwd * u);
             // (to the camera is -Z: a pitch forward leans it at the party)
             f.holder.transform.localRotation = Quaternion.Euler(-pitch, 0, roll) * Quaternion.Euler(0, yaw, 0);
             f.holder.transform.localScale = new Vector3(s * wide, s * tall, s * wide);
@@ -829,7 +886,7 @@ namespace PhantasyStar2
         /// attack it is (0..1, negative: not attacking), `hurt` and `fallen` (this hit destroys it).
         /// A hero: `homeX`, `homeY` its own place's feet (with `slash`: x, y are where it strikes from), `act` what it does through `attack` (Ps2Gen2Battle.MemberKind: 1 attack, 2 casting,
         /// 3 gun), `hurt` how far through being hit (0..1, negative: not), `fallen`.</summary>
-        public struct Item { public int slot, id, act; public byte[] script; public float st; public float x, y, w, h, attack, hurt; public float nowX, nowY, nowW, nowH; public float homeX, homeY, runK; public int target; public bool hero, slash, fallen, running; }
+        public struct Item { public int slot, id, act; public byte[] script; public float st; public float x, y, w, h, attack, hurt, strike; public float nowX, nowY, nowW, nowH; public float homeX, homeY, runK; public int target; public bool hero, slash, fallen, running; }
 
         /// <summary>The picture of `items` (null: nothing to show). `original`: the sprites' colours.
         /// `backdrop`: the fight's picture, for the floor and the wall (null: none, the models alone).</summary>
