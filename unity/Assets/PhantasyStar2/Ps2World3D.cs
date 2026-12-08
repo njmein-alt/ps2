@@ -571,10 +571,15 @@ namespace PhantasyStar2
                 townOwned.Add(bmat);
                 var green = Mean(block, c => c.g > c.r * 1.15f && c.g > c.b && c.g < 170 && !GrassColour(c));
                 var bushGreen = new Color(57 / 255f, 91 / 255f, 30 / 255f);
-                var lmat = new Material(leaf) { mainTexture = leaves };
-                lmat.SetFloat("_Scale", 0.3f);
-                lmat.SetColor("_Color", new Color(Mathf.Clamp(green.r / bushGreen.r, 0.5f, 2f), Mathf.Clamp(green.g / bushGreen.g, 0.5f, 2f), Mathf.Clamp(green.b / bushGreen.b, 0.5f, 2f), 1));
-                townOwned.Add(lmat);
+                Material lmat;
+                if (pixelLeaves) lmat = PixelLeafMaterial(block, Px);
+                else
+                {
+                    lmat = new Material(leaf) { mainTexture = leaves };
+                    lmat.SetFloat("_Scale", 0.3f);
+                    lmat.SetColor("_Color", new Color(Mathf.Clamp(green.r / bushGreen.r, 0.5f, 2f), Mathf.Clamp(green.g / bushGreen.g, 0.5f, 2f), Mathf.Clamp(green.b / bushGreen.b, 0.5f, 2f), 1));
+                    townOwned.Add(lmat);
+                }
                 return mats[style] = new[] { lmat, bmat };
             }
             void Put(int block, int style, float x, float y, float scale)
@@ -878,6 +883,7 @@ namespace PhantasyStar2
             // Every picture at twice the map's size: the Gen 2 repaint of the blocks where there is
             // one (64 px a block), else the original's with each pixel doubled.
             var hi = Ps2Art.BlocksHi(g.map);
+            pixelLeaves = hi == null;                                   // (the original's graphics: its leaves' pixel style, Ps2World3DPixelLeaves.cs)
             Color32 Px(int band, int blk, int x, int y) =>
                 hi != null ? hi.px[(band * 1024 + (blk >> 4) * 64 + y) * 1024 + (blk & 15) * 64 + x]
                            : Ps2Art.BlockPixel(sheet, band, blk, x >> 1, y >> 1);
@@ -1110,9 +1116,8 @@ namespace PhantasyStar2
             if (bushes)
             {   // two bushes a block, where the block's picture has them (one above the other, right of
                 // the middle), a little bigger or smaller and turned each way
-                var bmat = new Material(leaf) { mainTexture = leaves };
-                bmat.SetFloat("_Scale", 0.3f);
-                townOwned.Add(bmat);
+                var bmat = pixelLeaves ? PixelLeafMaterial(Bushes, Px) : new Material(leaf) { mainTexture = leaves };
+                if (!pixelLeaves) { bmat.SetFloat("_Scale", 0.3f); townOwned.Add(bmat); }
                 var rnd = new System.Random(g.map * 7919 + 17);
                 for (int by = 0; by < down; by++)
                     for (int bx = 0; bx < across; bx++)

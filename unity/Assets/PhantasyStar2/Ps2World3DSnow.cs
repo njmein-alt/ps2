@@ -27,9 +27,12 @@ namespace PhantasyStar2
                     if (c.a > 127 && c.g > c.r * 1.1f && c.g > c.b) { r += c.r; gg += c.g; bb += c.b; m++; }
                 }
             var green = m == 0 ? new Color(0.16f, 0.36f, 0.18f) : new Color(r / m / 255f * 0.5f, gg / m / 255f * 0.62f, bb / m / 255f * 0.5f);
-            var tex = new Texture2D(64, 64, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Bilinear };
+            var tex = new Texture2D(64, 64, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat, filterMode = pixelLeaves ? FilterMode.Point : FilterMode.Bilinear };
             var px = new Color32[64 * 64];
             var tr = new System.Random(24);
+            // (the original's graphics: its own greens, a pixel each at random, and its own snow white)
+            List<Color32> pg = null; Color32 pw = default;
+            if (pixelLeaves) (pg, pw, _) = LeafColours(SnowPine, Px);
             // (v: 0 under a tier, a third its rim, 1 its tip; u: 16 branches round, snow lying along each)
             var lean = new float[16];
             for (int i = 0; i < 16; i++) lean[i] = (float)tr.NextDouble() * 2 - 1;
@@ -40,8 +43,11 @@ namespace PhantasyStar2
                     int br = x >> 2; float off = (x & 3) - 1.5f + lean[br] * (v - 0.5f) * 2;
                     bool snow = v > 0.36f && (Mathf.Abs(off) < 0.5f + 0.5f * v && tr.NextDouble() < 0.7f || tr.NextDouble() < 0.06f + 0.2f * v);
                     float shade = v < 0.33f ? 0.55f : 0.8f + 0.3f * v;
-                    px[y * 64 + x] = snow ? (Color)(new Color(0.88f, 0.93f, 0.97f) * (0.88f + 0.12f * needle))
-                                          : (Color)(green * needle * shade);
+                    // (the original's pine: dark greens, now and then a light one, its snow single white dots)
+                    if (pg != null) px[y * 64 + x] = v > 0.36f && tr.NextDouble() < 0.1f + 0.08f * v ? pw
+                                                   : v < 0.33f ? pg[0] : pg[Math.Min(tr.Next(pg.Count), tr.Next(pg.Count))];
+                    else px[y * 64 + x] = snow ? (Color)(new Color(0.88f, 0.93f, 0.97f) * (0.88f + 0.12f * needle))
+                                               : (Color)(green * needle * shade);
                 }
             tex.SetPixels32(px);
             tex.Apply(true, true);

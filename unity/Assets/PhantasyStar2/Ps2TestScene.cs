@@ -135,6 +135,7 @@ namespace PhantasyStar2
                 }
                 if (a[i] == "-ps2mapsize" && i + 1 < a.Length) Ps2World3D.MapHeroSize = float.Parse(a[i + 1], System.Globalization.CultureInfo.InvariantCulture);
                 if (a[i] == "-ps2mapthin" && i + 1 < a.Length) Ps2World3D.MapThin = float.Parse(a[i + 1], System.Globalization.CultureInfo.InvariantCulture);
+                if (a[i] == "-ps2leaftint" && i + 1 < a.Length) Ps2World3D.PixelLeafTint = float.Parse(a[i + 1], System.Globalization.CultureInfo.InvariantCulture);
                 if (a[i] == "-ps2pinewidth" && i + 1 < a.Length) Ps2World3D.PineWidth = float.Parse(a[i + 1], System.Globalization.CultureInfo.InvariantCulture);
                 if (a[i] == "-ps2pitch" && i + 1 < a.Length) Ps2World3D.Pitch = float.Parse(a[i + 1], System.Globalization.CultureInfo.InvariantCulture);
                 if (a[i] == "-ps2heroraise" && i + 1 < a.Length) Ps2Battle3D.TestRaise = float.Parse(a[i + 1]);
