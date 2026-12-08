@@ -67,6 +67,12 @@ const jobs = [
 ];
 fs.readdirSync(P).filter(d => /^\d\d_/.test(d)).sort().forEach((d, i) =>
     jobs.push([`p_${i}`, path.join(P, d, 'rigged.glb'), 10000, path.join(P, d, 'anim')]));
+// the heroes made from the original's map sprites (owner 2026-12-08: shaped as the original's walking
+// figures), m_N, for the 3D map with the original graphics; only those made so far
+const M = path.join(root, 'assets', 'orig', 'tripo', 'party');
+if (fs.existsSync(M))
+    fs.readdirSync(M).filter(d => /^\d\d_/.test(d) && fs.existsSync(path.join(M, d, 'rigged.glb'))).sort().forEach(d =>
+        jobs.push([`m_${parseInt(d, 10) - 1}`, path.join(M, d, 'rigged.glb'), 10000, path.join(M, d, 'anim')]));
 
 function triangles(doc) {
     let n = 0;

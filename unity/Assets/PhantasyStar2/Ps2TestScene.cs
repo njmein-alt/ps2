@@ -132,6 +132,8 @@ namespace PhantasyStar2
                     Ps2Battle3D.TestClip = a[i + 1];
                     if (i + 2 < a.Length && float.TryParse(a[i + 2], out float at)) Ps2Battle3D.TestTime = at;
                 }
+                if (a[i] == "-ps2mapsize" && i + 1 < a.Length) Ps2World3D.MapHeroSize = float.Parse(a[i + 1], System.Globalization.CultureInfo.InvariantCulture);
+                if (a[i] == "-ps2pitch" && i + 1 < a.Length) Ps2World3D.Pitch = float.Parse(a[i + 1], System.Globalization.CultureInfo.InvariantCulture);
                 if (a[i] == "-ps2heroraise" && i + 1 < a.Length) Ps2Battle3D.TestRaise = float.Parse(a[i + 1]);
                 if (a[i] == "-ps2load" && i + 1 < a.Length) { demo = false; LoadImage(System.IO.File.ReadAllBytes(a[i + 1]), a[i + 1]); front = null; naming = null; }
                 if (a[i] == "-ps2shot" && i + 2 < a.Length) StartCoroutine(ShotAndQuit(a[i + 1], float.Parse(a[i + 2])));
@@ -2084,6 +2086,8 @@ namespace PhantasyStar2
                         int row = pc / 12 * 12, pcol = pc % 12 / 3, way = pcol == 0 ? 1 : pcol == 1 ? 0 : pcol;
                         var g2 = Ps2Art.Gen2 ? Ps2World3D.Gen2Sheet("party", ps) : null;     // (gen2's sprites with its graphics, the same cells)
                         if (g2 != null) world3D.PersonAt(slot, "gen2 hero " + (character & 7), g2, row + 1, row + 4, way, a.x, a.y + 2, ps, row + 1);
+                        // (the original's graphics: the Tripo model made from the map sprite, where there is one)
+                        else if (Ps2World3D.HasModel("m_" + (character & 7))) world3D.Party(slot, character, a.x, a.y + 2, a.facing, "m_");
                         else world3D.PersonAt(slot, "hero " + (character & 7), ps, row + 1, row + 4, way, a.x, a.y + 2);
                     }
                     continue;

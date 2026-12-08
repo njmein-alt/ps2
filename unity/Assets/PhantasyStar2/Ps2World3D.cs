@@ -22,7 +22,8 @@ namespace PhantasyStar2
         public const int Layer = 30;
         // (owner 0.124: the default view should show what the 2D one does - steeper, and the ground's
         // area on screen the 2D view's; it was 42 degrees, more ground top to bottom than 2D)
-        const float Pitch = 55f, Fov = 30f;
+        public static float Pitch = 55f;               // (-ps2pitch for checks: a low angle shows heights as the 2D view does)
+        const float Fov = 30f;
 
         /// <summary>The maps drawn in 3D in the 3D mode: Motavia's towns.</summary>
         public static bool Covers(int map) => map >= Ids.MAP_PASEO && map <= Ids.MAP_PIATA;
@@ -149,6 +150,15 @@ namespace PhantasyStar2
         static Shader litBump;
 
         /// <summary>A model and its material; `skin` is another colour picture for it (the snow's).</summary>
+        static readonly Dictionary<string, bool> hasModel = new Dictionary<string, bool>();
+
+        /// <summary>Resources/Ps23D has a model of this name.</summary>
+        public static bool HasModel(string name)
+        {
+            if (!hasModel.TryGetValue(name, out bool has)) hasModel[name] = has = Resources.Load<GameObject>("Ps23D/" + name) != null;
+            return has;
+        }
+
         (GameObject prefab, Material mat) Model(string name, string skin = null)
         {
             string key = skin ?? name;
@@ -1545,12 +1555,13 @@ namespace PhantasyStar2
         {
             public GameObject go;
             public int character = -1;
+            public string set;                  // the model set: "p_" or "m_" (Party)
             public PlayableGraph graph;
             public AnimationClipPlayable walk;
             public Animation legacy;
             public string legacyClip;
             public float length = 1f, phase, yaw, lastX, lastY;
-            public float still;
+            public float still, size = 1f;
             public bool placed, used;
         }
 
@@ -1558,15 +1569,16 @@ namespace PhantasyStar2
         const float HeroHeight = 1.3f;                 // units (a 32 px block)
         const float FigureTall = 1.17f;                // heroes and townspeople, upward only
         const float PeopleSize = 0.85f;                // owner 0.124: heroes and townspeople were too big beside the 2D sprites' world
+        public static float MapHeroSize = 0.82f;       // owner 0.127: the m_ heroes as big beside the buildings as the 2D sprites
         const float Stride = 1.47f;                    // how far the walk goes in one turn of its clip, in the model's heights
         const float StandPhase = 0.25f;                // where in the walk the feet are together
         readonly Hero[] heroes = new Hero[16];
 
-        void LoadHero(Hero h, int character)
+        void LoadHero(Hero h, int character, string set)
         {
             if (h.go != null) { if (h.graph.IsValid()) h.graph.Destroy(); UnityEngine.Object.Destroy(h.go); }
-            h.character = character; h.placed = false; h.legacy = null;
-            string name = "p_" + (character & 7);
+            h.character = character; h.set = set; h.placed = false; h.legacy = null;
+            string name = set + (character & 7);
             var (prefab, mat) = Model(name);
             h.go = new GameObject("hero " + character);
             h.go.transform.SetParent(root.transform, false);
@@ -1583,9 +1595,11 @@ namespace PhantasyStar2
                 if (s.sharedMesh != null) tall = Mathf.Max(s.sharedMesh.bounds.size.x, Mathf.Max(s.sharedMesh.bounds.size.y, s.sharedMesh.bounds.size.z));
             body.transform.localScale *= HeroHeight / Mathf.Max(0.001f, tall);
             // (deeper front to back: seen from the side the models were thin beside the original's figures)
-            body.transform.localScale = Vector3.Scale(body.transform.localScale, new Vector3(HeroDeep, 1, 1));
+            // (the m_ models already have the map sprite's shape: not stretched, sized like the 2D sprite on screen)
+            if (set != "m_") body.transform.localScale = Vector3.Scale(body.transform.localScale, new Vector3(HeroDeep, 1, 1));
             // (taller, not wider: against a shop the original's figures stand two thirds of its height and are slim)
-            h.go.transform.localScale = new Vector3(1, FigureTall, 1) * PeopleSize;
+            h.size = set == "m_" ? MapHeroSize : PeopleSize;
+            h.go.transform.localScale = set == "m_" ? Vector3.one * MapHeroSize : new Vector3(1, FigureTall, 1) * PeopleSize;
             AnimationClip clip = null;
             foreach (var c in Resources.LoadAll<AnimationClip>("Ps23D/" + name)) if (c.name == "walk") clip = c;
             if (clip != null)
@@ -1623,11 +1637,13 @@ namespace PhantasyStar2
         }
 
         /// <summary>A party member at its feet's place on the map (px), facing the engine's way.</summary>
-        public void Party(int slot, int character, float x, float y, int facing)
+        /// <summary>A hero of the party as a Tripo model at their feet's place on the map (px): `set` "p_"
+        /// for the fight models, "m_" for those made from the original's map sprites (HasModel).</summary>
+        public void Party(int slot, int character, float x, float y, int facing, string set = "p_")
         {
             if (slot < 0 || slot >= heroes.Length) return;
             var h = heroes[slot] ?? (heroes[slot] = new Hero());
-            if (h.character != character || h.go == null) LoadHero(h, character);
+            if (h.character != character || h.set != set || h.go == null) LoadHero(h, character, set);
             h.used = true;
             float want = facing >= 9 ? 90 : facing >= 6 ? -90 : facing >= 3 ? 180 : 0;      // up, down, left, right
             float moved = 0;
@@ -1639,7 +1655,7 @@ namespace PhantasyStar2
                 h.yaw = Mathf.MoveTowardsAngle(h.yaw, want, 900f * Time.unscaledDeltaTime);
             }
             h.placed = true; h.lastX = x; h.lastY = y;
-            if (moved > 0) { h.phase = Mathf.Repeat(h.phase + moved / (Stride * HeroHeight * PeopleSize), 1f); h.still = 0; }
+            if (moved > 0) { h.phase = Mathf.Repeat(h.phase + moved / (Stride * HeroHeight * h.size), 1f); h.still = 0; }
             else if ((h.still += Time.unscaledDeltaTime) > 0.08f)
             {   // standing: on to where the feet come together
                 float rest = h.phase < 0.5f ? StandPhase : StandPhase + 0.5f;
