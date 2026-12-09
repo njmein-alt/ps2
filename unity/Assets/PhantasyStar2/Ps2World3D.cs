@@ -1637,7 +1637,7 @@ namespace PhantasyStar2
         const float HeroHeight = 1.3f;                 // units (a 32 px block)
         const float FigureTall = 1.17f;                // heroes and townspeople, upward only
         const float PeopleSize = 0.85f;                // owner 0.124: heroes and townspeople were too big beside the 2D sprites' world
-        public static float MapThin = 0.8f;            // owner 0.131: and thinner (across and front to back), the height kept
+        public static float MapThin = 1.0f;            // owner 0.131: thinner (0.8); owner 0.141: "thicken them" back to 1
         public static float MapTall = 1.3f;            // owner 0.140: "too short": the 55 degree camera shortens standing people; taller only (2D sprites stand full height)
         public static float MapHeroSize = 0.64f;       // owner 0.131 (was 0.82): the m_ heroes and t_ townspeople as big beside the tiles as the 2D sprites
         const float Stride = 1.47f;                    // how far the walk goes in one turn of its clip, in the model's heights
