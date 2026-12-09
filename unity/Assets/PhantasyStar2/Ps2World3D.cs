@@ -1638,6 +1638,7 @@ namespace PhantasyStar2
         const float FigureTall = 1.17f;                // heroes and townspeople, upward only
         const float PeopleSize = 0.85f;                // owner 0.124: heroes and townspeople were too big beside the 2D sprites' world
         public static float MapThin = 0.8f;            // owner 0.131: and thinner (across and front to back), the height kept
+        public static float MapTall = 1.3f;            // owner 0.140: "too short": the 55 degree camera shortens standing people; taller only (2D sprites stand full height)
         public static float MapHeroSize = 0.64f;       // owner 0.131 (was 0.82): the m_ heroes and t_ townspeople as big beside the tiles as the 2D sprites
         const float Stride = 1.47f;                    // how far the walk goes in one turn of its clip, in the model's heights
         const float StandPhase = 0.25f;                // where in the walk the feet are together
@@ -1675,7 +1676,7 @@ namespace PhantasyStar2
             if (!mapShape) body.transform.localScale = Vector3.Scale(body.transform.localScale, new Vector3(HeroDeep, 1, 1));
             // (taller, not wider: against a shop the original's figures stand two thirds of its height and are slim)
             h.size = size;
-            h.go.transform.localScale = mapShape ? new Vector3(MapThin, 1, MapThin) * size : new Vector3(1, FigureTall, 1) * size;
+            h.go.transform.localScale = mapShape ? new Vector3(MapThin, MapTall, MapThin) * size : new Vector3(1, FigureTall, 1) * size;
             AnimationClip clip = null;
             foreach (var c in Resources.LoadAll<AnimationClip>("Ps23D/" + name)) if (c.name == "walk") clip = c;
             if (clip != null)
