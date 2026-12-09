@@ -7,6 +7,7 @@ Shader "Ps2/LitBump"
         _Color ("Colour", Color) = (1,1,1,1)
         _Hole ("See-through round the party (Ps2Hole.cginc)", Float) = 0
         _MainTex ("Texture", 2D) = "white" {}
+        _ColAdd ("Added to the colour (after Colour: a colour match)", Color) = (0,0,0,0)
         _BumpMap ("Normal map (linear)", 2D) = "bump" {}
         _BumpScale ("Normal strength", Float) = 1
         _HueCS ("Hue turn (cos, sin), colour strength, brightness", Vector) = (1,0,1,1)
@@ -22,6 +23,7 @@ Shader "Ps2/LitBump"
         #include "Ps2Hole.cginc"
         sampler2D _MainTex, _BumpMap;
         fixed4 _Color;
+        float4 _ColAdd;
         float _BumpScale;
         float4 _HueCS;
         fixed4 _Flash;      // added light (a fighter struck in the 3D fight)
@@ -30,6 +32,7 @@ Shader "Ps2/LitBump"
         {
             Ps2HoleClip(IN.worldPos, IN.screenPos);
             fixed4 c = tex2D(_MainTex, IN.uv_MainTex) * _Color;
+            c.rgb = saturate(c.rgb + _ColAdd.rgb);
             // the hue turned round the grey axis, the colour made weaker (the machinery in each dungeon's colour)
             float3 k = float3(0.57735, 0.57735, 0.57735);
             float3 q = c.rgb * _HueCS.x + cross(k, c.rgb) * _HueCS.y + k * dot(k, c.rgb) * (1 - _HueCS.x);

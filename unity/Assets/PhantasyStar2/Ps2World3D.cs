@@ -252,7 +252,7 @@ namespace PhantasyStar2
             if (builtMap == 1000 + key && town != null && fieldBack == back) return;
             if (town != null) UnityEngine.Object.Destroy(town);
             foreach (var o in townOwned) UnityEngine.Object.Destroy(o);
-            townOwned.Clear();
+            townOwned.Clear(); origMats.Clear();
             billboards.Clear();
             pan = Vector3.zero;                                      // a new place: the view back on the party
             builtMap = 1000 + key;
@@ -859,7 +859,7 @@ namespace PhantasyStar2
             cam.backgroundColor = g.map >= Ids.MAP_AUKBA && Covers(g.map) ? new Color(0.78f, 0.88f, 0.92f) : new Color(0.10f, 0.30f, 0.12f);
             if (town != null) UnityEngine.Object.Destroy(town);
             foreach (var o in townOwned) UnityEngine.Object.Destroy(o);
-            townOwned.Clear();
+            townOwned.Clear(); origMats.Clear();
             billboards.Clear();
             pan = Vector3.zero;                                      // a new place: the view back on the party
             builtMap = g.map;
@@ -1182,12 +1182,14 @@ namespace PhantasyStar2
                 }
                 if (rule.model == DomeHouseModel)
                 {
-                    DomeHouse(left, bottom, new int[] { fg[by * across + bx], fg[by * across + bx + 1], fg[(by + 1) * across + bx], fg[(by + 1) * across + bx + 1] }, Px);
+                    var dh = DomeHouse(left, bottom, new int[] { fg[by * across + bx], fg[by * across + bx + 1], fg[(by + 1) * across + bx], fg[(by + 1) * across + bx + 1] }, Px);
+                    if (dh != null && hi == null && !Ps2Art.Gen2 && OrigMatch) { var dr = rule; dr.model = dh.name; MatchOriginal(dh, dr, bx, by, across, fg, bg, Px, Paving, Grass); }
                     continue;
                 }
                 if (rule.model != null)
                 {
                     var b = Place(rule.model, town.transform, rule.turn, rule.width / 32f);
+                    if (b != null && hi == null && !Ps2Art.Gen2 && OrigMatch) MatchOriginal(b, rule, bx, by, across, fg, bg, Px, Paving, Grass);
                     if (b != null) b.transform.position = At(left + rule.cx, bottom - 3);
                     if (b != null && rule.tall > 0) b.transform.localScale = new Vector3(1, rule.tall, 1);
                     string sign = rule.bw == 2 ? Sign(fg[(by + rule.bh - 1) * across + bx + 1]) : null;
@@ -1242,6 +1244,116 @@ namespace PhantasyStar2
         /// <summary>Grey-blue: the paving ledge and edge line that the Gen 2 tree and bush blocks have
         /// painted along their top and left, which only fit beside paving.</summary>
         static bool Ledge(Color32 c) => c.b > c.r * 0.72f && c.b > 60;
+
+        // ---- the buildings' colours in ORIGINAL graphics (owner 0.142: "shades are off" against the 2D)
+        // The Tripo buildings were made from Gen 2's pictures. With the original's graphics each one's
+        // colours are matched to its own original picture: per colour, the texture's mean and spread
+        // made the picture's (Reinhard), as Colour (x) and ColAdd (+) on its material.
+        public static bool OrigMatch = true;                 // (-ps2origmatch 0: as made, for checks)
+        public static float OrigLight = 1f;                  // (the 2D picture's colours over this: brighter under 1; -ps2origlight for checks)
+        public static float OrigStrength = 1f;               // how far the spread is matched (1 fully)
+        readonly Dictionary<string, Material> origMats = new Dictionary<string, Material>();
+
+        void MatchOriginal(GameObject b, Rule rule, int bx, int by, int across, byte[] fg, byte[] bg, Func<int, int, int, int, Color32> Px, int Paving, int Grass)
+        {
+            var rs = b.GetComponentsInChildren<Renderer>();
+            if (rs.Length == 0) return;
+            if (!origMats.TryGetValue(rule.model, out var mat))
+            {
+                var src = rs[0].sharedMaterial;
+                // the picture: the blocks' own pixels, the paving and grass round it left out
+                var pic = new List<Color32>();
+                for (int y = 0; y < rule.bh * 64; y++)
+                    for (int x = 0; x < rule.bw * 64; x++)
+                    {
+                        int k = (by + (y >> 6)) * across + bx + (x >> 6);
+                        var c = Px(1, fg[k], x & 63, y & 63);
+                        if (c.a == 0 || Near(c, Px(0, Paving, x & 63, y & 63)) || Near(c, Px(0, Grass, x & 63, y & 63)) || Near(c, Px(0, bg[k], x & 63, y & 63))) continue;
+                        if (c.r + c.g + c.b < 30) continue;       // (its black outline)
+                        pic.Add(c);
+                    }
+                var tex = src.mainTexture;
+                mat = src;
+                if (pic.Count > 50 && tex != null)
+                {
+                    const int R = 256;
+                    var rt = RenderTexture.GetTemporary(R, R, 0, RenderTextureFormat.ARGB32);
+                    Graphics.Blit(tex, rt);
+                    var was = RenderTexture.active; RenderTexture.active = rt;
+                    var small = new Texture2D(R, R, TextureFormat.RGBA32, false);
+                    small.ReadPixels(new Rect(0, 0, R, R), 0, 0); small.Apply();
+                    RenderTexture.active = was; RenderTexture.ReleaseTemporary(rt);
+                    var tpx = small.GetPixels32();
+                    UnityEngine.Object.Destroy(small);
+                    var (rm, rs2, lm) = SeenColours(b, tpx, R);   // as the camera sees it now, lit
+                    var (pm, ps) = Stats(pic);
+                    var gain = new Vector3(); var add = new Vector3();
+                    for (int k = 0; k < 3; k++)
+                    {
+                        float g = rs2[k] > 0.01f ? Mathf.Lerp(1, ps[k] / rs2[k], OrigStrength) : 1;
+                        g = Mathf.Clamp(g, 0.5f, 1.8f);
+                        gain[k] = g; add[k] = (pm[k] / OrigLight - g * rm[k]) / lm;
+                    }
+                    mat = new Material(src);
+                    mat.SetColor("_Color", new Color(gain.x, gain.y, gain.z, 1));
+                    mat.SetColor("_ColAdd", new Color(add.x, add.y, add.z, 0));
+                    townOwned.Add(mat);
+                    Debug.Log($"[ps2] 3D {rule.model} matched to the original: seen {rm} -> {pm}, light {lm:0.00}, x{gain} +{add}");
+                }
+                origMats[rule.model] = mat;
+            }
+            foreach (var r in rs) if (r.sharedMaterial == rs[0].sharedMaterial || r.sharedMaterial == null) r.sharedMaterial = mat;
+        }
+
+        /// <summary>A model's colours as the camera sees them: each face it sees, its texture at its
+        /// middle lit as Ps2/Lit lights it (Lambert from the sun, its 0.85; 0.42 all round; shadows
+        /// left out), weighted by how much of the view it fills: their mean and spread, and the light's mean.</summary>
+        (Vector3 mean, Vector3 sd, float light) SeenColours(GameObject b, Color32[] tpx, int R)
+        {
+            var toSun = -(Quaternion.Euler(48, -35, 0) * Vector3.forward);
+            var toCam = -(Quaternion.Euler(Pitch, Yaw, 0) * Vector3.forward);
+            double wsum = 0, lsum = 0; var m1 = Vector3.zero; var m2 = Vector3.zero;
+            foreach (var mf in b.GetComponentsInChildren<MeshFilter>())
+            {
+                var mesh = mf.sharedMesh;
+                if (mesh == null || !mesh.isReadable) continue;
+                var v = mesh.vertices; var t = mesh.triangles; var nv = mesh.normals; var uv = mesh.uv;
+                if (uv.Length != v.Length) continue;
+                var m = mf.transform.localToWorldMatrix; var mn = m.inverse.transpose;
+                for (int i = 0; i + 2 < t.Length; i += 3)
+                {
+                    var a = m.MultiplyPoint3x4(v[t[i]]); var c1 = m.MultiplyPoint3x4(v[t[i + 1]]); var c2 = m.MultiplyPoint3x4(v[t[i + 2]]);
+                    var n = Vector3.Cross(c1 - a, c2 - a);
+                    float area = n.magnitude;
+                    if (area <= 0) continue;
+                    // its way out: the mesh's own normals (the winding is turned over on import)
+                    if (nv.Length == v.Length) n = mn.MultiplyVector(nv[t[i]] + nv[t[i + 1]] + nv[t[i + 2]]).normalized;
+                    else n /= area;
+                    float seen = Vector3.Dot(n, toCam);
+                    if (seen <= 0) continue;                       // (turned away: not seen)
+                    float w = area * seen, l = 0.85f * Mathf.Max(0, Vector3.Dot(n, toSun)) + 0.42f;
+                    var q = (uv[t[i]] + uv[t[i + 1]] + uv[t[i + 2]]) / 3;
+                    int px = Mathf.Clamp((int)(Mathf.Repeat(q.x, 1) * R), 0, R - 1), py = Mathf.Clamp((int)(Mathf.Repeat(q.y, 1) * R), 0, R - 1);
+                    var c = tpx[py * R + px];
+                    var col = new Vector3(c.r, c.g, c.b) / 255f * l;
+                    col = Vector3.Min(col, Vector3.one);
+                    m1 += col * w; m2 += Vector3.Scale(col, col) * w; wsum += w; lsum += l * w;
+                }
+            }
+            if (wsum <= 0) return (Vector3.one * 0.5f, Vector3.one * 0.2f, 1f);
+            m1 /= (float)wsum; m2 /= (float)wsum;
+            var sd = new Vector3(Mathf.Sqrt(Mathf.Max(0, m2.x - m1.x * m1.x)), Mathf.Sqrt(Mathf.Max(0, m2.y - m1.y * m1.y)), Mathf.Sqrt(Mathf.Max(0, m2.z - m1.z * m1.z)));
+            return (m1, sd, (float)(lsum / wsum));
+        }
+
+        static (Vector3 mean, Vector3 sd) Stats(List<Color32> px)
+        {
+            var m = Vector3.zero; var q = Vector3.zero;
+            foreach (var c in px) { var v = new Vector3(c.r, c.g, c.b) / 255f; m += v; q += Vector3.Scale(v, v); }
+            m /= px.Count; q /= px.Count;
+            var sd = new Vector3(Mathf.Sqrt(Mathf.Max(0, q.x - m.x * m.x)), Mathf.Sqrt(Mathf.Max(0, q.y - m.y * m.y)), Mathf.Sqrt(Mathf.Max(0, q.z - m.z * m.z)));
+            return (m, sd);
+        }
 
         static bool Near(Color32 a, Color32 b) => Math.Abs(a.r - b.r) < 20 && Math.Abs(a.g - b.g) < 20 && Math.Abs(a.b - b.b) < 20;
 

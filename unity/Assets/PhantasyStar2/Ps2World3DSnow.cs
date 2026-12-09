@@ -125,13 +125,13 @@ namespace PhantasyStar2
         public static float TripoDomeWidth = 62f;          // px across
 
         /// <summary>The dome house over the 2 x 2 blocks whose bottom left is (left, bottom) px.</summary>
-        void DomeHouse(float left, float bottom, int[] blocks, Func<int, int, int, int, Color32> Px)
+        GameObject DomeHouse(float left, float bottom, int[] blocks, Func<int, int, int, int, Color32> Px)
         {
             string tm = Ps2Art.Gen2 ? "b_dome_gen2" : "b_dome_orig";
             if (TripoDezolis && HasModel(tm))
             {
                 var dh = Place(tm, town.transform, DomeTurn, TripoDomeWidth / 32f);
-                if (dh != null) { dh.transform.position = At(left + 32, bottom - 3); return; }
+                if (dh != null) { dh.transform.position = At(left + 32, bottom - 3); return dh; }
             }
             // its colours from its picture: the walls the lower half's, the domes the upper half's,
             // the door the darkest
@@ -223,6 +223,7 @@ namespace PhantasyStar2
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
                 go.AddComponent<MeshRenderer>().sharedMaterial = mat;
             }
+            return null;
         }
 
         /// <summary>Shapes turned about an upright axis, with their texture going once round

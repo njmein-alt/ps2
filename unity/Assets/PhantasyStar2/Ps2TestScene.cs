@@ -134,6 +134,9 @@ namespace PhantasyStar2
                     if (i + 2 < a.Length && float.TryParse(a[i + 2], out float at)) Ps2Battle3D.TestTime = at;
                 }
                 if (a[i] == "-ps2mapsize" && i + 1 < a.Length) Ps2World3D.MapHeroSize = float.Parse(a[i + 1], System.Globalization.CultureInfo.InvariantCulture);
+                if (a[i] == "-ps2origmatch" && i + 1 < a.Length) Ps2World3D.OrigMatch = a[i + 1] != "0";
+                if (a[i] == "-ps2origlight" && i + 1 < a.Length) Ps2World3D.OrigLight = float.Parse(a[i + 1], System.Globalization.CultureInfo.InvariantCulture);
+                if (a[i] == "-ps2origstrength" && i + 1 < a.Length) Ps2World3D.OrigStrength = float.Parse(a[i + 1], System.Globalization.CultureInfo.InvariantCulture);
                 if (a[i] == "-ps2maptall" && i + 1 < a.Length) Ps2World3D.MapTall = float.Parse(a[i + 1], System.Globalization.CultureInfo.InvariantCulture);
                 if (a[i] == "-ps2mapthin" && i + 1 < a.Length) Ps2World3D.MapThin = float.Parse(a[i + 1], System.Globalization.CultureInfo.InvariantCulture);
                 if (a[i] == "-ps2leaftint" && i + 1 < a.Length) Ps2World3D.PixelLeafTint = float.Parse(a[i + 1], System.Globalization.CultureInfo.InvariantCulture);
