@@ -1,4 +1,4 @@
-// Ps2Battle3D.cs - the enemies of a fight as 3D models (the 3D mode; not in the original).
+﻿// Ps2Battle3D.cs - the enemies of a fight as 3D models (the 3D mode; not in the original).
 //
 // tripo/enemies has a model for 35 of the enemies, in two colourings: the HD views' (with GEN 2
 // graphics) and the Mega Drive sprites' (ORIGINAL). tools/gen_3d_enemies.cjs cuts them down into
@@ -976,6 +976,7 @@ namespace PhantasyStar2
 
         public RenderTexture Draw(List<Item> items, bool original, float time, Texture backdrop, Color tint, List<Shot> shots = null)
         {
+            Shader.SetGlobalFloat("_Ps2Snow", 0); Shader.SetGlobalFloat("_Ps2SnowGround", 0);   // (the map's lying snow: not on the fighters)
             if (!Load()) return null;
             if (root == null) Build();
             root.SetActive(true);

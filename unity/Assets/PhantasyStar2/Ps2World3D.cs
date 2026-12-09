@@ -267,6 +267,7 @@ namespace PhantasyStar2
             mountains.Clear();
             tubeMats = null;
             if ((key & 255) == Ids.MAP_MOTA_OVERWORLD) StartFog("g", w, h);
+            FxField(key & 255);
             SetLayer(town);
         }
         Texture2D fieldBack;
@@ -1045,6 +1046,15 @@ namespace PhantasyStar2
                 if (walls > 0) Debug.Log($"[ps2] 3D map {g.map}: {wallLocal.Count} wall tiles over {walls} px");
             }
             else { GroundCounts = null; WallPixels = 0; }
+            // the ground that is snow, for the puffs at walkers' feet: the Dezolis towns' snow blocks
+            // (0: the land past the town's edge), the Dezolis overworld's all but its peaks
+            snowGroundAll = false; snowGround = null;
+            if (snowTown || g.map == Ids.MAP_DEZOLIS_SKURE)
+            {
+                snowGround = new bool[across * down]; snowGroundAcross = across; snowGroundDown = down;
+                for (int k = 0; k < across * down && k < bg.Length; k++)
+                    snowGround[k] = snowTown ? bg[k] == 0 || bg[k] >= 0x71 && bg[k] <= 0x7A || bg[k] == land : !IsSnowPeak(bg[k]);
+            }
             FxBuild(g, gmask, w, h, gmask == null ? null : dungeon ? dungeonWet : gsheet >= 0 ? groundWet : null, dungeon, snowy && !cloudStrip || g.map == Ids.MAP_DEZOLIS_SKURE && hi == null || snowTown, snowy);
             if (field)
             {   // the painted grass round a tree or a bush comes off where it touches the meadow
@@ -1353,6 +1363,7 @@ namespace PhantasyStar2
         // gap of ground, standing up there as a thin board (as tall as it is drawn, x MapTall as the people).
         public int SignCount { get; private set; }
 
+        public static float SignShiftX = -11, SignShiftY = 3, SignLean = 0, SignUp = 0.2f;   // (-ps2signx, -ps2signy, -ps2signlean, -ps2signup)
         void ShopSign(float left, int row, int k, byte[] fg, byte[] bg, Func<int, int, int, int, Color32> Px, int Paving, int Grass, bool smooth)
         {
             // the board: the drawn rectangle at the right of the shop's bottom right block (its
@@ -1415,7 +1426,9 @@ namespace PhantasyStar2
             go.transform.SetParent(town.transform, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             go.AddComponent<MeshRenderer>().sharedMaterial = mat;
-            go.transform.position = At(cx, foot - 1.5f);
+            // over the shop model's own small sign (its front right corner), hiding it: one sign, the 2D picture's
+            go.transform.position = At(cx + SignShiftX, foot - 1.5f + SignShiftY, SignUp);
+            go.transform.rotation = Quaternion.Euler(-SignLean, 0, 0);
             SetLayer(go);
             SignCount++;
         }
@@ -1815,7 +1828,9 @@ namespace PhantasyStar2
             public Animation legacy;
             public string legacyClip;
             public float length = 1f, phase, yaw, lastX, lastY;
-            public float still, size = 1f;
+            public float still, size = 1f, kick;
+            public float snow;                  // how much snow lies on them (builds standing, falls off walking)
+            public MaterialPropertyBlock block;
             public bool placed, used;
         }
 
@@ -1841,7 +1856,7 @@ namespace PhantasyStar2
         void LoadFigure(Hero h, string name, bool mapShape, float size)
         {
             if (h.go != null) { if (h.graph.IsValid()) h.graph.Destroy(); UnityEngine.Object.Destroy(h.go); }
-            h.placed = false; h.legacy = null; h.model = name;
+            h.placed = false; h.legacy = null; h.model = name; h.snow = 0; h.block = null;
             var (prefab, mat) = Model(name);
             h.go = new GameObject(name);
             h.go.transform.SetParent(root.transform, false);
@@ -1944,6 +1959,18 @@ namespace PhantasyStar2
                 h.yaw = Mathf.MoveTowardsAngle(h.yaw, want, 900f * Time.unscaledDeltaTime);
             }
             h.placed = true; h.lastX = x; h.lastY = y;
+            SnowKick(x, y, moved, h.yaw, h.size * HeroHeight, ref h.kick);
+            // snow on them: building while they stand (PeopleSnowBuild s), shaken off quickly as they walk
+            float lay = moved > 0 ? Mathf.Max(0, h.snow - Time.unscaledDeltaTime * 3f)
+                                   : Mathf.Min(1, h.snow + Time.unscaledDeltaTime / Mathf.Max(0.1f, PeopleSnowBuild));
+            if (!snowOn) lay = 0;
+            if (h.block == null || Mathf.Abs(lay - h.snow) > 0.004f || lay == 0 && h.snow != 0)
+            {
+                h.snow = lay;
+                h.block ??= new MaterialPropertyBlock();
+                h.block.SetFloat("_SnowOK", h.snow);
+                foreach (var r in h.go.GetComponentsInChildren<Renderer>()) r.SetPropertyBlock(h.block);
+            }
             if (moved > 0) { h.phase = Mathf.Repeat(h.phase + moved / (Stride * HeroHeight * h.size), 1f); h.still = 0; }
             else if ((h.still += Time.unscaledDeltaTime) > 0.08f)
             {   // standing: on to where the feet come together

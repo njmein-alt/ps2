@@ -123,14 +123,27 @@ namespace PhantasyStar2
         public static bool TripoDezolis = true;            // (-ps2tripodez 0: the ones made here, for checks)
         public static float TripoPineWidth = 34f;          // px across
         public static float TripoDomeWidth = 62f;          // px across
+        public static bool DomeSprite = true;              // (-ps2domesprite 0: the older ChatGPT-views dome)
+        public static float SpriteDomeTurn = -90f;           // (-ps2spriteturn)
+        public static float SpriteDomeWidth = 37f;         // px across (-ps2spritewidth)
+        public static float SpriteDomeDepth = 34f;         // px front to back (-ps2spritedepth)
+        public static float SpriteDomeTall = 0.5f;         // its height in the sprite's 64 px (-ps2spritetall)
 
         /// <summary>The dome house over the 2 x 2 blocks whose bottom left is (left, bottom) px.</summary>
         GameObject DomeHouse(float left, float bottom, int[] blocks, Func<int, int, int, int, Color32> Px)
         {
             string tm = Ps2Art.Gen2 ? "b_dome_gen2" : "b_dome_orig";
+            bool sprite = !Ps2Art.Gen2 && DomeSprite && HasModel("b_dome_owner");   // (2026-12-09: the owner's four renders of the original's dome)
+            if (sprite) tm = "b_dome_owner";
             if (TripoDezolis && HasModel(tm))
             {
-                var dh = Place(tm, town.transform, DomeTurn, TripoDomeWidth / 32f);
+                var dh = Place(tm, town.transform, sprite ? SpriteDomeTurn : DomeTurn, (sprite ? SpriteDomeWidth : TripoDomeWidth) / 32f);
+                if (dh != null && sprite)
+                {   // fitted to the sprite's two blocks
+                    var bb = Bounds(dh);
+                    dh.transform.localScale = new Vector3(1, SpriteDomeTall * 64f / 32f / Mathf.Max(0.001f, bb.size.y),
+                        SpriteDomeDepth / 32f / Mathf.Max(0.001f, bb.size.z));
+                }
                 if (dh != null) { dh.transform.position = At(left + 32, bottom - 3); return dh; }
             }
             // its colours from its picture: the walls the lower half's, the domes the upper half's,

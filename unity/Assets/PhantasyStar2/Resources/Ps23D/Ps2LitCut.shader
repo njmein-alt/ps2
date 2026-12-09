@@ -15,13 +15,15 @@ Shader "Ps2/LitCut"
         CGPROGRAM
         #pragma surface surf Lambert fullforwardshadows addshadow noambient alphatest:_Cutoff
         #include "Ps2Hole.cginc"
+        #include "Ps2Snow.cginc"
         sampler2D _MainTex;
         fixed4 _Color;
-        struct Input { float2 uv_MainTex; float4 screenPos; float3 worldPos; };
+        struct Input { float2 uv_MainTex; float4 screenPos; float3 worldPos; float3 worldNormal; };
         void surf(Input IN, inout SurfaceOutput o)
         {
             Ps2HoleClip(IN.worldPos, IN.screenPos);
             fixed4 c = tex2D(_MainTex, IN.uv_MainTex) * _Color;
+            c.rgb = Ps2SnowLay(c.rgb, IN.worldPos, normalize(IN.worldNormal).y, Ps2SnowAmount(IN.worldPos));
             o.Albedo = c.rgb;
             o.Emission = c.rgb * 0.42;      // the light from all round (Unity's own is left off)
             o.Alpha = c.a;

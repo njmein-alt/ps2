@@ -15,6 +15,7 @@ Shader "Ps2/Leaf"
         LOD 200
         CGPROGRAM
         #pragma surface surf Wrap fullforwardshadows addshadow noambient vertex:vert
+        #include "Ps2Snow.cginc"
         sampler2D _MainTex;
         float _Scale;
         fixed4 _Color;
@@ -40,6 +41,7 @@ Shader "Ps2/Leaf"
             float3 p = IN.wpos * _Scale;
             fixed3 c = tex2D(_MainTex, p.zy).rgb * w.x + tex2D(_MainTex, p.xz).rgb * w.y + tex2D(_MainTex, p.xy).rgb * w.z;
             c *= IN.color.rgb * 1.45 * _Color.rgb;
+            c = Ps2SnowLay(c, IN.wpos, normalize(IN.wnorm).y, _Ps2Snow);
             o.Albedo = c;
             o.Emission = c * 0.42;
             o.Alpha = 1;

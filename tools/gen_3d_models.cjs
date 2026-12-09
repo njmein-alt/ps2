@@ -49,6 +49,8 @@ const jobs = [
     // each graphics mode: the original's colours and the Gen 2 repaint's
     ['b_dome_orig', path.join(D, 'dome_orig.glb'), 12000],
     ['b_dome_gen2', path.join(D, 'dome_gen2.glb'), 12000],
+    // (2026-12-09: the owner's own four renders of the original's dome, Tripo multiview)
+    ['b_dome_owner', path.join(D, 'dome_owner.glb'), 12000],
     ['o_snowpine_orig', path.join(D, 'pine_orig.glb'), 6000],
     ['o_snowpine_gen2', path.join(D, 'pine_gen2.glb'), 6000],
     ['o_mountain', path.join(O, '01_mountain', 'model.glb'), 6000],   // (the overworld's tubes are made in Ps2World3D)

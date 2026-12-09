@@ -10,7 +10,18 @@ namespace PhantasyStar2
 {
     public sealed partial class Ps2World3D
     {
-        ParticleSystem glints, dust, snow, rings, spray, clouds;
+        ParticleSystem glints, dust, snow, rings, spray, clouds, kicks;
+        float snowRate = 260;                                // flakes a second (the light snowfall: LightSnow)
+        public static float LightSnow = 80;                  // owner 2026-12-09: light snow where the ground is snowy and none fell (-ps2lightsnow)
+        bool[] snowGround;                                   // the blocks whose ground is snow (rows top down; null: snowGroundAll)
+        int snowGroundAcross, snowGroundDown;
+        bool snowGroundAll;
+        public static float SnowLie = 0.5f;                  // owner 2026-12-09: snow lying on roofs, trees, walls (Ps2Snow.cginc; -ps2snowlie)
+        public static float SnowLieGround = 0.2f;            // and on the bare ground (paving, rails) (-ps2snowground)
+        public static float SnowBuild = 60;                  // owner 2026-12-09: it builds up from nothing on each map, this many seconds to full (-ps2snowbuild)
+        public static float PeopleSnowBuild = 20;            // and on people standing still, falling off as they walk (-ps2peoplesnow)
+        float snowAge;                                       // seconds the snow has been lying on this map
+        public static bool SnowKicks = true;                 // owner 2026-12-09: puffs of snow at walkers' feet (-ps2snowkicks)
         byte[] shoreMap;                                     // how far each water spot is from land (ShoreTexture), rows bottom up
         int shoreW, shoreH;
         float ringDue, sprayDue;
@@ -116,7 +127,7 @@ namespace PhantasyStar2
                 if (snow != null) snow.GetComponent<ParticleSystemRenderer>().sharedMaterial.SetFloat("_Dst", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
             }
             if (snow != null) snow.Clear();
-            snowOn = snowing;
+            snowOn = snowing; snowRate = 260; snowAge = 0;   // (a new place: the lying snow starts again)
             if (clouds == null)
             {
                 clouds = Particles("clouds", 200, 0.3f, 3);
@@ -132,6 +143,61 @@ namespace PhantasyStar2
             hazeOn = g.map == Ids.MAP_MOTA_OVERWORLD || g.map == Ids.MAP_DEZOLIS_SKURE;
             hazeColour = g.map == Ids.MAP_DEZOLIS_SKURE ? new Color(0.86f, 0.92f, 1f) : new Color(0.70f, 0.82f, 0.96f);
             if (sunLight != null) sunLight.shadowStrength = dungeon ? 0.78f : 0.55f;   // (indoors: the walls' and pipes' shadows plainer)
+        }
+
+        /// <summary>The snow for a Gen 2 painted field (BuildField): light snowfall where its ground is snow
+        /// (Dezolis), none elsewhere (before, the last map's snow and clouds carried on).</summary>
+        void FxField(int map)
+        {
+            if (snow == null)
+            {
+                snow = Particles("snow", 1500, 0.1f, 0);
+                if (snow != null) snow.GetComponent<ParticleSystemRenderer>().sharedMaterial.SetFloat("_Dst", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            }
+            if (snow != null) snow.Clear();
+            if (clouds != null) clouds.Clear();
+            cloudsOn = false;
+            bool snowy = map == Ids.MAP_DEZOLIS_SKURE || map >= Ids.MAP_AUKBA && map <= Ids.MAP_RYUON;
+            snowOn = snowy; snowRate = LightSnow; snowAge = 0;
+            snowGround = null; snowGroundAll = snowy;
+        }
+
+        /// <summary>Is the ground at (px) snow (the puffs at walkers' feet)?</summary>
+        bool SnowUnder(float px, float py)
+        {
+            if (snowGroundAll) return true;
+            if (snowGround == null) return false;
+            int bx = (int)(px / 32), by = (int)(py / 32);
+            return bx >= 0 && by >= 0 && bx < snowGroundAcross && by < snowGroundDown && snowGround[by * snowGroundAcross + bx];
+        }
+
+        /// <summary>Puffs of snow kicked up by a walker that went `moved` blocks to (px), facing `yaw`.</summary>
+        void SnowKick(float px, float py, float moved, float yaw, float size, ref float due)
+        {
+            if (!SnowKicks || moved <= 0 || !SnowUnder(px, py)) return;
+            if (kicks == null)
+            {
+                kicks = Particles("snow kicks", 400, 0.15f, 0);
+                if (kicks == null) return;
+                kicks.GetComponent<ParticleSystemRenderer>().sharedMaterial.SetFloat("_Dst", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+                var grow = kicks.sizeOverLifetime; grow.enabled = true;
+                grow.size = new ParticleSystem.MinMaxCurve(1, AnimationCurve.Linear(0, 0.5f, 1, 1.6f));
+                var main = kicks.main; main.gravityModifier = 0.35f;
+            }
+            due += moved * 14;                                // about 14 puffs a block walked
+            var back = Quaternion.Euler(0, yaw, 0) * Vector3.back;
+            for (; due >= 1; due--)
+            {
+                var e = new ParticleSystem.EmitParams
+                {
+                    position = At(px, py, 0.03f) + new Vector3(Random.Range(-0.08f, 0.08f), 0, Random.Range(-0.08f, 0.08f)) * size,
+                    startLifetime = Random.Range(0.35f, 0.7f),
+                    startSize = Random.Range(0.09f, 0.18f) * size,
+                    startColor = new Color(0.80f, 0.86f, 0.96f, Random.Range(0.6f, 0.9f)),   // (blue-grey like the flakes: plain white is lost on the snow)
+                    velocity = (back * Random.Range(0.25f, 0.55f) + new Vector3(Random.Range(-0.2f, 0.2f), Random.Range(0.35f, 0.7f), Random.Range(-0.2f, 0.2f))) * size,
+                };
+                kicks.Emit(e, 1);
+            }
         }
 
         bool Water(float px, float py)
@@ -154,6 +220,10 @@ namespace PhantasyStar2
         /// <summary>The effects each frame, for a camera `d` units from `look`.</summary>
         void FxFrame(Vector3 look, float d)
         {
+            snowAge += Mathf.Min(Time.deltaTime, 0.1f);
+            float built = SnowBuild <= 0 ? 1 : Mathf.Clamp01(snowAge / SnowBuild);
+            Shader.SetGlobalFloat("_Ps2Snow", snowOn ? SnowLie * built : 0);
+            Shader.SetGlobalFloat("_Ps2SnowGround", snowOn ? SnowLieGround * built : 0);
             RenderSettings.fog = hazeOn;
             if (hazeOn)
             {   // the far land (the top of the view, about 1.5 d away) pales into the sky's colour
@@ -223,7 +293,7 @@ namespace PhantasyStar2
             }
             if (snow != null && snowOn)
             {   // snow falling through the view, each flake down to the ground
-                snowDue += dt * 260;
+                snowDue += dt * snowRate;
                 for (; snowDue >= 1; snowDue--)
                 {
                     float high = Random.Range(0.4f, d * 0.45f), fall = Random.Range(0.9f, 1.6f) * d / 13f;

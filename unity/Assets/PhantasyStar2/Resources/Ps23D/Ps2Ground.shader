@@ -35,6 +35,7 @@ Shader "Ps2/Ground"
         #pragma surface surf BlinnPhong fullforwardshadows addshadow noambient alphatest:_Cutoff
         #pragma target 3.5
         #pragma require 2darray
+        #include "Ps2Snow.cginc"
         sampler2D _MainTex, _Shore;
         UNITY_DECLARE_TEX2DARRAY(_Ground);
         UNITY_DECLARE_TEX2DARRAY(_Bump);
@@ -47,7 +48,7 @@ Shader "Ps2/Ground"
         fixed4 _Sky;
         float _Depth;
         float _BumpScale;
-        struct Input { float2 uv_MainTex; float3 viewDir; };
+        struct Input { float2 uv_MainTex; float3 viewDir; float3 worldPos; };
         void surf(Input IN, inout SurfaceOutput o)
         {
             float k = floor(tex2D(_MainTex, IN.uv_MainTex).r * 255 + 0.5);
@@ -86,6 +87,7 @@ Shader "Ps2/Ground"
             float wash = sin(sd * 1.5 + t * 1.7) * 0.5 + 0.5 + (mw.b - 0.5) * 1.2;
             float foam = saturate(1 - sd / 6) * saturate(sd / 1.2) * smoothstep(0.6, 0.95, wash);
             c.rgb = lerp(c.rgb, float3(1, 1, 1), wet * foam * 0.7);
+            c.rgb = lerp(Ps2SnowLay(c.rgb, IN.worldPos, 1, _Ps2SnowGround), c.rgb, saturate(wet * 4 + (1 - wall) * (abs(slot - 4) < 0.5 ? 1 : 0)));   // (not on the water, nor on the snow (slot 4, GSnow) already there)
             o.Specular = 0.35;
             o.Gloss = wet * saturate(sd / 3 - 0.3);   // (glints on open water only: not on a speck of its colour in a pipe)
             o.Albedo = c.rgb;

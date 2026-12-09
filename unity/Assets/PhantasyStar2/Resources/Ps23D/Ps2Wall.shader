@@ -19,17 +19,19 @@ Shader "Ps2/Wall"
         #pragma surface surf Lambert fullforwardshadows addshadow noambient vertex:vert
         #pragma target 3.5
         #pragma require 2darray
+        #include "Ps2Snow.cginc"
         UNITY_DECLARE_TEX2DARRAY(_Walls);
         UNITY_DECLARE_TEX2DARRAY(_WallBump);
         float _Depth;
         float _BumpScale, _Shade;
-        struct Input { float2 tuv; float slot; float side; };
+        struct Input { float2 tuv; float slot; float side; float3 wpos; };
         void vert(inout appdata_full v, out Input o)
         {
             UNITY_INITIALIZE_OUTPUT(Input, o);
             o.tuv = v.texcoord.xy;
             o.slot = v.texcoord1.x;
             o.side = 1 - abs(v.normal.y);
+            o.wpos = mul(unity_ObjectToWorld, v.vertex).xyz;
         }
         void surf(Input IN, inout SurfaceOutput o)
         {
@@ -41,6 +43,7 @@ Shader "Ps2/Wall"
             n.z = sqrt(saturate(1 - dot(n.xy, n.xy)));
             n.xy *= _BumpScale;
             c *= 1 + _Depth * (m.b * 2 - 1);   // low parts darker, high ones lighter
+            c = Ps2SnowLay(c, IN.wpos, 1 - saturate(IN.side), Ps2SnowAmount(IN.wpos));
             o.Albedo = c;
             o.Emission = c * 0.42;          // the light from all round (Unity's own is left off)
             o.Normal = normalize(n);
