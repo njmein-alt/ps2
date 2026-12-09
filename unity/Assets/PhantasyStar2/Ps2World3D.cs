@@ -61,6 +61,8 @@ namespace PhantasyStar2
         GameObject town;
         int builtMap = -1;
         readonly List<UnityEngine.Object> townOwned = new List<UnityEngine.Object>();
+        public static float HoleSize = 0.3f;                 // the ceiling's see-through hole round the party: its radius, of the view's height (-ps2hole; 0 none)
+
         /// <summary>For the tests' screenshots (-ps2noceiling): a dungeon's overhead strip left off.</summary>
         public static bool TestNoCeiling;
 
@@ -1127,6 +1129,8 @@ namespace PhantasyStar2
                         for (int bx = 0; bx < across; bx++)
                             if (IsCatwalk(fg[by * across + bx])) spots.Add(new Vector2(bx * 32, by * 32));
                     Catwalks(dsheet, spots, town.transform);
+                    foreach (var r in town.GetComponentsInChildren<Renderer>())      // (on the floor: never see-through)
+                        foreach (var m in r.sharedMaterials) if (m != null && m.HasProperty("_Hole") && m.GetFloat("_Hole") > 0) m.SetFloat("_Hole", 0);
                 }
                 int tex = 0; if (gmask != null) foreach (var v in gmask) if (v > 0) tex++;
                 if (dungeon) Debug.Log($"[ps2] 3D dungeon map {g.map} (sheet {dsheet >> 8}/{dsheet & 0xFF}): textures on {tex} of {gmask.Length} px, {CatwalkCount} catwalks");
@@ -2424,6 +2428,10 @@ namespace PhantasyStar2
             cam.nearClipPlane = Mathf.Max(0.5f, d * 0.2f);
             StripHeights(d * Mathf.Sin(Pitch * Mathf.Deg2Rad), At(x, y) + pan);
             FxFrame(At(x, y) + pan, d);
+            // the see-through hole in a dungeon's overhead ceiling (Ps2Hole.cginc), round the party's middle
+            var toParty = (At(x, y) + Vector3.up * 0.45f - cam.transform.position).normalized;
+            Shader.SetGlobalVector("_Ps2HoleCam", cam.transform.position);
+            Shader.SetGlobalVector("_Ps2HoleDir", new Vector4(toParty.x, toParty.y, toParty.z, ceiling != null ? HoleSize * Fov * Mathf.Deg2Rad : 0));
             var face = Quaternion.Euler(90 - Pitch, Yaw, 0);                  // the flat pictures face the camera
             foreach (var b in billboards) if (b != null) b.rotation = face;
         }

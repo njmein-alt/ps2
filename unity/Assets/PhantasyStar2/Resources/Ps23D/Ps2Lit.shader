@@ -4,6 +4,7 @@ Shader "Ps2/Lit"
     Properties
     {
         _Color ("Colour", Color) = (1,1,1,1)
+        _Hole ("See-through round the party (Ps2Hole.cginc)", Float) = 0
         _MainTex ("Texture", 2D) = "white" {}
         _Flash ("Added light", Color) = (0,0,0,0)
     }
@@ -13,12 +14,14 @@ Shader "Ps2/Lit"
         LOD 200
         CGPROGRAM
         #pragma surface surf Lambert fullforwardshadows addshadow noambient
+        #include "Ps2Hole.cginc"
         sampler2D _MainTex;
         fixed4 _Color;
         fixed4 _Flash;      // added light (a fighter struck in the 3D fight)
-        struct Input { float2 uv_MainTex; };
+        struct Input { float2 uv_MainTex; float4 screenPos; float3 worldPos; };
         void surf(Input IN, inout SurfaceOutput o)
         {
+            Ps2HoleClip(IN.worldPos, IN.screenPos);
             fixed4 c = tex2D(_MainTex, IN.uv_MainTex) * _Color;
             o.Albedo = c.rgb;
             o.Emission = c.rgb * 0.42 + _Flash.rgb;      // the light from all round (Unity's own is left off)

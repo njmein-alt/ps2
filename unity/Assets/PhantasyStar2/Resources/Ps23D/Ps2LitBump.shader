@@ -5,6 +5,7 @@ Shader "Ps2/LitBump"
     Properties
     {
         _Color ("Colour", Color) = (1,1,1,1)
+        _Hole ("See-through round the party (Ps2Hole.cginc)", Float) = 0
         _MainTex ("Texture", 2D) = "white" {}
         _BumpMap ("Normal map (linear)", 2D) = "bump" {}
         _BumpScale ("Normal strength", Float) = 1
@@ -18,14 +19,16 @@ Shader "Ps2/LitBump"
         CGPROGRAM
         #pragma surface surf Lambert fullforwardshadows addshadow noambient
         #pragma target 3.0
+        #include "Ps2Hole.cginc"
         sampler2D _MainTex, _BumpMap;
         fixed4 _Color;
         float _BumpScale;
         float4 _HueCS;
         fixed4 _Flash;      // added light (a fighter struck in the 3D fight)
-        struct Input { float2 uv_MainTex; };
+        struct Input { float2 uv_MainTex; float4 screenPos; float3 worldPos; };
         void surf(Input IN, inout SurfaceOutput o)
         {
+            Ps2HoleClip(IN.worldPos, IN.screenPos);
             fixed4 c = tex2D(_MainTex, IN.uv_MainTex) * _Color;
             // the hue turned round the grey axis, the colour made weaker (the machinery in each dungeon's colour)
             float3 k = float3(0.57735, 0.57735, 0.57735);

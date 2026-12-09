@@ -1,4 +1,4 @@
-// The 3D mode's ground textures with the original's graphics: the owner's seamless tiles
+﻿// The 3D mode's ground textures with the original's graphics: the owner's seamless tiles
 // (tripo/textures, packed by tools/gen_ground_textures.py into Resources/Ps23D/ground_c.jpg and
 // ground_n.jpg, imported as texture arrays) drawn over the map's own flat blocks wherever the
 // block's pixel is that ground's colour, so the original's shapes (river banks, coasts, paths,
@@ -225,6 +225,7 @@ namespace PhantasyStar2
         Transform CeilingWindow(Ps2Image sheet, int dsheet, byte[] fg)
         {
             var holder = Strip("ceiling", sheet, 1, fg, 0, 0, WinW * StripW * 32, WinH * StripH * 32, catwalkModel);
+            foreach (var r in holder.GetComponentsInChildren<Renderer>()) r.sharedMaterial.SetFloat("_Hole", 1);   // (see-through round the party)
             var spots = new List<Vector2>();
             for (int sy = 0; sy < StripH; sy++)
                 for (int sx = 0; sx < StripW; sx++)
@@ -232,6 +233,9 @@ namespace PhantasyStar2
                         for (int wy = 0; wy < WinH; wy++)
                             for (int wx = 0; wx < WinW; wx++) spots.Add(new Vector2((wx * StripW + sx) * 32, (wy * StripH + sy) * 32));
             Catwalks(dsheet, spots, holder);
+            // (the catwalks' material is theirs alone: on a strip map they are only overhead)
+            foreach (var r in holder.GetComponentsInChildren<Renderer>())
+                foreach (var m in r.sharedMaterials) if (m != null && m.HasProperty("_Hole")) m.SetFloat("_Hole", 1);
             if (spots.Count > 0) StaticBatchingUtility.Combine(holder.gameObject);
             return holder;
         }

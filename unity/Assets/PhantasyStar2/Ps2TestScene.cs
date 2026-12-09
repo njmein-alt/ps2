@@ -138,6 +138,7 @@ namespace PhantasyStar2
                 if (a[i] == "-ps2leaftint" && i + 1 < a.Length) Ps2World3D.PixelLeafTint = float.Parse(a[i + 1], System.Globalization.CultureInfo.InvariantCulture);
                 if (a[i] == "-ps2pinewidth" && i + 1 < a.Length) Ps2World3D.PineWidth = float.Parse(a[i + 1], System.Globalization.CultureInfo.InvariantCulture);
                 if (a[i] == "-ps2blockwalls" && i + 1 < a.Length) Ps2World3D.BlockWallsOn = a[i + 1] != "0";
+                if (a[i] == "-ps2hole" && i + 1 < a.Length) Ps2World3D.HoleSize = float.Parse(a[i + 1], System.Globalization.CultureInfo.InvariantCulture);
                 if (a[i] == "-ps2tripodez" && i + 1 < a.Length) Ps2World3D.TripoDezolis = a[i + 1] != "0";
                 if (a[i] == "-ps2dometurn" && i + 1 < a.Length) Ps2World3D.DomeTurn = float.Parse(a[i + 1], System.Globalization.CultureInfo.InvariantCulture);
                 if (a[i] == "-ps2domewidth" && i + 1 < a.Length) Ps2World3D.TripoDomeWidth = float.Parse(a[i + 1], System.Globalization.CultureInfo.InvariantCulture);
