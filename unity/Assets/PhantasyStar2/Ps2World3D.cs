@@ -1,4 +1,4 @@
-// Ps2World3D.cs - the 3D graphics mode (not in the original): a Motavia town as a 3D scene.
+﻿// Ps2World3D.cs - the 3D graphics mode (not in the original): a Motavia town as a 3D scene.
 // The game underneath is the original's, unchanged (its map, steps and walls); this only draws it:
 //   - the ground: the map's own blocks laid flat, without what stands on it;
 //   - the buildings: the Tripo models (Resources/Ps23D/b_*.glb, tools/gen_3d_models.cjs), placed
@@ -1268,8 +1268,9 @@ namespace PhantasyStar2
         Shader glass, fogShader;
 
         // The Dezolis overworld (blocks_1_4): its ranges are blocks 0x42-0x5F and its fir woods
-        // 0x27-0x41 of the back layer. They stand as the Motavia peak and pines in snow skins
-        // (tools/gen_snow_skins.py), on plain snow.
+        // 0x27-0x41 of the back layer. The ranges stand as the Motavia peak in a snow skin
+        // (tools/gen_snow_skins.py), the woods as the towns' Tripo snow pine, three a block (the
+        // Motavia pine clump in its snow skin, a round green bush, where that model is missing).
         static bool IsSnowPeak(int b) => b >= 0x42 && b <= 0x5F;
         static bool IsSnowFirs(int b) => b >= 0x27 && b <= 0x41 && b != 0x2B && b != 0x30 && b != 0x37 && b != 0x3E;
         static bool IsSnowModelled(int b) => IsSnowPeak(b) || IsSnowFirs(b);
@@ -1278,12 +1279,25 @@ namespace PhantasyStar2
         {
             var rnd = new System.Random(4243);
             int peaks = 0, firs = 0;
+            bool snowPines = TripoDezolis && HasModel("o_snowpine_orig");
             for (int by = 0; by < down; by++)
                 for (int bx = 0; bx < across; bx++)
                 {
                     int b = bg[by * across + bx];
                     bool peak = IsSnowPeak(b);
                     if (!peak && !IsSnowFirs(b)) continue;
+                    if (!peak && snowPines)
+                    {   // the fir woods: the Tripo snow pine (the towns' one), three to a block
+                        for (int j = 0; j < 3; j++)
+                        {
+                            var p = Place("o_snowpine_orig", town.transform, rnd.Next(360), 30 / 32f * (0.85f + 0.3f * (float)rnd.NextDouble()));
+                            if (p == null) continue;
+                            p.transform.position = At(bx * 32 + new[] { 8, 24, 16 }[j] + rnd.Next(-3, 4), by * 32 + new[] { 14, 18, 30 }[j] + rnd.Next(-2, 3));
+                            mountains.Add((p, bx, by));
+                        }
+                        firs++;
+                        continue;
+                    }
                     var m = peak ? Place("o_mountain", town.transform, rnd.Next(360), 1.45f * (0.85f + 0.35f * (float)rnd.NextDouble()), "o_mountain_snow")
                                  : Place("o_pines", town.transform, rnd.Next(360), 1.05f * (0.85f + 0.3f * (float)rnd.NextDouble()), "o_pines_snow");
                     if (m == null) continue;
