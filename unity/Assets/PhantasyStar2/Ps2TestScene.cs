@@ -2655,16 +2655,23 @@ namespace PhantasyStar2
             Ps2Art.Explore = true;                                   // (no fights on the way)
             benchResult = null;
             var sb = new StringBuilder();
-            var parts = new (string name, bool threeD, int map, int y, int x)[]
+            bool gen2 = Ps2Art.Gen2;
+            // (orig: the part drawn with the ORIGINAL graphics whatever the setting: the 3D mode's
+            // own things there, the Dezolis firs and clouds, Skure, the pipes overhead)
+            var parts = new (string name, bool threeD, int map, int y, int x, bool orig)[]
             {
-                ("TOWN 2D", false, Ids.MAP_PIATA, 392, 512), ("TOWN 3D", true, Ids.MAP_PIATA, 392, 512),   // (the middle: a walk from the edge leaves the town)
-                ("FIELD 2D", false, Ids.MAP_MOTA_OVERWORLD, 952, 1136), ("FIELD 3D", true, Ids.MAP_MOTA_OVERWORLD, 952, 1136),
-                ("DUNGEON 2D", false, Ids.MAP_SHURE_GROUND_F, 0, 0), ("DUNGEON 3D", true, Ids.MAP_SHURE_GROUND_F, 0, 0),
+                ("TOWN 2D", false, Ids.MAP_PIATA, 392, 512, false), ("TOWN 3D", true, Ids.MAP_PIATA, 392, 512, false),   // (the middle: a walk from the edge leaves the town)
+                ("FIELD 2D", false, Ids.MAP_MOTA_OVERWORLD, 952, 1136, false), ("FIELD 3D", true, Ids.MAP_MOTA_OVERWORLD, 952, 1136, false),
+                ("DUNGEON 2D", false, Ids.MAP_SHURE_GROUND_F, 0, 0, false), ("DUNGEON 3D", true, Ids.MAP_SHURE_GROUND_F, 0, 0, false),
+                ("SNOW FIRS 3D", true, Ids.MAP_DEZOLIS_SKURE, 680, 1700, true),     // (by Skure: firs, peaks, snow)
+                ("CLOUDS 3D", true, Ids.MAP_SKURE_B1, 448, 848, true),              // (wall-block models, cloud particles)
+                ("PIPES 3D", true, Ids.MAP_GREEN_DAM_F1, 0, 0, true),                         // (Green Dam: the pipes overhead, their hole, raised walls)
             };
             var times = new List<float>();
             foreach (var p in parts)
             {
                 Ps2Art.ThreeD = p.threeD;
+                Ps2Art.Gen2 = p.orig ? false : gen2;
                 PlayMap(p.map, p.y, p.x);
                 for (int c = 0; c < 4; c++) game.Game.party[c] = (byte)c;
                 game.Game.party_count_m1 = 3;
@@ -2692,11 +2699,11 @@ namespace PhantasyStar2
                 for (int k = times.Count - slow; k < times.Count; k++) slowSum += times[k];
                 string line = $"{p.name}: {times.Count / Mathf.Max(0.001f, sum):0} FPS (LOW {slow / Mathf.Max(0.001f, slowSum):0})";
                 sb.AppendLine(line);
-                Log("benchmark: " + line);
+                Log("benchmark: " + line + $" (map {game.Game.map} at the end)");
             }
             scriptedInput = null;
             benchNow = null;
-            Ps2Art.ThreeD = threeD; Ps2Art.Explore = explore;
+            Ps2Art.ThreeD = threeD; Ps2Art.Explore = explore; Ps2Art.Gen2 = gen2;
             QualitySettings.vSyncCount = vsync; Application.targetFrameRate = rate;
             sb.Append($"{Screen.width} x {Screen.height}, {SystemInfo.graphicsDeviceName}");
             Log("benchmark: " + $"{Screen.width} x {Screen.height}, {SystemInfo.graphicsDeviceName}");

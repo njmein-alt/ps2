@@ -1101,7 +1101,7 @@ namespace PhantasyStar2
                 if (aslot >= 0) GroundLayer("around textures", new[] { (byte)(aslot + 1) }, 1, 1, (wide / 2f - Around) * 32, (deep / 2f - Around) * 32, wide * 32, deep * 32, -0.016f);
             }
 
-            CatwalkCount = 0;
+            CatwalkCount = 0; SignCount = 0;
             ceiling = under = overhead = null;
             if (layers)
             {
@@ -1193,11 +1193,13 @@ namespace PhantasyStar2
                     if (b != null) b.transform.position = At(left + rule.cx, bottom - 3);
                     if (b != null && rule.tall > 0) b.transform.localScale = new Vector3(1, rule.tall, 1);
                     string sign = rule.bw == 2 ? Sign(fg[(by + rule.bh - 1) * across + bx + 1]) : null;
-                    if (sign != null)
+                    if (sign != null && HasModel(sign))
                     {
                         var s = Place(sign, town.transform, 180, 13 / 32f);
                         if (s != null) s.transform.position = At(left + 56, bottom - 3, 0.3f);
                     }
+                    else if (rule.bw == 2 && (rule.model == "b_red_shop" || rule.model == "b_blue_shop"))
+                        ShopSign(left, by + rule.bh - 1, (by + rule.bh - 1) * across + bx + 1, fg, bg, Px, Paving, Grass, hi != null);
                     continue;
                 }
                 // a cut-out of the blocks' own picture, standing at their foot
@@ -1344,6 +1346,78 @@ namespace PhantasyStar2
             m1 /= (float)wsum; m2 /= (float)wsum;
             var sd = new Vector3(Mathf.Sqrt(Mathf.Max(0, m2.x - m1.x * m1.x)), Mathf.Sqrt(Mathf.Max(0, m2.y - m1.y * m1.y)), Mathf.Sqrt(Mathf.Max(0, m2.z - m1.z * m1.z)));
             return (m1, sd, (float)(lsum / wsum));
+        }
+
+        // ---- the shops' signs (owner 0.143): no sign models were ever made, so each shop's sign is
+        // its own picture: the board the original draws on the shop's bottom right block, right of a
+        // gap of ground, standing up there as a thin board (as tall as it is drawn, x MapTall as the people).
+        public int SignCount { get; private set; }
+
+        void ShopSign(float left, int row, int k, byte[] fg, byte[] bg, Func<int, int, int, int, Color32> Px, int Paving, int Grass, bool smooth)
+        {
+            // the board: the drawn rectangle at the right of the shop's bottom right block (its
+            // rightmost drawn column's rows; left while every column is drawn down all of them)
+            bool Ground(int x, int y)
+            {
+                var c = Px(1, fg[k], x, y);
+                return c.a == 0 || Near(c, Px(0, bg[k], x, y)) || Near(c, Px(0, Paving, x, y)) || Near(c, Px(0, Grass, x, y));
+            }
+            int x1 = 63;
+            while (x1 >= 0) { bool any = false; for (int y = 0; y < 64 && !any; y++) any = !Ground(x1, y); if (any) break; x1--; }
+            if (x1 < 16) return;
+            int y0 = 0, y1 = 63;
+            while (y0 < 64 && Ground(x1, y0)) y0++;
+            y1 = y0;
+            while (y1 < 63 && !Ground(x1, y1 + 1)) y1++;
+            // left along its top edge: drawn there, ground over it (the shop beside it is drawn higher up)
+            if (y0 == 0) return;
+            int x0 = x1;
+            while (x0 > 0 && !Ground(x0 - 1, y0) && Ground(x0 - 1, y0 - 1)) x0--;
+            if (x0 == 0 || x1 - x0 + 1 < 10 || x1 - x0 + 1 > 44 || y1 - y0 + 1 < 10) return;      // (no board apart from the shop)
+            int w = x1 - x0 + 1, h = y1 - y0 + 1;
+            var px = new Color32[w * h];
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    var c = Px(1, fg[k], x0 + x, y0 + y);
+                    c.a = 255;
+                    px[(h - 1 - y) * w + x] = c;
+                }
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = smooth ? FilterMode.Bilinear : FilterMode.Point };
+            tex.SetPixels32(px); tex.Apply(false, true);
+            townOwned.Add(tex);
+            var mat = new Material(lit) { mainTexture = tex };
+            townOwned.Add(mat);
+            float bw = w / 2f / 32f, bh = h / 2f / 32f * MapTall, depth = 2f / 32f;
+            float cx = left + 32 + (x0 + x1 + 1) / 4f, foot = row * 32 + (y1 + 1) / 2f;
+            // a thin board: its picture on the front (facing the camera, south) and the back, the
+            // edges the picture's edge colours
+            var v = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>();
+            void Quad(Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, Vector2 u0, Vector2 u1, Vector2 u2, Vector2 u3)
+            {
+                int n = v.Count;
+                v.Add(p0); v.Add(p1); v.Add(p2); v.Add(p3); uv.Add(u0); uv.Add(u1); uv.Add(u2); uv.Add(u3);
+                t.AddRange(new[] { n, n + 1, n + 2, n, n + 2, n + 3 });
+            }
+            float hx = bw / 2, hz = depth / 2;
+            Vector3 P(float x, float y, float z) => new Vector3(x, y, z);
+            // front (-Z), seen from the south: bottom left, top left, top right, bottom right (clockwise)
+            Quad(P(-hx, 0, -hz), P(-hx, bh, -hz), P(hx, bh, -hz), P(hx, 0, -hz), new Vector2(0, 0), new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 0));
+            Quad(P(hx, 0, hz), P(hx, bh, hz), P(-hx, bh, hz), P(-hx, 0, hz), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1), new Vector2(0, 0));
+            Quad(P(-hx, bh, -hz), P(-hx, bh, hz), P(hx, bh, hz), P(hx, bh, -hz), new Vector2(0, 0.99f), new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 0.99f));
+            Quad(P(-hx, 0, hz), P(-hx, bh, hz), P(-hx, bh, -hz), P(-hx, 0, -hz), new Vector2(0, 0), new Vector2(0, 1), new Vector2(0.01f, 1), new Vector2(0.01f, 0));
+            Quad(P(hx, 0, -hz), P(hx, bh, -hz), P(hx, bh, hz), P(hx, 0, hz), new Vector2(0.99f, 0), new Vector2(0.99f, 1), new Vector2(1, 1), new Vector2(1, 0));
+            var mesh = new Mesh { name = "shop sign" };
+            mesh.SetVertices(v); mesh.SetUVs(0, uv); mesh.SetTriangles(t, 0);
+            mesh.RecalculateNormals(); mesh.RecalculateBounds();
+            townOwned.Add(mesh);
+            var go = new GameObject("shop sign");
+            go.transform.SetParent(town.transform, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = mat;
+            go.transform.position = At(cx, foot - 1.5f);
+            SetLayer(go);
+            SignCount++;
         }
 
         static (Vector3 mean, Vector3 sd) Stats(List<Color32> px)
