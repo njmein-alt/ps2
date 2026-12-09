@@ -1,4 +1,4 @@
-// Ps2TestScene.cs - a throwaway debug view for the C# engine (Core/).
+﻿// Ps2TestScene.cs - a throwaway debug view for the C# engine (Core/).
 //
 // Add this component to any GameObject in an empty scene and press Play.
 // It runs the game at 60 frames a second through Ps2Session and draws the
@@ -137,6 +137,10 @@ namespace PhantasyStar2
                 if (a[i] == "-ps2mapthin" && i + 1 < a.Length) Ps2World3D.MapThin = float.Parse(a[i + 1], System.Globalization.CultureInfo.InvariantCulture);
                 if (a[i] == "-ps2leaftint" && i + 1 < a.Length) Ps2World3D.PixelLeafTint = float.Parse(a[i + 1], System.Globalization.CultureInfo.InvariantCulture);
                 if (a[i] == "-ps2pinewidth" && i + 1 < a.Length) Ps2World3D.PineWidth = float.Parse(a[i + 1], System.Globalization.CultureInfo.InvariantCulture);
+                if (a[i] == "-ps2tripodez" && i + 1 < a.Length) Ps2World3D.TripoDezolis = a[i + 1] != "0";
+                if (a[i] == "-ps2dometurn" && i + 1 < a.Length) Ps2World3D.DomeTurn = float.Parse(a[i + 1], System.Globalization.CultureInfo.InvariantCulture);
+                if (a[i] == "-ps2domewidth" && i + 1 < a.Length) Ps2World3D.TripoDomeWidth = float.Parse(a[i + 1], System.Globalization.CultureInfo.InvariantCulture);
+                if (a[i] == "-ps2tpinewidth" && i + 1 < a.Length) Ps2World3D.TripoPineWidth = float.Parse(a[i + 1], System.Globalization.CultureInfo.InvariantCulture);
                 if (a[i] == "-ps2pitch" && i + 1 < a.Length) Ps2World3D.Pitch = float.Parse(a[i + 1], System.Globalization.CultureInfo.InvariantCulture);
                 if (a[i] == "-ps2heroraise" && i + 1 < a.Length) Ps2Battle3D.TestRaise = float.Parse(a[i + 1]);
                 if (a[i] == "-ps2load" && i + 1 < a.Length) { demo = false; LoadImage(System.IO.File.ReadAllBytes(a[i + 1]), a[i + 1]); front = null; naming = null; }

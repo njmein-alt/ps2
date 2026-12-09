@@ -1,8 +1,9 @@
 ﻿// Ps2World3DSnow.cs - the Dezolis towns' own things in the 3D mode (not in the original):
 //   - the dome house (front blocks 1E 1F / 20 21): three round towers, each under a dome, made
-//     here in the colours of the block's own picture (no Tripo model of it);
-//   - the snow pine (front block 24): made here too (the Tripo pine clump, o_pines, came out a
-//     round green bush beside the 2D's tall pine).
+//     the Tripo model of the graphics mode (b_dome_orig / b_dome_gen2, from ChatGPT's four views
+//     of the block), or else made here in the colours of the block's own picture;
+//   - the snow pine (front block 24): likewise o_snowpine_orig / _gen2, or else made here (the
+//     Tripo pine clump, o_pines, came out a round green bush beside the 2D's tall pine).
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -19,6 +20,25 @@ namespace PhantasyStar2
         void SnowPines(Ps2Game g, int across, int down, Func<int, int, int, int, Color32> Px)
         {
             byte[] fg = g.layout_fg;
+            // the Tripo pine (tripo/buildings/dezolis) of this graphics mode where there is one
+            string tm = Ps2Art.Gen2 ? "o_snowpine_gen2" : "o_snowpine_orig";   // (the setting: Dezolis has no Gen 2 blocks)
+            if (TripoDezolis && HasModel(tm))
+            {
+                var tr0 = new System.Random(g.map * 7907 + 3);
+                int k = 0;
+                for (int by = 0; by < down; by++)
+                    for (int bx = 0; bx < across; bx++)
+                    {
+                        if (fg[by * across + bx] != SnowPine) continue;
+                        float s = PineWidth * (0.9f + 0.2f * (float)tr0.NextDouble());
+                        var p = Place(tm, town.transform, tr0.Next(360), TripoPineWidth / 32f * s);
+                        if (p == null) continue;
+                        p.transform.position = At(bx * 32 + 16 + tr0.Next(-2, 3), by * 32 + 24);
+                        k++;
+                    }
+                Debug.Log($"[ps2] 3D map {g.map}: {k} snow pines ({tm})");
+                return;
+            }
             float r = 0, gg = 0, bb = 0; int m = 0;
             for (int y = 0; y < 64; y++)
                 for (int x = 0; x < 64; x++)
@@ -99,10 +119,20 @@ namespace PhantasyStar2
             Debug.Log($"[ps2] 3D map {g.map}: {n} snow pines");
         }
         public static float PineWidth = 1f;                // (a scale; -ps2pinewidth for checks)
+        public static float DomeTurn = -90f;
+        public static bool TripoDezolis = true;            // (-ps2tripodez 0: the ones made here, for checks)
+        public static float TripoPineWidth = 34f;          // px across
+        public static float TripoDomeWidth = 62f;          // px across
 
         /// <summary>The dome house over the 2 x 2 blocks whose bottom left is (left, bottom) px.</summary>
         void DomeHouse(float left, float bottom, int[] blocks, Func<int, int, int, int, Color32> Px)
         {
+            string tm = Ps2Art.Gen2 ? "b_dome_gen2" : "b_dome_orig";
+            if (TripoDezolis && HasModel(tm))
+            {
+                var dh = Place(tm, town.transform, DomeTurn, TripoDomeWidth / 32f);
+                if (dh != null) { dh.transform.position = At(left + 32, bottom - 3); return; }
+            }
             // its colours from its picture: the walls the lower half's, the domes the upper half's,
             // the door the darkest
             Color Mean(bool upper, Func<Color32, bool> take)

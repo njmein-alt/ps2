@@ -28,6 +28,7 @@ fs.mkdirSync(work, { recursive: true });
 
 const B = path.join(root, 'tripo', 'buildings', 'motavia');
 const P = path.join(root, 'assets', 'gen2', 'tripo', 'party');
+const D = path.join(root, 'tripo', 'buildings', 'dezolis');
 const O = path.join(root, 'tripo', 'overland', 'motavia');
 // the renderfix models (tripo/textures/renderfix): the weakest twenty made again, facing as the
 // older ones did (the console bank, the robot panel and the statues came a quarter turn off)
@@ -44,6 +45,12 @@ const jobs = [
     ['b_unit', path.join(R, '09_unit.glb'), 12000],
     ['b_flower_pot', path.join(R, '15_flower_pot.glb'), 6000],
     ['b_gravestone', path.join(B, '11_gravestone', 'model.glb'), 2000],   // (four a block)
+    // Dezolis (tripo/buildings/dezolis: ChatGPT's four views of each, then Tripo multiview), one for
+    // each graphics mode: the original's colours and the Gen 2 repaint's
+    ['b_dome_orig', path.join(D, 'dome_orig.glb'), 12000],
+    ['b_dome_gen2', path.join(D, 'dome_gen2.glb'), 12000],
+    ['o_snowpine_orig', path.join(D, 'pine_orig.glb'), 6000],
+    ['o_snowpine_gen2', path.join(D, 'pine_gen2.glb'), 6000],
     ['o_mountain', path.join(O, '01_mountain', 'model.glb'), 6000],   // (the overworld's tubes are made in Ps2World3D)
     ['o_pines', path.join(R, '01_pines.glb'), 3000],
     ['o_dome', path.join(R, '10_dome.glb'), 4000],        // (63 on the overworld)

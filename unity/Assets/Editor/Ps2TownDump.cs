@@ -5,7 +5,7 @@
 //         -ps2out <folder> -ps2maps "4;5;6"
 //
 // For each map: map_NN.png (the picture, roofs included), map_NN_back.png (without what covers
-// the sprites) and map_NN.txt (size, then the back and front block numbers, a row a line).
+// the sprites), map_NN_front.png (the front layer's blocks alone, see-through) and map_NN.txt (size, then the back and front block numbers, a row a line).
 using System;
 using System.IO;
 using System.Text;
@@ -46,6 +46,17 @@ namespace PhantasyStar2.EditorTools
                     var cover = new Color32[w * h];
                     Ps2Art.DrawMap(g, cover, w, h, 0, 0, true);
                     Save(Path.Combine(dir, $"map_{map:D2}_cover.png"), cover, w, h);
+                    // the front layer's blocks alone, see-through where they are (for cutting a thing out of its ground)
+                    var sheet = Ps2Art.Blocks(map);
+                    var blockPixel = typeof(Ps2Art).GetMethod("BlockPixel", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
+                    if (sheet != null && blockPixel != null)
+                    {
+                        var front = new Color32[w * h];
+                        for (int y = 0; y < h; y++)
+                            for (int x = 0; x < w; x++)
+                                front[y * w + x] = (Color32)blockPixel.Invoke(null, new object[] { sheet, 1, (int)g.layout_fg[(y >> 5) * (w >> 5) + (x >> 5)], x & 31, y & 31 });
+                        Save(Path.Combine(dir, $"map_{map:D2}_front.png"), front, w, h);
+                    }
                     var t = new StringBuilder();
                     t.Append($"size {w} {h}\n");
                     int across = w >> 5, down = h >> 5;

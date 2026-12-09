@@ -21,5 +21,14 @@ for f in sorted(os.listdir(work)):
     size = 256 if name.startswith('s_') else 512 if name.startswith(('w_', 'e_')) else 1024   # (w_: one a dungeon block; e_: an enemy in a fight)
     im = Image.open(os.path.join(work, f)).convert('RGB')
     im = im.resize((size, size), Image.LANCZOS)
+    if name == 'b_dome_orig_c':
+        # Tripo's delighting took the domes' white highlights: their cyan came out flat at full
+        # brightness, where the light's shading cannot show; a quarter darker
+        px = im.load()
+        for y in range(size):
+            for x in range(size):
+                r, g, b = px[x, y]
+                if g > 180 and b > 180 and r < 140:
+                    px[x, y] = (int(r * 0.72), int(g * 0.74), int(b * 0.76))
     im.save(os.path.join(out, name + '.jpg'), quality=90)
     print(name, im.size)
