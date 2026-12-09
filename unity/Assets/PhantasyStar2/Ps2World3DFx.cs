@@ -1,8 +1,8 @@
-// The 3D mode's effects that Unity's built-in renderer offers without more packages (not in the
+﻿// The 3D mode's effects that Unity's built-in renderer offers without more packages (not in the
 // original): glints twinkling on the water (river, sea, pools), rings spreading on it and spray
 // rising where it meets the land, motes of dust drifting in the
-// dungeons' light, snow falling over the Dezolis overworld (in place of the original's dotted
-// snowstorm layer), a haze over the far land of the open maps (Unity's own linear fog), and darker
+// dungeons' light, snow falling over the Dezolis overworld, clouds drifting over it and the Dezolis
+// dungeons (in place of the original's dotted cloud layer, the front strip over the people), a haze over the far land of the open maps (Unity's own linear fog), and darker
 // shadows indoors.
 using UnityEngine;
 
@@ -10,12 +10,13 @@ namespace PhantasyStar2
 {
     public sealed partial class Ps2World3D
     {
-        ParticleSystem glints, dust, snow, rings, spray;
+        ParticleSystem glints, dust, snow, rings, spray, clouds;
         byte[] shoreMap;                                     // how far each water spot is from land (ShoreTexture), rows bottom up
         int shoreW, shoreH;
         float ringDue, sprayDue;
         bool snowOn;
-        float snowDue;
+        float snowDue, cloudDue;
+        bool cloudsOn;
         byte[] waterMask;                                    // the ground textures' mask (rows bottom up), if the map has water
         float[] waterWet;
         int waterW, waterH;
@@ -29,7 +30,8 @@ namespace PhantasyStar2
         public int GlintsGiven { get; private set; }
         public int DustGiven { get; private set; }
 
-        // `kind`: 0 a soft dot facing the camera, 1 a glint lying on the water, 2 a ring lying on it and spreading
+        // `kind`: 0 a soft dot facing the camera, 1 a glint lying on the water, 2 a ring lying on it and spreading,
+        // 3 a puff of cloud (lumpy, soft edged; stretched across as it is given out)
         ParticleSystem Particles(string name, int most, float fade, int kind)
         {
             var sh = Resources.Load<Shader>("Ps23D/Ps2Particle");
@@ -43,6 +45,16 @@ namespace PhantasyStar2
                     float r = Mathf.Sqrt((x - 15.5f) * (x - 15.5f) + (y - 15.5f) * (y - 15.5f)) / 15.5f;
                     float a = Mathf.Clamp01(1 - r); a = a * a;
                     if (kind == 2) a = Mathf.Clamp01(1 - Mathf.Abs(r - 0.82f) / 0.13f);
+                    if (kind == 3)
+                    {   // a few round lumps, thinner to the edge
+                        a = 0;
+                        foreach (var (cx, cy, cr) in new[] { (15.5f, 14f, 9f), (9f, 17f, 6.5f), (22f, 17.5f, 6.5f), (13f, 10f, 5.5f), (19f, 11f, 5f) })
+                        {
+                            float q = Mathf.Sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy)) / cr;
+                            a = Mathf.Max(a, Mathf.Clamp01(1 - q));
+                        }
+                        a = Mathf.SmoothStep(0, 1, a) * Mathf.Clamp01(1 - r);
+                    }
                     if (kind == 1)
                     {   // a glint: a small bright middle with four thin rays
                         float ax = Mathf.Abs(x - 15.5f) / 15.5f, ay = Mathf.Abs(y - 15.5f) / 15.5f;
@@ -61,6 +73,7 @@ namespace PhantasyStar2
             main.loop = true; main.playOnAwake = false;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             main.startSpeed = 0; main.maxParticles = most; main.gravityModifier = 0;
+            if (kind == 3) main.startSize3D = true;
             var em = ps.emission; em.enabled = false;         // (given out by hand: Emit)
             var shape = ps.shape; shape.enabled = false;
             var col = ps.colorOverLifetime; col.enabled = true;
@@ -77,7 +90,7 @@ namespace PhantasyStar2
             r2.sharedMaterial = new Material(sh) { mainTexture = tex };
             r2.enabled = true;
             // (the glints lie on the water: facing the camera they would dip under it)
-            r2.renderMode = kind != 0 ? ParticleSystemRenderMode.HorizontalBillboard : ParticleSystemRenderMode.Billboard;
+            r2.renderMode = kind == 1 || kind == 2 ? ParticleSystemRenderMode.HorizontalBillboard : ParticleSystemRenderMode.Billboard;
             r2.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             r2.receiveShadows = false;
             ps.Play();
@@ -86,7 +99,7 @@ namespace PhantasyStar2
 
         /// <summary>The effects for the map just built: `mask` its ground textures' mask (w x h, slot +
         /// 1), `wet` which slots are water (or null: no ground textures).</summary>
-        void FxBuild(Ps2Game g, byte[] mask, int w, int h, float[] wet, bool dungeon, bool snowing)
+        void FxBuild(Ps2Game g, byte[] mask, int w, int h, float[] wet, bool dungeon, bool snowing, bool cloudy = false)
         {
             if (glints == null) glints = Particles("glints", 600, 0.3f, 1);
             if (dust == null) dust = Particles("dust", 300, 0.25f, 0);
@@ -104,6 +117,14 @@ namespace PhantasyStar2
             }
             if (snow != null) snow.Clear();
             snowOn = snowing;
+            if (clouds == null)
+            {
+                clouds = Particles("clouds", 200, 0.3f, 3);
+                if (clouds != null) clouds.GetComponent<ParticleSystemRenderer>().sharedMaterial.SetFloat("_Dst", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            }
+            if (clouds != null) clouds.Clear();
+            cloudsOn = cloudy;
+            cloudDue = 30;                                   // (some there from the start)
             GlintsGiven = DustGiven = 0;
             waterMask = null; waterAround = false;
             if (mask != null && wet != null) { waterMask = mask; waterWet = wet; waterW = w; waterH = h; }
@@ -215,6 +236,23 @@ namespace PhantasyStar2
                         velocity = new Vector3(-0.35f * fall + Random.Range(-0.1f, 0.1f), -fall, Random.Range(-0.1f, 0.1f)),
                     };
                     snow.Emit(e, 1);
+                }
+            }
+            if (clouds != null && cloudsOn)
+            {   // clouds drifting across above the party, as the original's dotted cloud rows slide over the view
+                cloudDue += dt * 3f;
+                for (; cloudDue >= 1; cloudDue--)
+                {
+                    float wide = d * Random.Range(0.22f, 0.42f), life = Random.Range(14f, 22f), drift = d * Random.Range(0.012f, 0.022f);
+                    var e = new ParticleSystem.EmitParams
+                    {
+                        position = look + new Vector3(Random.Range(-reach, reach) * 1.4f, Random.Range(d * 0.12f, d * 0.3f), Random.Range(-reach, reach) * 1.2f),
+                        startLifetime = life,
+                        startSize3D = new Vector3(wide, wide * Random.Range(0.2f, 0.3f), 1),
+                        startColor = new Color(0.96f, 0.93f, 0.88f, Random.Range(0.5f, 0.75f)),   // (the original's rows: white, browned at the edge)
+                        velocity = new Vector3(-drift, 0, Random.Range(-0.02f, 0.02f)),
+                    };
+                    clouds.Emit(e, 1);
                 }
             }
             if (dust != null && dustOn)

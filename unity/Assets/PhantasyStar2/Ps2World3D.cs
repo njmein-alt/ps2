@@ -212,6 +212,28 @@ namespace PhantasyStar2
             return holder;
         }
 
+        /// <summary>A front strip (its first 16 x 8 blocks) that is the Dezolis clouds: thin dotted
+        /// rows in two or three colours (white and brown, drawn over the people), not overhead pipes or plates.</summary>
+        static bool WeatherStrip(Ps2Image sheet, byte[] fg)
+        {
+            var colours = new HashSet<int>();
+            int opaque = 0, all = 0;
+            for (int i = 0; i < 128 && i < fg.Length; i++)
+                for (int y = 0; y < 32; y += 2)
+                    for (int x = 0; x < 32; x += 2)
+                    {
+                        var c = Ps2Art.BlockPixel(sheet, 1, fg[i], x, y);
+                        if (c.a == 0) c = Ps2Art.BlockPixel(sheet, 3, fg[i], x, y);   // (the clouds are drawn over the people)
+                        all++;
+                        if (c.a == 0 || c.r + c.g + c.b == 0) continue;
+                        opaque++;
+                        if (colours.Count < 8) colours.Add(c.r << 16 | c.g << 8 | c.b);
+                    }
+            bool storm = colours.Count <= 4 && opaque < all * 0.4f;
+            Debug.Log($"[ps2] 3D front strip: {colours.Count} colours, {100 * opaque / Mathf.Max(1, all)}% drawn: {(storm ? "clouds" : "overhead")}");
+            return storm;
+        }
+
         static Bounds Bounds(GameObject go)
         {
             var rs = go.GetComponentsInChildren<Renderer>();
@@ -924,7 +946,8 @@ namespace PhantasyStar2
             // a dungeon's layers: one may be only a strip (Ps2Art.DrawMap), not under the map's blocks
             bool useFront = true, useBack = true, frontStrip = false, backStrip = false;
             // (the Dezolis overworld too: its front layer is the snowstorm's strip)
-            bool layers = dungeon || hi == null && g.map == Ids.MAP_DEZOLIS_SKURE;
+            // (and any map of the original's whose front layer is a strip: Skure's floors have no textures)
+            bool layers = dungeon || hi == null && (g.map == Ids.MAP_DEZOLIS_SKURE || (g.scroll_mode & 0x8000) != 0);
             if (layers)
             {
                 Ps2Art.FullLayers(g.map, across * down, out bool backFull, out bool frontFull);
@@ -935,10 +958,13 @@ namespace PhantasyStar2
             // with both layers whole, the front blocks the original draws over the people (the sparkle
             // over Esper Mansion) are the ceiling: off the floor, on their own picture raised with it
             bool overlay = layers && useFront && useBack;
-            // the Dezolis overworld's snowstorm (dotted rows over the whole view) is left off: snow falls instead (Ps2World3DFx)
-            bool snowy = hi == null && g.map == Ids.MAP_DEZOLIS_SKURE;
+            // the Dezolis overworld's dotted cloud rows over the whole view are left off, and so are the
+            // Dezolis dungeons' (their front strip is those clouds, not overhead pipes): clouds drift over
+            // both instead, and snow falls out of doors (Ps2World3DFx)
+            bool cloudStrip = hi == null && frontStrip && g.map != Ids.MAP_DEZOLIS_SKURE && WeatherStrip(sheet, fg);
+            bool snowy = hi == null && g.map == Ids.MAP_DEZOLIS_SKURE || cloudStrip;
             // its peaks and firs stand as models (SnowOverland), on plain snow
-            bool snowModels = snowy && useBack && Model("o_mountain", "o_mountain_snow").prefab != null;
+            bool snowModels = snowy && g.map == Ids.MAP_DEZOLIS_SKURE && useBack && Model("o_mountain", "o_mountain_snow").prefab != null;
             var overBlock = new Dictionary<int, bool>();
             bool Over(int blk)
             {
@@ -1017,7 +1043,7 @@ namespace PhantasyStar2
                 if (walls > 0) Debug.Log($"[ps2] 3D map {g.map}: {wallLocal.Count} wall tiles over {walls} px");
             }
             else { GroundCounts = null; WallPixels = 0; }
-            FxBuild(g, gmask, w, h, gmask == null ? null : dungeon ? dungeonWet : gsheet >= 0 ? groundWet : null, dungeon, snowy || snowTown);
+            FxBuild(g, gmask, w, h, gmask == null ? null : dungeon ? dungeonWet : gsheet >= 0 ? groundWet : null, dungeon, snowy && !cloudStrip || g.map == Ids.MAP_DEZOLIS_SKURE && hi == null || snowTown, snowy);
             if (field)
             {   // the painted grass round a tree or a bush comes off where it touches the meadow
                 var todo = new Stack<int>();
