@@ -1132,6 +1132,7 @@ namespace PhantasyStar2
                 if (dungeon) Debug.Log($"[ps2] 3D dungeon map {g.map} (sheet {dsheet >> 8}/{dsheet & 0xFF}): textures on {tex} of {gmask.Length} px, {CatwalkCount} catwalks");
             }
             if (dungeon) RaisedWallBoxes(g, sheet, wsheet, across, down, bg, fg, useFront, useBack);
+            if (dungeon) BlockWalls(g, sheet, wsheet, across, down, bg, fg, useFront, useBack, gmask, w, h); else BlockWallCount = 0;
             if (dungeon || snowy) WallModels(g, wsheet, across, down, bg, fg, useFront, useBack); else WallModelCount = 0;
             if (townBlocks) Walls(g, across, down, Px);
             if (bushes) Trees(g, across, down, Px);
