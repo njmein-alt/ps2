@@ -4,6 +4,11 @@ homemade video game art for a game called People Space 2 This repo is private an
 
 All images are PNGs, scaled up 3× or 4× with no smoothing. 
 
+## media/
+- `ps2_sizzle_reel.mp4`: 48 s demo reel (720p, landscape, title music), recorded in the Windows
+  build (0.145): the four graphics modes side by side, 3D towns, camera turn, overworld, 3D battle,
+  dungeons, Dezolis snow, sky castle, space, automap.
+
 ## assets/
 
 ### party/
