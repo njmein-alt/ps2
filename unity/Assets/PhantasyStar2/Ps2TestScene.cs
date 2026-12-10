@@ -2104,6 +2104,9 @@ namespace PhantasyStar2
             {
                 if (!game.GetActor(slot, out var a) || (a.Flags & ActorFlags.Hidden) != 0) continue;
                 int character = slot < 16 ? Ps2.ps2_get_party_member(g, slot) : 0;
+                // riding the Jet Scooter, the party is the scooter: the sea round it is explored too
+                // (else an unexplored stretch of sea stayed all black)
+                if (a.id == Ids.OBJ_JET_SCOOTER) world3D.Explore(a.x, a.y);
                 if (a.id == Ids.OBJ_MAP_CHARACTER || a.id == Ids.OBJ_FOLLOWING_CHARACTER)
                 {
                     if (a.id == Ids.OBJ_MAP_CHARACTER) world3D.Explore(a.x, a.y);   // the overworld's fog of war
