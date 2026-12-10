@@ -1,4 +1,4 @@
-// Ps2StoryFair.cs - the story run without cheats (ps2cs/story.ps1 -Fair).
+﻿// Ps2StoryFair.cs - the story run without cheats (ps2cs/story.ps1 -Fair).
 //
 // The party plays as the reference play-through does: no changed stats, no free money, no
 // revived members. It looks after itself the way a player would: heals at hospitals (and with
@@ -279,6 +279,11 @@ namespace PhantasyStar2.EditorTools
                 {
                     int Worth(int atk, int def) => 2 * atk + def;
                     int now = Worth(Atk(EQ_RIGHT), Def(EQ_RIGHT)) + (twoHanded ? 0 : Worth(Atk(EQ_LEFT), Def(EQ_LEFT)));
+                    // the Nei weapons first, as the guides say (the Neishot hits every enemy; a
+                    // knife and shield add up to more by the numbers but deal a fifth of its damage)
+                    if (d.attack > Atk(EQ_RIGHT) && ps2_item_name(item).StartsWith("NEI") && (kind == SLOT_TWO_HAND || kind == SLOT_ONE_HAND))
+                        return 1000;
+                    if (ps2_item_name((byte)(c.equip[EQ_RIGHT] & 0x7F)).StartsWith("NEI")) return 0;
                     if (kind == SLOT_TWO_HAND) return Worth(d.attack, d.defense) - now;
                     if (kind == SLOT_ONE_HAND && d.attack > 0)
                         return Worth(d.attack, d.defense) - Worth(Atk(EQ_RIGHT), Def(EQ_RIGHT)) - (twoHanded ? Worth(0, 0) : 0);
@@ -661,12 +666,32 @@ namespace PhantasyStar2.EditorTools
                 {
                     var d = ps2_techs[tech & 63];
                     if ((d.flags & TECHF_ENEMY_TARGET) == 0 || ps2_battle_check_command(g, who, CMD_TECH, tech) != 0) continue;
-                    if (tech == TECH_MEGID) continue;               // it hurts the party as well
+                    // Megid (400 to every enemy) halves everyone else's HP: only with the others
+                    // healthy and a whole-party heal (Nasar, Gisar or a Star Mist) ready after it
+                    if (tech == TECH_MEGID && !MegidSafe(who)) continue;
+                    if (tech == TECH_MEGID) { best = tech; break; }
                     int power = d.power == 255 ? 0 : d.power;
                     if (power > bestPower) { bestPower = power; best = tech; }
                 }
                 if (best != 0) ps2_battle_set_command(g, who, CMD_TECH, best, g.battle.cmd[who & 7].target);
             }
+        }
+
+        static bool MegidSafe(uint caster)
+        {
+            bool healer = false;
+            for (int p = 0; p <= g.party_count_m1 && p < 4; p++)
+            {
+                uint who = g.party[p];
+                var c = g.chars[who];
+                if (who == caster || c.hp == 0) continue;
+                if (c.hp * 100 < c.max_hp * 70) return false;
+                if (!CanAct(c)) continue;
+                if (Holds(who, ITEM_STAR_MIST)) healer = true;
+                foreach (byte t in new[] { (byte)TECH_NASAR, (byte)TECH_GISAR })
+                    if (ps2_known_techs(g, who, true).Contains(t) && ps2_battle_check_command(g, who, CMD_TECH, t) == 0) healer = true;
+            }
+            return healer;
         }
 
         /// <summary>Whether a member acts this round (engine: char turn, loc_1C5E). Paralysis
