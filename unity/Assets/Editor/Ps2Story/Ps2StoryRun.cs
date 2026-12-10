@@ -1,4 +1,4 @@
-// Ps2StoryRun.cs - plays the story by script to find out whether it can be finished.
+﻿// Ps2StoryRun.cs - plays the story by script to find out whether it can be finished.
 //
 // It explores: from where the party stands it works out everywhere it can walk (with
 // the engine's own movement, exit and ladder rules), walks to the nearest person,
@@ -53,9 +53,47 @@ namespace PhantasyStar2.EditorTools
 
         sealed class Reach
         {
-            public readonly Dictionary<int, Step> steps = new Dictionary<int, Step>();
+            public readonly StepTable steps = new StepTable();
             public readonly Dictionary<string, Building> buildings = new Dictionary<string, Building>();
             public readonly HashSet<int> maps = new HashSet<int>();
+        }
+
+        /// <summary>A route search's steps, in arrays by the run's tile numbers (Index) rather than
+        /// a dictionary: a fair run makes about a billion of these steps.</summary>
+        sealed class StepTable : IEnumerable<KeyValuePair<int, Step>>
+        {
+            internal int[] from, length;                // from: tile number before, +1 (0: the start); length + 1 (0: not reached)
+            internal sbyte[] dir;
+            internal bool[] press;
+            internal int[] order = new int[64];         // the tiles in the order reached
+            public int Count;
+            internal void Size(int n) { from = new int[n]; length = new int[n]; dir = new sbyte[n]; press = new bool[n]; }
+            internal Step At(int i) => new Step { from = from[i] == 0 ? -1 : nodes[from[i] - 1].Key, dir = dir[i], press = press[i], to = nodes[i], length = length[i] - 1 };
+            int Find(int key) => nodeIndex.TryGetValue(key, out int i) && i < length.Length && length[i] != 0 ? i : -1;
+            public bool ContainsKey(int key) => Find(key) >= 0;
+            public bool TryGetValue(int key, out Step st)
+            {
+                int i = Find(key);
+                st = i >= 0 ? At(i) : default;
+                return i >= 0;
+            }
+            public Step this[int key] { get { int i = Find(key); if (i < 0) throw new KeyNotFoundException(); return At(i); } }
+            public IEnumerable<Step> Values { get { for (int k = 0; k < Count; k++) yield return At(order[k]); } }
+            public IEnumerator<KeyValuePair<int, Step>> GetEnumerator()
+            {
+                for (int k = 0; k < Count; k++) { var st = At(order[k]); yield return new KeyValuePair<int, Step>(st.to.Key, st); }
+            }
+            System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+        }
+
+        // every tile the run has met, numbered (kept for the whole run; Reach tables use the numbers)
+        static readonly Dictionary<int, int> nodeIndex = new Dictionary<int, int>();
+        static readonly List<Node> nodes = new List<Node>();
+        static int Index(Node n)
+        {
+            if (nodeIndex.TryGetValue(n.Key, out int i)) return i;
+            i = nodes.Count; nodes.Add(n); nodeIndex[n.Key] = i;
+            return i;
         }
 
         sealed class Thing
@@ -199,29 +237,59 @@ namespace PhantasyStar2.EditorTools
             try { return ExploreFrom(start); } finally { exploreTime.Stop(); exploring = 0; }
         }
 
-        static Reach ExploreFrom(Node start)
+        struct Edge { public Node to; public int dir; public bool press, walk; }
+
+        /// <summary>Where one tile leads, worked out by the engine once and kept while the story,
+        /// the bags, the party and the scooter stay as they were (route searches redo the same
+        /// tiles thousands of times: this was nine tenths of a fair run's time).</summary>
+        sealed class Expansion
         {
-            var reach = new Reach();
-            standing.Clear();
-            var queue = new Queue<Node>();
-            reach.steps[start.Key] = new Step { from = -1, dir = -1, to = start, length = 0 };
-            queue.Enqueue(start);
-            while (queue.Count > 0 && reach.steps.Count < 600000)
+            public readonly List<Edge> edges = new List<Edge>();
+            public int[] to; public sbyte[] dirs; public bool[] presses, walks;   // the edges by tile number
+            public int standTo = -1;
+            public readonly List<(string where, Building b)> scenes = new List<(string, Building)>();
+            public int eventId;
+            public Node? stand;
+        }
+
+        static readonly Dictionary<int, Expansion> expansions = new Dictionary<int, Expansion>();
+        static long expansionsFor = long.MinValue;
+        static int expandMisses, worldChanges; static long visits;
+        static readonly System.Diagnostics.Stopwatch missTime = new System.Diagnostics.Stopwatch();
+
+        static long WorldHash()
+        {
+            unchecked
             {
-                Node n = queue.Dequeue();
-                int length = reach.steps[n.Key].length;
-                reach.maps.Add(n.map);
+                long h = 1469598103934665603;
+                void M(int v) { h = (h ^ v) * 1099511628211; }
+                foreach (var f in g.flags) M(f);
+                foreach (var p in g.party) M(p);
+                M(g.party_count_m1); M(g.scooter_x); M(g.scooter_y);
+                for (int i = 0; i < 8; i++)
+                {
+                    var c = g.chars[i];
+                    M(c.item_count);
+                    for (int j = 0; j < c.item_count && j < c.items.Length; j++) M(c.items[j]);
+                }
+                return h;
+            }
+        }
+
+        static Expansion Expand(Node n)
+        {
+            if (expansions.TryGetValue(n.Key, out var e)) return e;   // (searches use ExpandAt)
+            expandMisses++;
+            e = new Expansion();
+            expansions[n.Key] = e;
+            missTime.Start();
+            try {
                 var s = Scratch(n.map);
                 int mapW = s.camera_max_x >> 4, mapH = s.camera_max_y >> 4;
-                if (mapW == 0 || mapH == 0) continue;
+                if (mapW == 0 || mapH == 0) return e;
                 ushort y = (ushort)(n.ty * 16 + 8), x = (ushort)(n.tx * 16 + 8);
 
-                void Add(Node to, int dir, bool press = false)
-                {
-                    if (reach.steps.ContainsKey(to.Key)) return;
-                    reach.steps[to.Key] = new Step { from = n.Key, dir = dir, to = to, length = length + 1, press = press };
-                    queue.Enqueue(to);
-                }
+                void Add(Node to, int dir, bool press = false) => e.edges.Add(new Edge { to = to, dir = dir, press = press });
 
                 if (n.ride)
                 {
@@ -260,7 +328,7 @@ namespace PhantasyStar2.EditorTools
                             Add(new Node { map = n.map, ty = ((sy + off[0] + 8) & 0xFFFF) % (mapH * 16) >> 4,
                                            tx = ((sx + off[1] + 8) & 0xFFFF) % (mapW * 16) >> 4 }, d, true);
                     }
-                    continue;
+                    return e;
                 }
 
                 // on foot next to the parked scooter: A gets on
@@ -281,16 +349,11 @@ namespace PhantasyStar2.EditorTools
                 ps2_map_step_tile_flag(s, y, x, ref flag);
                 // a tile that starts a story event (the way to Mother Brain): somewhere to go, by
                 // stepping onto it from the tile before
-                if (ps2_map_event_load(s) != 0 && reach.steps.TryGetValue(n.Key, out var onto) && onto.from >= 0 && onto.dir >= 0)
-                {
-                    string where = $"event {ps2_map_event_load(s):X2} on map {n.map} at {n.tx},{n.ty}";
-                    if (!reach.buildings.ContainsKey(where))
-                        reach.buildings[where] = new Building { fromKey = onto.from, dir = onto.dir, scene = -1, map = n.map };
-                }
+                e.eventId = ps2_map_event_load(s);
                 if (s.screen_changed != 0)
                 {
                     var to = Arrived(s);
-                    if (to.Key != n.Key) { Add(to, -1); if (length > 0) continue; }
+                    if (to.Key != n.Key) e.stand = to;
                 }
 
                 var solid = Standing(n.map);
@@ -302,8 +365,7 @@ namespace PhantasyStar2.EditorTools
                     if (s.game_mode == GAMEMODE_SCENE)
                     {
                         var b = new Building { fromKey = n.Key, dir = d, scene = s.scene, map = n.map };
-                        string where = $"{b.scene} on map {b.map} portrait {s.portrait} {s.scene_param[1]}";
-                        if (!reach.buildings.ContainsKey(where)) reach.buildings[where] = b;
+                        e.scenes.Add(($"{b.scene} on map {b.map} portrait {s.portrait} {s.scene_param[1]}", b));
                         continue;
                     }
                     if (s.screen_changed != 0) { Add(Arrived(s), d); continue; }
@@ -312,10 +374,94 @@ namespace PhantasyStar2.EditorTools
                     bool inTheWay = false;
                     foreach (var o in solid)
                         if (Reaches(x, y, d, o)) { inTheWay = true; break; }
-                    if (inTheWay || blockedNow.Contains(next.Key)) continue;
-                    Add(next, d);
+                    if (inTheWay) continue;
+                    e.edges.Add(new Edge { to = next, dir = d, walk = true });
+                }
+            } finally { missTime.Stop(); Number(e); }
+            return e;
+        }
+
+        // (also after the early returns above)
+        static void Number(Expansion e)
+        {
+            int c = e.edges.Count;
+            e.to = new int[c]; e.dirs = new sbyte[c]; e.presses = new bool[c]; e.walks = new bool[c];
+            for (int k = 0; k < c; k++)
+            {
+                var ed = e.edges[k];
+                e.to[k] = Index(ed.to); e.dirs[k] = (sbyte)ed.dir; e.presses[k] = ed.press; e.walks[k] = ed.walk;
+            }
+            if (e.stand is Node sn) e.standTo = Index(sn);
+        }
+
+        static Expansion[] byIndex = new Expansion[0];
+        static Expansion ExpandAt(int i, Node n)
+        {
+            if (i < byIndex.Length && byIndex[i] != null) return byIndex[i];
+            var e = Expand(n);
+            if (i >= byIndex.Length) Array.Resize(ref byIndex, Math.Max(i + 1, byIndex.Length * 2 + 1024));
+            byIndex[i] = e;
+            return e;
+        }
+
+        static Reach ExploreFrom(Node start)
+        {
+            var reach = new Reach();
+            long world = WorldHash();
+            if (world != expansionsFor) { worldChanges++; expansions.Clear(); Array.Clear(byIndex, 0, byIndex.Length); standing.Clear(); expansionsFor = world; }
+            var steps = reach.steps;
+            int startAt = Index(start);
+            int size = nodes.Count + 4096;
+            steps.Size(size);
+            var blocked = new bool[size];
+            foreach (int k in blockedNow) if (nodeIndex.TryGetValue(k, out int bi) && bi < size) blocked[bi] = true;
+            void Grow(int need)
+            {
+                int n2 = Math.Max(need + 1, size * 2);
+                Array.Resize(ref steps.from, n2); Array.Resize(ref steps.length, n2); Array.Resize(ref steps.dir, n2);
+                Array.Resize(ref steps.press, n2); Array.Resize(ref blocked, n2);
+                size = n2;
+            }
+            var order = steps.order;
+            int head = 0, count = 0;
+            void Add(int from, int to, int dir, bool press, int length)
+            {
+                if (to >= size) Grow(to);
+                if (steps.length[to] != 0) return;
+                steps.from[to] = from + 1; steps.dir[to] = (sbyte)dir; steps.press[to] = press; steps.length[to] = length + 1;
+                if (count == order.Length) Array.Resize(ref order, count * 2);
+                order[count++] = to;
+            }
+            Add(-1, startAt, -1, false, 0);
+            int lastMap = -1;
+            while (head < count && count < 600000)
+            {
+                int ni = order[head++];
+                Node n = nodes[ni];
+                visits++;
+                int length = steps.length[ni] - 1;
+                if (n.map != lastMap) { reach.maps.Add(n.map); lastMap = n.map; }
+                var e = ExpandAt(ni, n);
+                // a tile that starts a story event (the way to Mother Brain): somewhere to go, by
+                // stepping onto it from the tile before
+                if (e.eventId != 0 && steps.from[ni] != 0 && steps.dir[ni] >= 0)
+                {
+                    string where = $"event {e.eventId:X2} on map {n.map} at {n.tx},{n.ty}";
+                    if (!reach.buildings.ContainsKey(where))
+                        reach.buildings[where] = new Building { fromKey = nodes[steps.from[ni] - 1].Key, dir = steps.dir[ni], scene = -1, map = n.map };
+                }
+                if (e.standTo >= 0) { Add(ni, e.standTo, -1, false, length + 1); if (length > 0) continue; }
+                foreach (var (where, bd) in e.scenes)
+                    if (!reach.buildings.ContainsKey(where)) reach.buildings[where] = bd;
+                var to = e.to;
+                for (int k = 0; k < to.Length; k++)
+                {
+                    int t = to[k];
+                    if (e.walks[k] && t < size && blocked[t]) continue;
+                    Add(ni, t, e.dirs[k], e.presses[k], length + 1);
                 }
             }
+            steps.order = order; steps.Count = count;
             int sea = 0;
             foreach (var st in reach.steps.Values) if (st.to.ride) sea++;
             if (sea != lastSea) { Note($"  riding the scooter reaches {sea} tiles"); lastSea = sea; }
@@ -1240,7 +1386,7 @@ namespace PhantasyStar2.EditorTools
                         int on18 = 0;
                         foreach (var st in uzoReach.steps.Values) if (st.to.map == MAP_UZO) on18++;
                         Note($"lost fights {lostFights}; Uzo tiles within reach {on18}");
-                        Note($"time: route planning {exploreTime.Elapsed.TotalSeconds:F0} s in {explores} searches, fights {fightTime.Elapsed.TotalSeconds:F0} s, buildings and scenes {sceneTime.Elapsed.TotalSeconds:F0} s, the rest (walking frames) {runTime.Elapsed.TotalSeconds - exploreTime.Elapsed.TotalSeconds - fightTime.Elapsed.TotalSeconds - sceneTime.Elapsed.TotalSeconds:F0} s");
+                        Note($"time: route planning {exploreTime.Elapsed.TotalSeconds:F0} s in {explores} searches ({visits} tiles visited, {expandMisses} worked out in {missTime.Elapsed.TotalSeconds:F0} s, {worldChanges} story/bag changes), fights {fightTime.Elapsed.TotalSeconds:F0} s, buildings and scenes {sceneTime.Elapsed.TotalSeconds:F0} s, the rest (walking frames) {runTime.Elapsed.TotalSeconds - exploreTime.Elapsed.TotalSeconds - fightTime.Elapsed.TotalSeconds - sceneTime.Elapsed.TotalSeconds:F0} s");
                         foreach (int m in new[] { MAP_CONTROL_TOWER_GROUND_F, MAP_CONTROL_TOWER_F1 })
                         {
                             int tiles = 0;
