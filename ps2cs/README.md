@@ -113,13 +113,13 @@ powershell -ExecutionPolicy Bypass -File ps2cs\story.ps1 [-Fair [-Resume]]
 
 Plays the story by script through the real menus and reports in `ps2cs/out/story`
 (or `story-fair`). Without `-Fair` the party is unbeatable and has money to spare,
-which shows every story step can be reached (about 12 minutes). With `-Fair` it
+which shows every story step can be reached (about 6 minutes). With `-Fair` it
 plays as a player would: it heals early and often, trains beside each town before
 going on, buys and wears the best gear, revives at clone labs, gives battle orders
 (heals with techniques and Trimates, attacks bosses with techniques), saves after
 each heal and loads that save after a lost fight. It finishes the game in about
-four hours of computer time, across a few runs with `-Resume` (each run stops
-after three hours); the party ends near level 50, well above the reference
+20 minutes of computer time in one run (`-Resume` goes on after a stopped run; each
+run stops after three hours); the party ends near level 50, well above the reference
 play-through's, as its tactics are simpler. A file named `stop` in the output
 folder ends a run.
 
