@@ -27,9 +27,11 @@ namespace PhantasyStar2
         const int Layer = 29;
         static readonly Vector3 Room = new Vector3(40000, 40000, 40000);   // far from everything else
 
-        struct Entry { public string texture, shape; }
+        struct Entry { public string texture, shape; public int id; }
         static Dictionary<int, Entry> table;
         static Shader litBump, lit, arena;
+        bool gen2Colours;                                   // (the fighters in Gen 2's colours: Draw with Gen 2 graphics)
+        readonly List<Object> owned = new List<Object>();   // (the recoloured textures)
 
         // The camera: the picture's rows meet at row Vanish, far away; the back wall stands on the
         // floor at row WallRow (behind the enemies, whose feet are at row 120). One unit is one
@@ -47,7 +49,7 @@ namespace PhantasyStar2
             foreach (var line in txt.text.Split('\n'))
             {
                 var w = line.Trim().Split(' ');
-                if (w.Length == 3 && int.TryParse(w[0], out int id)) table[id] = new Entry { texture = w[1], shape = w[2] };
+                if (w.Length == 3 && int.TryParse(w[0], out int id)) table[id] = new Entry { texture = w[1], shape = w[2], id = id };
             }
             litBump = Resources.Load<Shader>("Ps23D/Ps2LitBump");
             lit = Resources.Load<Shader>("Ps23D/Ps2Lit");
@@ -299,6 +301,12 @@ namespace PhantasyStar2
                     }
                 mat = new Material(bump ? litBump : lit) { mainTexture = tex };
                 if (bump) mat.SetTexture("_BumpMap", nrm);
+                // (Gen 2 graphics: the colours of the enemy's own Gen 2 picture)
+                if (!original && Ps2Gen2Battle.Place(e.id, 0, 0, 0, out _, out var ptex, out var puv))
+                {
+                    var g = Ps2ColourMatch.Match(tex, Ps2ColourMatch.Read(ptex, puv, 128, 128), "e_" + e.texture + "_g2");
+                    if (g != null) { mat.mainTexture = g; owned.Add(g); }
+                }
             }
             else Debug.LogWarning("[ps2] fight 3D: no model for " + key);
             models[key] = m = (prefab, mat);
@@ -308,7 +316,7 @@ namespace PhantasyStar2
         (GameObject prefab, Material mat) HeroModel(int ch)
         {
             string name = "p_" + (ch & 7);
-            if (models.TryGetValue(name, out var m)) return m;
+            if (models.TryGetValue(name + (gen2Colours ? "g" : ""), out var m)) return m;
             var prefab = Resources.Load<GameObject>("Ps23D/" + name);
             var tex = Resources.Load<Texture2D>("Ps23D/" + name + "_c");
             var nrm = Resources.Load<Texture2D>("Ps23D/" + name + "_n");
@@ -326,15 +334,21 @@ namespace PhantasyStar2
                     }
                 mat = new Material(bump ? litBump : lit) { mainTexture = tex };
                 if (bump) mat.SetTexture("_BumpMap", nrm);
+                // (Gen 2 graphics: the colours of the member's Gen 2 picture, from behind)
+                if (gen2Colours && Ps2Gen2Battle.PlaceMember(ch, 0, 0, 0, 0, out _, out var ptex, out var puv))
+                {
+                    var g = Ps2ColourMatch.Match(tex, Ps2ColourMatch.Read(ptex, puv, 128, 128), name + "_g2");
+                    if (g != null) { mat.mainTexture = g; owned.Add(g); }
+                }
             }
             else Debug.LogWarning("[ps2] fight 3D: no model " + name);
-            models[name] = m = (prefab, mat);
+            models[name + (gen2Colours ? "g" : "")] = m = (prefab, mat);
             return m;
         }
 
         Figure HeroFigure(int index, int ch)
         {
-            string key = "p_" + (ch & 7);
+            string key = "p_" + (ch & 7) + (gen2Colours ? "g" : "");
             var f = figures[index];
             if (f != null && f.key == key) return f;
             Drop(index);
@@ -978,6 +992,7 @@ namespace PhantasyStar2
         {
             Shader.SetGlobalFloat("_Ps2Snow", 0); Shader.SetGlobalFloat("_Ps2SnowGround", 0);   // (the map's lying snow: not on the fighters)
             if (!Load()) return null;
+            gen2Colours = !original && Ps2ColourMatch.Heroes;
             if (root == null) Build();
             root.SetActive(true);
             Isolate();
