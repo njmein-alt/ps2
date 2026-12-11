@@ -83,6 +83,16 @@ namespace PhantasyStar2
         readonly Vector3?[] heroHome = new Vector3?[4];    // where each party place's member stands
         /// <summary>The party place of the member acting now (-1: none, or an enemy).</summary>
         public int ActorSlot = -1;
+        // (owner 2026-12-11: "zoom and follow the hero but keep the enemy in view") During an action the
+        // camera closes in on the member (ActorSlot) and the enemies in FocusEnemies (bits = slots),
+        // framed together, and follows them as they move; Follow (0-1) how far it has come in.
+        public float Follow;
+        public int FocusEnemies;
+        public bool FollowHold;                         // (the action over: the framing kept as it is while the camera comes back)
+        public static bool FollowOn = true;             // (-ps2follow 0: the swing alone, as before)
+        public static float FollowFill = 0.62f;         // how much of the screen they fill (-ps2followfill)
+        public static float FollowMost = 2.2f;          // closing in no more than this (-ps2followmost)
+        Vector2 followAt; float followZoom = 1, followTime = -1;
         (Vector3 pos, Quaternion rot, Matrix4x4 proj) shown;    // the camera as it took the last picture
         Matrix4x4 baseVP;
         Light sun;
@@ -1127,9 +1137,27 @@ namespace PhantasyStar2
             cam.transform.localPosition = pivot + Quaternion.Euler(0, Swing, 0) * (baseCam.pos - pivot);
             cam.transform.localRotation = Quaternion.Euler(0, Swing, 0) * baseCam.rot;
             // the whole screen (View), not only the picture: as the picture's view, carried on past its edges
-            float pix = 2 * cam.nearClipPlane * Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad) / H * Zoom;     // (a game pixel on the near plane)
-            cam.projectionMatrix = Matrix4x4.Frustum((View.xMin - W / 2f) * pix, (View.xMax - W / 2f) * pix,
-                                                     (H / 2f - View.yMax) * pix, (H / 2f - View.yMin) * pix, cam.nearClipPlane, cam.farClipPlane);
+            float pix = 2 * cam.nearClipPlane * Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad) / H;     // (a game pixel on the near plane)
+            // (following: the member and the enemies framed together, the view closed in on them)
+            float zoom = Zoom; var mid = new Vector2(W / 2f, H / 2f);
+            if (Follow > 0.001f && FollowHold && followTime >= 0) { float f = Mathf.SmoothStep(0, 1, Follow); zoom = Mathf.Lerp(Zoom, followZoom, f); mid = Vector2.Lerp(mid, followAt, f); }
+            else if (Follow > 0.001f && Framed(pix, out var box))
+            {
+                float want = Mathf.Max(box.width / (FollowFill * View.width), box.height / (FollowFill * View.height));
+                want = Mathf.Clamp(want, 1 / FollowMost, 1.6f);
+                // (the box's middle at the screen's middle)
+                var at = box.center - (View.center - new Vector2(W / 2f, H / 2f)) * want;
+                float dt = followTime < 0 ? 1 : Mathf.Clamp(time - followTime, 0, 0.2f);
+                float k = followTime < 0 ? 1 : 1 - Mathf.Exp(-dt * 7);
+                followAt = Vector2.Lerp(followAt, at, k); followZoom = Mathf.Lerp(followZoom, want, k);
+                followTime = time;
+                float f = Mathf.SmoothStep(0, 1, Follow);
+                zoom = Mathf.Lerp(Zoom, followZoom, f); mid = Vector2.Lerp(mid, followAt, f);
+            }
+            else followTime = -1;
+            float L = (mid.x + (View.xMin - W / 2f) * zoom - W / 2f) * pix, R = (mid.x + (View.xMax - W / 2f) * zoom - W / 2f) * pix;
+            float B = (H / 2f - (mid.y + (View.yMax - H / 2f) * zoom)) * pix, T = (H / 2f - (mid.y + (View.yMin - H / 2f) * zoom)) * pix;
+            cam.projectionMatrix = Matrix4x4.Frustum(L, R, B, T, cam.nearClipPlane, cam.farClipPlane);
             float per = Mathf.Min(Scale, 2048 / Mathf.Max(1, View.width), 2048 / Mathf.Max(1, View.height));
             int tw = Mathf.Max(16, Mathf.RoundToInt(View.width * per)), th = Mathf.Max(16, Mathf.RoundToInt(View.height * per));
             Target(ref rt, tw, th, "fight 3D");
@@ -1154,6 +1182,36 @@ namespace PhantasyStar2
             return rt;
         }
 
+        /// <summary>Where the member acting and the enemies in focus are on the picture (game pixels,
+        /// the camera as placed, not closed in), with a little room round them; false if none is shown.</summary>
+        bool Framed(float pix, out Rect box)
+        {
+            box = default;
+            float xMin = float.MaxValue, yMin = float.MaxValue, xMax = float.MinValue, yMax = float.MinValue;
+            float near = cam.nearClipPlane;
+            var w2c = cam.worldToCameraMatrix;
+            int n = 0;
+            void Take(Figure f)
+            {
+                if (f == null || f.holder == null || !f.holder.activeInHierarchy) return;
+                var b = BoundsOf(f.holder);
+                for (int c = 0; c < 8; c++)
+                {
+                    var p = w2c.MultiplyPoint(new Vector3((c & 1) != 0 ? b.max.x : b.min.x, (c & 2) != 0 ? b.max.y : b.min.y, (c & 4) != 0 ? b.max.z : b.min.z));
+                    if (p.z > -1) continue;                                   // (behind the camera)
+                    float u = W / 2f + p.x / -p.z * near / pix, v = H / 2f - p.y / -p.z * near / pix;
+                    xMin = Mathf.Min(xMin, u); xMax = Mathf.Max(xMax, u); yMin = Mathf.Min(yMin, v); yMax = Mathf.Max(yMax, v);
+                }
+                n++;
+            }
+            if (ActorSlot >= 0 && ActorSlot < 4) Take(figures[8 + ActorSlot]);
+            for (int e = 0; e < 8; e++) if ((FocusEnemies & (1 << e)) != 0) Take(figures[e]);
+            if (n == 0 || xMax <= xMin) return false;
+            float mx = (xMax - xMin) * 0.08f + 6, my = (yMax - yMin) * 0.08f + 6;
+            box = Rect.MinMaxRect(xMin - mx, yMin - my, xMax + mx, yMax + my);
+            return true;
+        }
+
         /// <summary>What the camera takes in (game pixels of the picture, carried on past its edges).</summary>
         public Rect View = new Rect(0, 0, W, H);
         RenderTexture groundRt;
@@ -1172,7 +1230,7 @@ namespace PhantasyStar2
         /// on the screen with the camera's swing (for the flat effects drawn over the picture).</summary>
         public Vector2 Shifted(Vector2 px)
         {
-            if (cam == null || Mathf.Abs(Swing) < 0.01f) return Vector2.zero;
+            if (cam == null || Mathf.Abs(Swing) < 0.01f && Follow < 0.001f) return Vector2.zero;
             var now = (cam.transform.localPosition, cam.transform.localRotation);
             cam.transform.localPosition = baseCam.pos; cam.transform.localRotation = baseCam.rot;
             var ray = cam.ViewportPointToRay(new Vector3(px.x / W, 1 - px.y / H, 0));

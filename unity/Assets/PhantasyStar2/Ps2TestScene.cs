@@ -189,6 +189,9 @@ namespace PhantasyStar2
                 if (a[i] == "-ps2spritetall" && i + 1 < a.Length) Ps2World3D.SpriteDomeTall = float.Parse(a[i + 1], System.Globalization.CultureInfo.InvariantCulture);
                 if (a[i] == "-ps2spritewidth" && i + 1 < a.Length) Ps2World3D.SpriteDomeWidth = float.Parse(a[i + 1], System.Globalization.CultureInfo.InvariantCulture);
                 if (a[i] == "-ps2dometurn" && i + 1 < a.Length) Ps2World3D.DomeTurn = float.Parse(a[i + 1], System.Globalization.CultureInfo.InvariantCulture);
+                if (a[i] == "-ps2follow" && i + 1 < a.Length) Ps2Battle3D.FollowOn = a[i + 1] != "0";
+                if (a[i] == "-ps2followfill" && i + 1 < a.Length) Ps2Battle3D.FollowFill = float.Parse(a[i + 1], System.Globalization.CultureInfo.InvariantCulture);
+                if (a[i] == "-ps2followmost" && i + 1 < a.Length) Ps2Battle3D.FollowMost = float.Parse(a[i + 1], System.Globalization.CultureInfo.InvariantCulture);
                 if (a[i] == "-ps2g2heroes" && i + 1 < a.Length) Ps2ColourMatch.Heroes = a[i + 1] != "0";
                 if (a[i] == "-ps2g2match" && i + 1 < a.Length) Ps2ColourMatch.On = a[i + 1] != "0";
                 if (a[i] == "-ps2g2light" && i + 1 < a.Length) Ps2ColourMatch.Light = float.Parse(a[i + 1], System.Globalization.CultureInfo.InvariantCulture);
@@ -3151,6 +3154,14 @@ namespace PhantasyStar2
                 int aimed = battle.Shot.hurt | battle.Shot.healed | battle.Shot.action.targets;
                 for (int p = 0; p <= Math.Min((int)game.Game.party_count_m1, 3) && battle3D.ActorSlot < 0; p++)
                     if (game.Game.party[p] < 8 && (aimed & (1 << game.Game.party[p])) != 0) battle3D.ActorSlot = p;
+            }
+            // (and closes in on the one acting and those it acts on, following them: the enemies in focus)
+            {
+                int focus = battle.Shot.hasAction ? ((battle.Shot.hurt | battle.Shot.healed | battle.Shot.action.targets) >> 8) & 0xFF : 0;
+                if (battle.Shot.hasAction && battleView.Actor >= 8 && battleView.Actor < 16) focus |= 1 << (battleView.Actor - 8);
+                battle3D.FocusEnemies = focus;
+                battle3D.FollowHold = battleView.Finished;
+                battle3D.Follow = Ps2Battle3D.FollowOn ? Mathf.Clamp01((camZoom - 1) / (BattleTall ? 0.6f : 0.45f)) : 0;
             }
             // the models, under the party and the effects, over the whole screen
             // (the models' arena shows the backdrop itself: red as the picture goes while the party is hurt)
