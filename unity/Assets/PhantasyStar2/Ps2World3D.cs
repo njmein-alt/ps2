@@ -1830,6 +1830,8 @@ namespace PhantasyStar2
             public float length = 1f, phase, yaw, lastX, lastY;
             public float still, size = 1f, kick;
             public float snow;                  // how much snow lies on them (builds standing, falls off walking)
+            public Transform hip;               // the walk's hip bone, held over its place at the start of the step
+            public Vector3 hipHome;             //   (in the figure's own space)
             public MaterialPropertyBlock block;
             public bool placed, used;
         }
@@ -1903,6 +1905,17 @@ namespace PhantasyStar2
                 }
             }
             else Debug.LogWarning("[ps2] 3D: no walk for " + name);
+            // The Tripo walks slide the hips back over a step and snap them forward at its end (the walk
+            // was made to move on its own): on the map, where the game moves the figure, that looked
+            // like walking on the spot and then jumping ahead. The hip is held over its place at the
+            // walk's start, front to back and side to side; it still rises and falls.
+            h.hip = null;
+            foreach (var tr in body.GetComponentsInChildren<Transform>())
+            {
+                string n = tr.name.ToLowerInvariant();
+                if (n.Contains("hip") || n.Contains("pelvis")) { h.hip = tr; break; }
+            }
+            if (h.hip != null && clip != null) { SampleWalk(h, 0); h.hipHome = h.go.transform.InverseTransformPoint(h.hip.position); }
             SetLayer(h.go);
         }
 
@@ -1979,16 +1992,27 @@ namespace PhantasyStar2
             }
             h.go.transform.position = At(x, y);
             h.go.transform.rotation = Quaternion.Euler(0, h.yaw, 0);
+            SampleWalk(h, h.phase * h.length);
+            if (h.hip != null)
+            {
+                var rel = h.go.transform.InverseTransformPoint(h.hip.position);
+                h.hip.position = h.go.transform.TransformPoint(new Vector3(h.hipHome.x, rel.y, h.hipHome.z));
+            }
+        }
+
+        /// <summary>The figure's walk as it is `time` seconds in.</summary>
+        static void SampleWalk(Hero h, float time)
+        {
             if (h.legacy != null)
             {
                 var st = h.legacy[h.legacyClip];
-                st.enabled = true; st.weight = 1; st.time = h.phase * h.length;
+                st.enabled = true; st.weight = 1; st.time = time;
                 h.legacy.Sample();
                 st.enabled = false;
             }
             else if (h.graph.IsValid())
             {
-                h.walk.SetTime(h.phase * h.length);
+                h.walk.SetTime(time);
                 h.graph.Evaluate();
             }
         }
