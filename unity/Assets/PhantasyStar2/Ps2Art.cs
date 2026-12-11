@@ -593,6 +593,12 @@ namespace PhantasyStar2
 
         static int fps = -1;
 
+        /// <summary>Frames are being recorded (the test script's record): the game's clock then
+        /// moves on exactly a frame's time (1/30 s) a picture, however long a picture takes.</summary>
+        public static bool Recording;
+        /// <summary>The time since the last picture, for the game and its 3D views.</summary>
+        public static float Dt => Recording ? 1f / 30f : Time.unscaledDeltaTime;
+
         public static bool Tweening
         {
             get

@@ -74,6 +74,35 @@ namespace PhantasyStar2
         string overlay;                       // scene or game over: waits for A
         Buttons prevHeld;
         double acc;
+
+        // Smooth 3D movement: the game moves everyone in 1/60 s steps, but the screen draws at its
+        // own rate (often 90 or 120 a second, and unevenly in 3D), so a picture could show 0, 1 or 2
+        // steps and the models hopped. The 3D view puts each figure, and the camera, between where
+        // it was a step ago and where it is now, by how far the clock is into the next step.
+        readonly Vector2[] placeWas = new Vector2[Ps2Session.ActorSlots];
+        readonly bool[] placeKept = new bool[Ps2Session.ActorSlots];
+        Vector2 cameraWas; bool cameraKept;
+        float smoothK = 1f;
+
+        void KeepPlaces()
+        {
+            for (int s = 0; s < Ps2Session.ActorSlots; s++)
+            {
+                placeKept[s] = game.GetActor(s, out var a);
+                if (placeKept[s]) placeWas[s] = new Vector2(a.x, a.y);
+            }
+            Ps2.ps2_get_camera(game.Game, out int cx, out int cy, out _, out _);
+            cameraWas = new Vector2(cx, cy); cameraKept = true;
+        }
+
+        /// <summary>Where slot's figure is drawn in 3D: between its last two places (not after a jump).</summary>
+        Vector2 Smooth(int slot, float x, float y)
+        {
+            if (slot < 0 || slot >= placeKept.Length || !placeKept[slot]) return new Vector2(x, y);
+            var was = placeWas[slot];
+            if (Mathf.Abs(x - was.x) > 24 || Mathf.Abs(y - was.y) > 24) return new Vector2(x, y);
+            return Vector2.Lerp(was, new Vector2(x, y), smoothK);
+        }
         bool paused, stepOnce;
         long frames;
         FrameFlags lastFlags;
@@ -300,7 +329,7 @@ namespace PhantasyStar2
                         break;
                     case "record":                                   // record DIR | record off: every frame a JPG there, 30 a second
                         recordTo = w[1] == "off" ? null : System.IO.Path.Combine(dir, w[1]);
-                        Time.captureFramerate = recordTo == null ? 0 : 30;
+                        Time.captureFramerate = recordTo == null ? 0 : 30; Ps2Art.Recording = recordTo != null;
                         if (recordTo != null) { QualitySettings.vSyncCount = 0; Application.targetFrameRate = 30; }
                         if (recordTo != null) { System.IO.Directory.CreateDirectory(recordTo); StartCoroutine(Record()); }
                         break;
@@ -925,7 +954,7 @@ namespace PhantasyStar2
             else { ZoomInput(); CameraInput(); }
             if (benchResult != null && Time.unscaledTime > benchDone + 1 && (held & (Buttons.A | Buttons.B | Buttons.Start)) != 0) benchResult = null;
             if (world3D != null && (held & (Buttons.Up | Buttons.Down | Buttons.Left | Buttons.Right)) != 0)
-                world3D.Recentre(3 * Time.unscaledDeltaTime);   // walking: the 3D view eases back onto the party
+                world3D.Recentre(3 * Ps2Art.Dt);   // walking: the 3D view eases back onto the party
             if (scriptedInput == null) PointerInput();
             int n;
             if (paused) { n = stepOnce ? 1 : 0; stepOnce = false; acc = 0; }
@@ -934,13 +963,14 @@ namespace PhantasyStar2
                 // speed walk (not in the original): the map twice as fast while a direction is held
                 bool walking = Ps2Art.SpeedWalk && MapView && mapMenu == null && messages.Count == 0 && overlay == null &&
                                (held & (Buttons.Up | Buttons.Down | Buttons.Left | Buttons.Right)) != 0;
-                acc += Time.unscaledDeltaTime * (FastHeld ? 4 : walking ? 2 : 1);
+                acc += Ps2Art.Dt * (FastHeld ? 4 : walking ? 2 : 1);
                 n = 0;
                 while (acc >= FrameTime && n < 8) { acc -= FrameTime; n++; }
                 if (n == 8) acc = 0;              // too far behind: drop time
             }
             if (fadeStage != Fade.None) AdvanceFade(n);       // the game waits while the screen fades
-            else for (int i = 0; i < n && fadeStage == Fade.None; i++) GameFrame(held);
+            else for (int i = 0; i < n && fadeStage == Fade.None; i++) { KeepPlaces(); GameFrame(held); }
+            smoothK = paused ? 1f : Mathf.Clamp01((float)(acc / FrameTime));
             MusicFrame();
             Draw();
             world3D?.Show(view3D);
@@ -2103,6 +2133,7 @@ namespace PhantasyStar2
             for (int slot = 0; slot < Ps2Session.ActorSlots && !demo; slot++)
             {
                 if (!game.GetActor(slot, out var a) || (a.Flags & ActorFlags.Hidden) != 0) continue;
+                var at = Smooth(slot, a.x, a.y);
                 int character = slot < 16 ? Ps2.ps2_get_party_member(g, slot) : 0;
                 // riding the Jet Scooter, the party is the scooter: the sea round it is explored too
                 // (else an unexplored stretch of sea stayed all black)
@@ -2118,10 +2149,10 @@ namespace PhantasyStar2
                     {
                         int row = pc / 12 * 12, pcol = pc % 12 / 3, way = pcol == 0 ? 1 : pcol == 1 ? 0 : pcol;
                         var g2 = Ps2Art.Gen2 ? Ps2World3D.Gen2Sheet("party", ps) : null;     // (gen2's sprites with its graphics, the same cells)
-                        if (g2 != null) world3D.PersonAt(slot, "gen2 hero " + (character & 7), g2, row + 1, row + 4, way, a.x, a.y + 2, ps, row + 1);
+                        if (g2 != null) world3D.PersonAt(slot, "gen2 hero " + (character & 7), g2, row + 1, row + 4, way, at.x, at.y + 2, ps, row + 1);
                         // (the original's graphics: the Tripo model made from the map sprite, where there is one)
-                        else if (Ps2World3D.HasModel("m_" + (character & 7))) world3D.Party(slot, character, a.x, a.y + 2, a.facing, "m_");
-                        else world3D.PersonAt(slot, "hero " + (character & 7), ps, row + 1, row + 4, way, a.x, a.y + 2);
+                        else if (Ps2World3D.HasModel("m_" + (character & 7))) world3D.Party(slot, character, at.x, at.y + 2, a.facing, "m_");
+                        else world3D.PersonAt(slot, "hero " + (character & 7), ps, row + 1, row + 4, way, at.x, at.y + 2);
                     }
                     continue;
                 }
@@ -2132,15 +2163,15 @@ namespace PhantasyStar2
                     bool turns = sheet.frames >= 12;
                     int front = turns ? 4 : 0, back = turns ? 1 : 0, way = turns ? cell % 12 / 3 : 1;
                     var g2 = Ps2Art.Gen2 ? Ps2World3D.Gen2Sheet("people_" + key, sheet) : null;
-                    if (g2 != null) world3D.PersonAt(slot, "gen2 " + key, g2, front, back, way, a.x, a.y + 2, sheet, front);
+                    if (g2 != null) world3D.PersonAt(slot, "gen2 " + key, g2, front, back, way, at.x, at.y + 2, sheet, front);
                     // (the original's graphics: the Tripo model made from the owner's render, where there is one)
-                    else if (!world3D.Townsperson(slot, key, a.x, a.y + 2, way)) world3D.PersonAt(slot, key, sheet, front, back, way, a.x, a.y + 2);
+                    else if (!world3D.Townsperson(slot, key, at.x, at.y + 2, way)) world3D.PersonAt(slot, key, sheet, front, back, way, at.x, at.y + 2);
                     continue;
                 }
                 if (Ps2Art.Gen2 && Ps2Gen2Fields.People(key) is Texture2D ptex)
                 {
                     int cells = Math.Max(1, sheet.frames), col = cell % cells;
-                    world3D.Flat(slot, ptex, new Rect(col / (float)cells, 0, 1f / cells, 1), a.x, a.y + 2,
+                    world3D.Flat(slot, ptex, new Rect(col / (float)cells, 0, 1f / cells, 1), at.x, at.y + 2,
                                  ptex.width / (float)cells / 2, ptex.height / 2f, Array.IndexOf(Shadowed, key) >= 0);
                 }
                 else
@@ -2148,7 +2179,7 @@ namespace PhantasyStar2
                     float tw = sheet.img.w, th = sheet.img.h, high = sheet.cellH - sheet.padBottom;
                     int cx = cell % sheet.cols * sheet.cellW, cy = cell / sheet.cols * sheet.cellH;
                     world3D.Flat(slot, SheetTexture(sheet), new Rect(cx / tw, 1f - (cy + high) / th, sheet.cellW / tw, high / th),
-                                 a.x, a.y + Ps2Art.SpriteBottom(sheet.key), sheet.cellW, high, false);
+                                 at.x, at.y + Ps2Art.SpriteBottom(sheet.key), sheet.cellW, high, false);
                 }
             }
             world3D.End();
@@ -2158,12 +2189,15 @@ namespace PhantasyStar2
             // the view follows the original's camera, which stops at the map's edges for a screen 320
             // wide: on a narrower or closer view the party would walk to the edge of it and off, so
             // the view goes with the leader once it is a fifth of the view from the middle
-            float lookX = camX + W / 2f, lookY = camY + H / 2f, across3D = fill ? Screen.width / scale : W / Zoom;
+            Vector2 cam = new Vector2(camX, camY);
+            if (cameraKept && Mathf.Abs(camX - cameraWas.x) <= 24 && Mathf.Abs(camY - cameraWas.y) <= 24) cam = Vector2.Lerp(cameraWas, cam, smoothK);
+            float lookX = cam.x + W / 2f, lookY = cam.y + H / 2f, across3D = fill ? Screen.width / scale : W / Zoom;
             if (game.GetActor(0, out var lead3D))
             {
                 float mx = across3D * 0.2f, my = across3D * area3D.height / Mathf.Max(1f, area3D.width) * 0.2f;
-                lookX = Mathf.Clamp(lookX, lead3D.x - mx, lead3D.x + mx);
-                lookY = Mathf.Clamp(lookY, lead3D.y - my, lead3D.y + my);
+                var lead = Smooth(0, lead3D.x, lead3D.y);
+                lookX = Mathf.Clamp(lookX, lead.x - mx, lead.x + mx);
+                lookY = Mathf.Clamp(lookY, lead.y - my, lead.y + my);
             }
             world3D.Aim(lookX, lookY, across3D, area3D);
             view3D = was3D = true;

@@ -1956,13 +1956,13 @@ namespace PhantasyStar2
             {
                 moved = Mathf.Sqrt((x - h.lastX) * (x - h.lastX) + (y - h.lastY) * (y - h.lastY)) / 32f;
                 if (moved > 2f) moved = 0;                                   // put somewhere else, not walked
-                h.yaw = Mathf.MoveTowardsAngle(h.yaw, want, 900f * Time.unscaledDeltaTime);
+                h.yaw = Mathf.MoveTowardsAngle(h.yaw, want, 900f * Ps2Art.Dt);
             }
             h.placed = true; h.lastX = x; h.lastY = y;
             SnowKick(x, y, moved, h.yaw, h.size * HeroHeight, ref h.kick);
             // snow on them: building while they stand (PeopleSnowBuild s), shaken off quickly as they walk
-            float lay = moved > 0 ? Mathf.Max(0, h.snow - Time.unscaledDeltaTime * 3f)
-                                   : Mathf.Min(1, h.snow + Time.unscaledDeltaTime / Mathf.Max(0.1f, PeopleSnowBuild));
+            float lay = moved > 0 ? Mathf.Max(0, h.snow - Ps2Art.Dt * 3f)
+                                   : Mathf.Min(1, h.snow + Ps2Art.Dt / Mathf.Max(0.1f, PeopleSnowBuild));
             if (!snowOn) lay = 0;
             if (h.block == null || Mathf.Abs(lay - h.snow) > 0.004f || lay == 0 && h.snow != 0)
             {
@@ -1972,10 +1972,10 @@ namespace PhantasyStar2
                 foreach (var r in h.go.GetComponentsInChildren<Renderer>()) r.SetPropertyBlock(h.block);
             }
             if (moved > 0) { h.phase = Mathf.Repeat(h.phase + moved / (Stride * HeroHeight * h.size), 1f); h.still = 0; }
-            else if ((h.still += Time.unscaledDeltaTime) > 0.08f)
+            else if ((h.still += Ps2Art.Dt) > 0.08f)
             {   // standing: on to where the feet come together
                 float rest = h.phase < 0.5f ? StandPhase : StandPhase + 0.5f;
-                h.phase = Mathf.MoveTowards(h.phase, rest, 1.2f * Time.unscaledDeltaTime);
+                h.phase = Mathf.MoveTowards(h.phase, rest, 1.2f * Ps2Art.Dt);
             }
             h.go.transform.position = At(x, y);
             h.go.transform.rotation = Quaternion.Euler(0, h.yaw, 0);
@@ -2552,14 +2552,14 @@ namespace PhantasyStar2
             {
                 moved = Mathf.Sqrt((x - p.lastX) * (x - p.lastX) + (y - p.lastY) * (y - p.lastY)) / 32f;
                 if (moved > 2f) moved = 0;
-                p.yaw = Mathf.MoveTowardsAngle(p.yaw, want, 900f * Time.unscaledDeltaTime);
+                p.yaw = Mathf.MoveTowardsAngle(p.yaw, want, 900f * Ps2Art.Dt);
             }
             p.placed = true; p.lastX = x; p.lastY = y;
             if (moved > 0) { p.phase = Mathf.Repeat(p.phase + moved / 1.1f, 1f); p.still = 0; }
-            else if ((p.still += Time.unscaledDeltaTime) > 0.08f)
+            else if ((p.still += Ps2Art.Dt) > 0.08f)
             {   // standing: the legs come together
                 float rest = p.phase < 0.25f ? 0 : p.phase < 0.75f ? 0.5f : 1f;
-                p.phase = Mathf.Repeat(Mathf.MoveTowards(p.phase, rest, 1.5f * Time.unscaledDeltaTime), 1f);
+                p.phase = Mathf.Repeat(Mathf.MoveTowards(p.phase, rest, 1.5f * Ps2Art.Dt), 1f);
             }
             float swing = Mathf.Sin(p.phase * 2 * Mathf.PI) * 26f;
             p.legL.localRotation = Quaternion.Euler(swing, 0, 0);

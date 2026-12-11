@@ -778,7 +778,7 @@ namespace PhantasyStar2
             if (it.attack >= 0 && it.nowW > 0 && it.nowH > 0)
                 to = new Vector4(Mathf.Clamp(it.nowH / Mathf.Max(1, it.h), 0.6f, 1.6f), Mathf.Clamp(it.nowW / Mathf.Max(1, it.w), 0.6f, 1.6f),
                                  it.nowX - it.x, Mathf.Max(0, EnemyRow - it.nowY) - lift);
-            f.pose = Vector4.Lerp(f.pose, to, 1 - Mathf.Exp(-Time.unscaledDeltaTime * 16));
+            f.pose = Vector4.Lerp(f.pose, to, 1 - Mathf.Exp(-Ps2Art.Dt * 16));
             // the lunge: drawn back, then at the party as the blow lands, then back to its place
             float lunge = 0, wind = 0;
             if (it.attack >= 0)
