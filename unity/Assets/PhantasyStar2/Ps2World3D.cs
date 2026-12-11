@@ -1306,6 +1306,11 @@ namespace PhantasyStar2
                         g = Mathf.Clamp(g, 0.5f, 1.8f);
                         gain[k] = g; add[k] = (pm[k] / OrigLight - g * rm[k]) / lm;
                     }
+                    if (rule.model == "b_dome_owner")
+                    {   // (2026-12-10 owner: darker blue: matched, it still showed (49,153,170) on average, the picture (19,109,136))
+                        gain = Vector3.Scale(gain, (Vector3)(Vector4)Ps2World3D.SpriteDomeTint);
+                        add = Vector3.Scale(add, (Vector3)(Vector4)Ps2World3D.SpriteDomeTint);
+                    }
                     mat = new Material(src);
                     mat.SetColor("_Color", new Color(gain.x, gain.y, gain.z, 1));
                     mat.SetColor("_ColAdd", new Color(add.x, add.y, add.z, 0));
@@ -1832,6 +1837,7 @@ namespace PhantasyStar2
             public float snow;                  // how much snow lies on them (builds standing, falls off walking)
             public Transform hip;               // the walk's hip bone, held over its place at the start of the step
             public Vector3 hipHome;             //   (in the figure's own space)
+            public float shift, stride = 1f;    // its own step: where in the step it sets off, and how long a stride
             public MaterialPropertyBlock block;
             public bool placed, used;
         }
@@ -1936,6 +1942,7 @@ namespace PhantasyStar2
             if (slot < 0 || slot >= heroes.Length) return;
             var h = heroes[slot] ?? (heroes[slot] = new Hero());
             if (h.character != character || h.set != set || h.go == null) LoadHero(h, character, set);
+            Step(h, slot * 0.29f);
             Pose(h, x, y, facing >= 9 ? 90 : facing >= 6 ? -90 : facing >= 3 ? 180 : 0);      // up, down, left, right
         }
 
@@ -1956,15 +1963,24 @@ namespace PhantasyStar2
             if (!HasModel(name)) return false;
             if (!townsfolk.TryGetValue(slot, out var h)) townsfolk[slot] = h = new Hero();
             if (h.model != name || h.go == null) LoadFigure(h, name, true, MapHeroSize * SpriteTall(key) / 30f);
+            Step(h, slot * 0.37f + 0.11f);
             Pose(h, x, y, way == 0 ? 0 : way == 1 ? 180 : way == 2 ? -90 : 90);
             return true;
+        }
+
+        /// <summary>Each figure its own step, so the party's feet are not all in time: it sets off `shift`
+        /// of a step on from the others, with a stride a few hundredths longer or shorter.</summary>
+        static void Step(Hero h, float shift)
+        {
+            h.shift = Mathf.Repeat(shift, 1f);
+            h.stride = 0.96f + 0.08f * Mathf.Repeat(shift * 2.7f, 1f);
         }
 
         void Pose(Hero h, float x, float y, float want)
         {
             h.used = true;
             float moved = 0;
-            if (!h.placed) { h.yaw = want; h.phase = StandPhase; }
+            if (!h.placed) { h.yaw = want; h.phase = StandPhase; h.still = 1; }
             else
             {
                 moved = Mathf.Sqrt((x - h.lastX) * (x - h.lastX) + (y - h.lastY) * (y - h.lastY)) / 32f;
@@ -1984,7 +2000,11 @@ namespace PhantasyStar2
                 h.block.SetFloat("_SnowOK", h.snow);
                 foreach (var r in h.go.GetComponentsInChildren<Renderer>()) r.SetPropertyBlock(h.block);
             }
-            if (moved > 0) { h.phase = Mathf.Repeat(h.phase + moved / (Stride * HeroHeight * h.size), 1f); h.still = 0; }
+            if (moved > 0)
+            {
+                if (h.still > 0.08f) h.phase += h.shift;     // setting off: at its own place in the step
+                h.phase = Mathf.Repeat(h.phase + moved / (Stride * h.stride * HeroHeight * h.size), 1f); h.still = 0;
+            }
             else if ((h.still += Ps2Art.Dt) > 0.08f)
             {   // standing: on to where the feet come together
                 float rest = h.phase < 0.5f ? StandPhase : StandPhase + 0.5f;

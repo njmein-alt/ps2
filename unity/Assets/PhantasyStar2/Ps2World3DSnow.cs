@@ -128,6 +128,8 @@ namespace PhantasyStar2
         public static float SpriteDomeWidth = 37f;         // px across (-ps2spritewidth)
         public static float SpriteDomeDepth = 34f;         // px front to back (-ps2spritedepth)
         public static float SpriteDomeTall = 0.5f;         // its height in the sprite's 64 px (-ps2spritetall)
+        public static Color SpriteDomeTint = new Color(0.42f, 0.72f, 0.8f, 1f);   // its colours darker, to the picture's blue
+        public static float SpriteDomeGrow = 1.2f;         // all of it larger, to match the 2D picture (-ps2domegrow)
 
         /// <summary>The dome house over the 2 x 2 blocks whose bottom left is (left, bottom) px.</summary>
         GameObject DomeHouse(float left, float bottom, int[] blocks, Func<int, int, int, int, Color32> Px)
@@ -143,6 +145,7 @@ namespace PhantasyStar2
                     var bb = Bounds(dh);
                     dh.transform.localScale = new Vector3(1, SpriteDomeTall * 64f / 32f / Mathf.Max(0.001f, bb.size.y),
                         SpriteDomeDepth / 32f / Mathf.Max(0.001f, bb.size.z));
+                    dh.transform.localScale *= SpriteDomeGrow;     // (2026-12-10 owner: smaller than the 2D picture's)
                 }
                 if (dh != null) { dh.transform.position = At(left + 32, bottom - 3); return dh; }
             }
