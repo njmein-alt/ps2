@@ -1423,7 +1423,7 @@ namespace PhantasyStar2
             if (battle.Message != null && !battleView.Finished) pressed &= ~(Buttons.A | Buttons.B);
             // (3D: and a moment more once it has, so the blow is seen to land and the camera comes back
             // before the next page; owner 2026-12-10: "too fast and abrupt")
-            if (battle.Message != null && finishedShot == battle.ShotNumber && (Ps2Art.Now - finishedAt < Settle3D || Mathf.Abs(camSwing) > 1f || camZoom > 1.02f)) pressed &= ~(Buttons.A | Buttons.B);
+            if (battle.Message != null && finishedShot == battle.ShotNumber && (Ps2Art.Now - finishedAt < Settle3D)) pressed &= ~(Buttons.A | Buttons.B);
             battle.Press(pressed);
             if (!battle.Done) return;
             Log($"battle {battle.Formation}: {battle.Outcome} after {battle.Rounds} rounds");
@@ -2925,6 +2925,9 @@ namespace PhantasyStar2
         const float Settle3D = 0.4f;            // seconds a 3D action's page stays once it is over
         int finishedShot = -1; double finishedAt;
         float camSwing, camZoom = 1;            // the 3D camera's swing and draw-back as shown (eased back)
+        float camFollow;                        // how far the 3D camera has closed in on the action (eased)
+        readonly Vector2[] strikeFrom = new Vector2[8];     // where each member's sprite was while striking
+        readonly int[] strikeShot = { -1, -1, -1, -1, -1, -1, -1, -1 };   // and on which page
 
         void PaintBattle()
         {
@@ -3023,19 +3026,22 @@ namespace PhantasyStar2
                     // (the standing frame's picture: its height, and its feet below the slot's point, behind the boxes)
                     var stand = HeroStand(sp.sheet);
                     bool acting = battleView.Actor == ch && t < battleView.ActorEnd;
+                    // (a blow over: the member stays where they struck till the next page, not back in a picture)
+                    bool stays = !acting && lead >= 0 && battle.Shot.hasAction && meleeShot == battle.ShotNumber && strikeShot[ch & 7] == battle.ShotNumber;
+                    if (acting && battleView.ActorAnim >= 0 && battleView.ActorAnim < 8) { strikeFrom[ch & 7] = new Vector2(sp.x, sp.y); strikeShot[ch & 7] = battle.ShotNumber; }
                     // (the enemy struck: the first one aimed at)
                     int struck = -1;
                     for (int f = 8; f < 16 && struck < 0; f++) if ((battle.Shot.action.targets & (1 << f)) != 0) struck = f - 8;
-                    enemies3D.Add(new Ps2Battle3D.Item { hero = true, slot = pslot, id = ch, x = sp.x, y = sp.y + stand.feet, h = stand.tall,
+                    enemies3D.Add(new Ps2Battle3D.Item { hero = true, slot = pslot, id = ch, x = stays ? strikeFrom[ch & 7].x : sp.x, y = (stays ? strikeFrom[ch & 7].y : sp.y) + stand.feet, h = stand.tall, stay = stays,
                                                          attack = acting ? t / (float)Math.Max(1, battleView.ActorEnd) : -1, hurt = -1,
                                                          act = acting ? Ps2Gen2Battle.MemberKind(battleView.ActorAnim) : 0,
                                                          script = acting ? battleView.ActorScript : null, st = t / (float)Math.Max(1, battleView.ActorTick),
-                                                         slash = acting && battleView.ActorAnim >= 0 && battleView.ActorAnim < 8, target = struck,
+                                                         slash = acting && battleView.ActorAnim >= 0 && battleView.ActorAnim < 8 || stays, target = struck,
                                                          running = lead >= 0 && meleeShot == battle.ShotNumber,
                                                          runK = lead >= 0 ? Mathf.Clamp01((lead - Lead3D) / (float)Run3D) : 1,
                                                          homeX = pslot >= 0 ? Ps2BattleView.PartySpot(pslot).x : sp.x,
                                                          homeY = (pslot >= 0 ? Ps2BattleView.PartySpot(pslot).y : sp.y) + stand.feet });
-                    if (!acting) heroHeld[ch & 7] = (sp.x, sp.y, true);
+                    if (!acting && !stays) heroHeld[ch & 7] = (sp.x, sp.y, true);
                     Ps2Art.DrawBattleSprite(sp, screenTop, W, H);      // (the original's, for a fade from here)
                     continue;
                 }
@@ -3103,6 +3109,17 @@ namespace PhantasyStar2
                     if (hurt && heroHeld[ch & 7].set) (px, py) = (heroHeld[ch & 7].x, heroHeld[ch & 7].y);
                     else heroHeld[ch & 7] = default;
                     var stand = HeroStand("bparty_" + ch);
+                    // (one who has struck: still where they struck, till the next page)
+                    bool stays = lead >= 0 && ch == battleView.Actor && meleeShot == battle.ShotNumber && strikeShot[ch & 7] == battle.ShotNumber;
+                    int struck = -1;
+                    for (int f = 8; f < 16 && struck < 0; f++) if ((battle.Shot.action.targets & (1 << f)) != 0) struck = f - 8;
+                    if (stays)
+                    {
+                        enemies3D.Add(new Ps2Battle3D.Item { hero = true, slot = p, id = ch, x = strikeFrom[ch & 7].x, y = strikeFrom[ch & 7].y + stand.feet, h = stand.tall,
+                                                             attack = -1, hurt = -1, slash = true, stay = true, target = struck, runK = 1,
+                                                             homeX = px, homeY = py + stand.feet });
+                        continue;
+                    }
                     enemies3D.Add(new Ps2Battle3D.Item { hero = true, slot = p, id = ch, x = px, y = py + stand.feet, h = stand.tall, attack = -1,
                                                          hurt = hurt ? Mathf.Clamp01((t - battleView.HitAt) / (float)Ps2BattleView.HurtFrames) : -1,
                                                          fallen = game.GetChar(ch).hp == 0 });
@@ -3133,8 +3150,12 @@ namespace PhantasyStar2
             float swung = lead >= 0 && !battleView.Finished ? Mathf.SmoothStep(0, 1, lead / (float)Lead3D) : 0;
             float wantSwing = (battle.ShotNumber % 2 == 0 ? 1 : -1) * (BattleTall ? 15 : 30) * swung;
             float wantZoom = 1 + (BattleTall ? 0.6f : 0.45f) * swung;
+            // (an action over: the camera stays as it is till the next page, then goes on from there;
+            // back only when no action follows - owner 2026-12-11: no snapping back)
+            bool actionPage = lead >= 0 && battle.Shot.hasAction;
+            if (actionPage && battleView.Finished) { wantSwing = camSwing; wantZoom = camZoom; }
             // (swinging out as timed; back again eased, not in one picture)
-            if (swung > 0 && (camSwing == 0 || Mathf.Sign(wantSwing) == Mathf.Sign(camSwing)) && Mathf.Abs(wantSwing) >= Mathf.Abs(camSwing))
+            if (swung > 0 && (camSwing == 0 || Mathf.Sign(wantSwing) == Mathf.Sign(camSwing)) && Mathf.Abs(wantSwing) >= Mathf.Abs(camSwing) && Mathf.Abs(wantSwing - camSwing) < 2f && Mathf.Abs(wantZoom - camZoom) < 0.03f)
             { camSwing = wantSwing; camZoom = wantZoom; }
             else
             {
@@ -3161,7 +3182,10 @@ namespace PhantasyStar2
                 if (battle.Shot.hasAction && battleView.Actor >= 8 && battleView.Actor < 16) focus |= 1 << (battleView.Actor - 8);
                 battle3D.FocusEnemies = focus;
                 battle3D.FollowHold = battleView.Finished;
-                battle3D.Follow = Ps2Battle3D.FollowOn ? Mathf.Clamp01((camZoom - 1) / (BattleTall ? 0.6f : 0.45f)) : 0;
+                bool inAction = lead >= 0 && battle.Shot.hasAction;
+                camFollow = Mathf.Lerp(camFollow, inAction ? 1 : 0, 1 - Mathf.Exp(-Ps2Art.Dt * (inAction ? 7 : 6)));
+                if (camFollow < 0.002f) camFollow = 0;
+                battle3D.Follow = Ps2Battle3D.FollowOn ? camFollow : 0;
             }
             // the models, under the party and the effects, over the whole screen
             // (the models' arena shows the backdrop itself: red as the picture goes while the party is hurt)

@@ -911,7 +911,7 @@ namespace PhantasyStar2
         /// attack it is (0..1, negative: not attacking), `hurt` and `fallen` (this hit destroys it).
         /// A hero: `homeX`, `homeY` its own place's feet (with `slash`: x, y are where it strikes from), `act` what it does through `attack` (Ps2Gen2Battle.MemberKind: 1 attack, 2 casting,
         /// 3 gun), `hurt` how far through being hit (0..1, negative: not), `fallen`.</summary>
-        public struct Item { public int slot, id, act; public byte[] script; public float st; public float x, y, w, h, attack, hurt, strike; public float nowX, nowY, nowW, nowH; public float homeX, homeY, runK; public int target; public bool hero, slash, fallen, running; }
+        public struct Item { public int slot, id, act; public byte[] script; public float st; public float x, y, w, h, attack, hurt, strike; public float nowX, nowY, nowW, nowH; public float homeX, homeY, runK; public int target; public bool hero, slash, fallen, running, stay; }
 
         /// <summary>The picture of `items` (null: nothing to show). `original`: the sprites' colours.
         /// `backdrop`: the fight's picture, for the floor and the wall (null: none, the models alone).</summary>
@@ -1047,9 +1047,11 @@ namespace PhantasyStar2
                     // enough for the blade to reach it, and stays till the action is over (the sprite is
                     // then back in its place, not seen going); there it is as tall as the sprite is
                     // beside the enemy in the 2D picture (Gen 2's pictures of the party half as tall again).
-                    if (it.slash && it.attack >= 0)
+                    // (stay: the blow is over, and the member stays where they struck till the next page;
+                    // owner 2026-12-11: no snapping back to their place)
+                    if (it.slash && (it.attack >= 0 || it.stay))
                     {
-                        float a = Mathf.Clamp01(it.attack), m = a < 0.5f ? Mathf.SmoothStep(0, 1, a / 0.2f) : 1;
+                        float a = it.stay ? 1 : Mathf.Clamp01(it.attack), m = a < 0.5f ? Mathf.SmoothStep(0, 1, a / 0.2f) : 1;
                         if (it.running) m = Mathf.Lerp(it.runK, Mathf.SmoothStep(0, 1, it.runK), 0.5f);
                         float homeRow = it.homeY + (tall - it.h) * sunk - TestRaise;
                         var to = Floor(it.x, Vanish + (homeRow - Vanish) * it.h / tall, out _);
@@ -1140,7 +1142,7 @@ namespace PhantasyStar2
             float pix = 2 * cam.nearClipPlane * Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad) / H;     // (a game pixel on the near plane)
             // (following: the member and the enemies framed together, the view closed in on them)
             float zoom = Zoom; var mid = new Vector2(W / 2f, H / 2f);
-            if (Follow > 0.001f && FollowHold && followTime >= 0) { float f = Mathf.SmoothStep(0, 1, Follow); zoom = Mathf.Lerp(Zoom, followZoom, f); mid = Vector2.Lerp(mid, followAt, f); }
+            if (Follow > 0.001f && FollowHold && followTime >= 0) { followTime = time; float f = Mathf.SmoothStep(0, 1, Follow); zoom = Mathf.Lerp(Zoom, followZoom, f); mid = Vector2.Lerp(mid, followAt, f); }
             else if (Follow > 0.001f && Framed(pix, out var box))
             {
                 float want = Mathf.Max(box.width / (FollowFill * View.width), box.height / (FollowFill * View.height));
@@ -1154,7 +1156,13 @@ namespace PhantasyStar2
                 float f = Mathf.SmoothStep(0, 1, Follow);
                 zoom = Mathf.Lerp(Zoom, followZoom, f); mid = Vector2.Lerp(mid, followAt, f);
             }
-            else followTime = -1;
+            else if (Follow > 0.001f && followTime >= 0)
+            {   // (none of them shown this picture, as the page turns: as it was)
+                followTime = time;
+                float f = Mathf.SmoothStep(0, 1, Follow);
+                zoom = Mathf.Lerp(Zoom, followZoom, f); mid = Vector2.Lerp(mid, followAt, f);
+            }
+            else if (Follow <= 0.001f) followTime = -1;
             float L = (mid.x + (View.xMin - W / 2f) * zoom - W / 2f) * pix, R = (mid.x + (View.xMax - W / 2f) * zoom - W / 2f) * pix;
             float B = (H / 2f - (mid.y + (View.yMax - H / 2f) * zoom)) * pix, T = (H / 2f - (mid.y + (View.yMin - H / 2f) * zoom)) * pix;
             cam.projectionMatrix = Matrix4x4.Frustum(L, R, B, T, cam.nearClipPlane, cam.farClipPlane);
