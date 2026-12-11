@@ -941,6 +941,7 @@ namespace PhantasyStar2
         void Update()
         {
             if (game == null) return;
+            Ps2Art.Now += Ps2Art.Dt;
             MusicSetCheck();
             Ps2.explore_mode = Ps2Art.Explore;     // (the engine's checks run with it off)
             if (ResetPressed) { NewGame(); front = null; naming?.Dispose(); naming = null; }
@@ -992,9 +993,9 @@ namespace PhantasyStar2
             if (text == null) return null;
             typedFrame = Time.frameCount;
             messageNext = true;                 // the window it goes in is a page: pointing at it turns it
-            if (text != typedText) { typedText = text; typedAt = Time.unscaledTime; typedAll = false; }
+            if (text != typedText) { typedText = text; typedAt = (float)Ps2Art.Now; typedAll = false; }
             if (typedAll) return text;
-            float budget = (Time.unscaledTime - typedAt) * 60 * (FastHeld ? 4 : 1) / framesPerChar;
+            float budget = ((float)Ps2Art.Now - typedAt) * 60 * (FastHeld ? 4 : 1) / framesPerChar;
             int n = 0;
             for (float cost = 0; n < text.Length; n++)
             {
@@ -1413,6 +1414,9 @@ namespace PhantasyStar2
             }
             // a page stays until its animation has played, as the original waits for its effects
             if (battle.Message != null && !battleView.Finished) pressed &= ~(Buttons.A | Buttons.B);
+            // (3D: and a moment more once it has, so the blow is seen to land and the camera comes back
+            // before the next page; owner 2026-12-10: "too fast and abrupt")
+            if (battle.Message != null && finishedShot == battle.ShotNumber && (Ps2Art.Now - finishedAt < Settle3D || Mathf.Abs(camSwing) > 1f || camZoom > 1.02f)) pressed &= ~(Buttons.A | Buttons.B);
             battle.Press(pressed);
             if (!battle.Done) return;
             Log($"battle {battle.Formation}: {battle.Outcome} after {battle.Rounds} rounds");
@@ -2911,13 +2915,16 @@ namespace PhantasyStar2
         const int Lead3D = 24;                  // frames the 3D camera takes to swing round before an action
         const int Run3D = 36;                   // and a member then takes to run out to strike (3D)
         int meleeShot = -1;                     // the page whose action is a member's blow with a weapon
+        const float Settle3D = 0.4f;            // seconds a 3D action's page stays once it is over
+        int finishedShot = -1; double finishedAt;
+        float camSwing, camZoom = 1;            // the 3D camera's swing and draw-back as shown (eased back)
 
         void PaintBattle()
         {
             PaintBack("battle");
             // the animation of the page on show, timed from when it came up (60 frames a second)
-            if (battle.ShotNumber != shownShot) { shownShot = battle.ShotNumber; shotStart = Time.unscaledTime; }
-            int t = (int)((Time.unscaledTime - shotStart) * 60 * (FastHeld ? 4 : 1));
+            if (battle.ShotNumber != shownShot) { shownShot = battle.ShotNumber; shotStart = (float)Ps2Art.Now; }
+            int t = (int)(((float)Ps2Art.Now - shotStart) * 60 * (FastHeld ? 4 : 1));
             // (in 3D the camera first swings round and draws back - the action waits for it)
             int lead = battle.Shot.hasAction && Ps2Art.ThreeD && Ps2Battle3D.Available && motherBrain == null ? t : -1;
             // (and a member striking with a weapon first runs out to the enemy)
@@ -2927,6 +2934,7 @@ namespace PhantasyStar2
             if (lead >= 0 && battleView.Actor >= 0 && battleView.ActorAnim >= 0 && battleView.ActorAnim < 8)
                 for (int p = 0; p <= Math.Min((int)game.Game.party_count_m1, 3); p++)
                     if (game.Game.party[p] == battleView.Actor) meleeShot = battle.ShotNumber;
+            if (lead >= 0 && battleView.Finished && finishedShot != battle.ShotNumber) { finishedShot = battle.ShotNumber; finishedAt = Ps2Art.Now; }
             if (lead < 0 || lead >= leadAll) BattleSounds(t);     // (the action's sounds once the swing and run are done)
             // the damage boxes change when the hit lands (asm: a $FD hit queues WinID_*EnemyInfo)
             if (battleView.HitLanded && damageShot != battle.ShotNumber && battle.Shot.damage != null)
@@ -2965,7 +2973,7 @@ namespace PhantasyStar2
             battleShift = Vector2.zero;
             models3DTex = null;
             if (hi) for (int i = 0; i < actorsLayer.Length; i++) actorsLayer[i] = default;
-            int clock = (int)(Time.unscaledTime * 60);
+            int clock = (int)(Ps2Art.Now * 60);
             foreach (var sp in battleView.Sprites)
             {
                 int slot = sp.enemy - 1, id = slot >= 0 ? battle.EnemyId(slot) : 0;
@@ -3116,8 +3124,19 @@ namespace PhantasyStar2
             // and is back where it was when the action is over.
             // (upright, half as far: the narrow screen would lose the near member and the far enemies)
             float swung = lead >= 0 && !battleView.Finished ? Mathf.SmoothStep(0, 1, lead / (float)Lead3D) : 0;
-            battle3D.Swing = (battle.ShotNumber % 2 == 0 ? 1 : -1) * (BattleTall ? 15 : 30) * swung;
-            battle3D.Zoom = 1 + (BattleTall ? 0.6f : 0.45f) * swung;
+            float wantSwing = (battle.ShotNumber % 2 == 0 ? 1 : -1) * (BattleTall ? 15 : 30) * swung;
+            float wantZoom = 1 + (BattleTall ? 0.6f : 0.45f) * swung;
+            // (swinging out as timed; back again eased, not in one picture)
+            if (swung > 0 && (camSwing == 0 || Mathf.Sign(wantSwing) == Mathf.Sign(camSwing)) && Mathf.Abs(wantSwing) >= Mathf.Abs(camSwing))
+            { camSwing = wantSwing; camZoom = wantZoom; }
+            else
+            {
+                float k = 1 - Mathf.Exp(-Ps2Art.Dt * 7);
+                camSwing = Mathf.Lerp(camSwing, wantSwing, k); camZoom = Mathf.Lerp(camZoom, wantZoom, k);
+                if (Mathf.Abs(camSwing) < 0.05f) camSwing = 0;
+            }
+            battle3D.Swing = camSwing;
+            battle3D.Zoom = camZoom;
             battle3D.ActorSlot = -1;
             for (int p = 0; p <= Math.Min((int)game.Game.party_count_m1, 3); p++)
                 if (battle.Shot.hasAction && battleView.Actor >= 0 && game.Game.party[p] == battleView.Actor) battle3D.ActorSlot = p;
@@ -3137,7 +3156,7 @@ namespace PhantasyStar2
                     ? new Rect((lext.x - lr.x) / ls, (lext.y - lr.y) / ls, lext.width / ls, lext.height / ls) : new Rect(0, 0, W, H);
             }
             if (hi && enemies3D.Count > 0 &&
-                battle3D.Draw(enemies3D, !Ps2Art.Gen2, Time.unscaledTime, battleView.RedFlash && !g2 ? RedBattleBack() : g2back,
+                battle3D.Draw(enemies3D, !Ps2Art.Gen2, (float)Ps2Art.Now, battleView.RedFlash && !g2 ? RedBattleBack() : g2back,
                               battleView.RedFlash && g2 ? new Color(1f, 0.3f, 0.3f, 1f) : Color.white, shots3D) is RenderTexture models3D)
             {
                 // (the party's legs go down behind the boxes: with the boxes up, nothing of the figures

@@ -598,6 +598,7 @@ namespace PhantasyStar2
         public static bool Recording;
         /// <summary>The time since the last picture, for the game and its 3D views.</summary>
         public static float Dt => Recording ? 1f / 30f : Time.unscaledDeltaTime;
+        public static double Now;               // seconds of the game's own clock (Dt added each picture; recording too)
 
         public static bool Tweening
         {
