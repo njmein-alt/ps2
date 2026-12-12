@@ -125,6 +125,7 @@ namespace PhantasyStar2
             public Renderer[] renderers;
             public bool lit;                // the flash is on
             public Vector4 pose = new Vector4(1, 1, 0, 0);     // its attack's shape now: taller, wider, aside, up
+            public Transform[] block;       // a hero's upper arm, forearm and hand, right then left (the guard)
         }
         readonly Figure[] figures = new Figure[12];       // 0-7 the enemies' slots, 8-11 the party's
 
@@ -573,6 +574,39 @@ namespace PhantasyStar2
             new[] { 1.2f, 1.4f, 1.9f, 2.3f, 2.3f },         // Shir
         };
         const float HandUp = 1.9f;          // the slash clip with the arm up
+
+        // The guard, no clip for it - a fighting game's block (owner 2026-12-11): the elbows down
+        // in front of the chest, the forearms upright, the fists before the face; turned that far by `w`.
+        static void Block(Figure f, float w)
+        {
+            if (w <= 0.001f || f.chest == null) return;
+            if (f.block == null)
+            {
+                var all = f.body.GetComponentsInChildren<Transform>(true);
+                var found = new List<Transform>();
+                foreach (var side in new[] { "Right_", "Left_" })
+                    foreach (var b in new[] { "UpperArm", "LowerArm", "Hand" })
+                    {
+                        var t = System.Array.Find(all, x => x.name == side + b);
+                        if (t != null) found.Add(t);
+                    }
+                f.block = found.Count == 6 ? found.ToArray() : new Transform[0];
+            }
+            if (f.block.Length < 6) return;
+            var across = f.chest.TransformDirection(f.across).normalized;       // (right shoulder to left)
+            var fwd = Vector3.Cross(Vector3.up, across); fwd.y = 0; fwd.Normalize();
+            var head = f.head != null ? f.head.position : f.chest.position + Vector3.up * (f.block[0].position - f.block[1].position).magnitude;
+            for (int k = 0; k < 2; k++)
+            {
+                Transform up = f.block[3 * k], low = f.block[3 * k + 1], hand = f.block[3 * k + 2];
+                float inward = k == 0 ? 1 : -1;                                   // (the right arm comes in leftwards)
+                float lu = (low.position - up.position).magnitude;
+                var elbow = up.position + (fwd * 1f + Vector3.down * 0.3f + across * inward * 0.25f).normalized * lu;
+                up.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(low.position - up.position, elbow - up.position), w) * up.rotation;
+                var palm = head + fwd * (lu * 0.95f) + Vector3.up * (lu * 0.15f) - across * inward * lu * 0.1f;
+                low.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(hand.position - low.position, palm - low.position), w) * low.rotation;
+            }
+        }
         const float RunFor = 0.6f;          // seconds a member runs out to strike (Ps2TestScene.Run3D)
         const float StrikeGap = 1.8f;       // a member striking stands this many of its own depths before the enemy's front (owner 0.124: closer looked too close)
         const float RunRate = 0.7f;         // the run clip played that much slower: fewer, longer strides
@@ -619,6 +653,15 @@ namespace PhantasyStar2
                 if (f.fellAt < 0) f.fellAt = time;
                 if (time - f.fellAt < 1.5f) fallFrame = Time.frameCount;
                 Show(f, "fall", Along(f, "fall", (time - f.fellAt) / 1.2f));
+                return true;
+            }
+            // defending (owner 2026-12-11): standing where they stand, blocking as in a fighting
+            // game (fists up before the face), eased in by `guard`
+            if (it.guard > 0 && it.hurt < 0)
+            {
+                string still = f.clips.ContainsKey("idle") ? "idle" : "walk";
+                Show(f, still, Mathf.PingPong(time + it.slot * 2.7f, 0.5f));
+                Block(f, Mathf.SmoothStep(0, 1, it.guard));
                 return true;
             }
             // waiting: the idle clip's kept part there and back, each member at their own moment
@@ -689,6 +732,7 @@ namespace PhantasyStar2
         // (looping, or held at that time), and standing higher, clear of the boxes
         public static string TestClip;
         public static float TestTime = -1, TestRaise;
+        public static float TestGuardYaw;   // (-ps2guardyaw DEGREES: one blocking turned, to see the guard from the side)
 
         static Bounds BoundsOf(GameObject go)
         {
@@ -911,7 +955,7 @@ namespace PhantasyStar2
         /// attack it is (0..1, negative: not attacking), `hurt` and `fallen` (this hit destroys it).
         /// A hero: `homeX`, `homeY` its own place's feet (with `slash`: x, y are where it strikes from), `act` what it does through `attack` (Ps2Gen2Battle.MemberKind: 1 attack, 2 casting,
         /// 3 gun), `hurt` how far through being hit (0..1, negative: not), `fallen`.</summary>
-        public struct Item { public int slot, id, act; public byte[] script; public float st; public float x, y, w, h, attack, hurt, strike; public float nowX, nowY, nowW, nowH; public float homeX, homeY, runK; public int target; public bool hero, slash, fallen, running, stay; }
+        public struct Item { public int slot, id, act; public byte[] script; public float st; public float x, y, w, h, attack, hurt, strike, guard; public float nowX, nowY, nowW, nowH; public float homeX, homeY, runK; public int target; public bool hero, slash, fallen, running, stay; }
 
         /// <summary>The picture of `items` (null: nothing to show). `original`: the sprites' colours.
         /// `backdrop`: the fight's picture, for the floor and the wall (null: none, the models alone).</summary>
@@ -1075,6 +1119,7 @@ namespace PhantasyStar2
                     hf.holder.SetActive(true);
                     hf.holder.transform.position = hp;
                     // (fallen: lying where they stood, head away)
+                    if (it.guard > 0) runYaw += TestGuardYaw;
                     hf.holder.transform.localRotation = it.fallen && !posed ? Quaternion.Euler(84, 0, 0) : Quaternion.Euler(0, runYaw, 0) * Quaternion.Euler(-lean * 8, 0, 0);
                     hf.holder.transform.localScale = Vector3.one * hs;
                     if (it.attack >= 0) actingHero = hf.holder.transform.position;
