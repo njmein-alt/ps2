@@ -29,6 +29,8 @@ fs.mkdirSync(work, { recursive: true });
 const B = path.join(root, 'tripo', 'buildings', 'motavia');
 const P = path.join(root, 'assets', 'gen2', 'tripo', 'party');
 const D = path.join(root, 'tripo', 'buildings', 'dezolis');
+const G = path.join(root, 'tripo', 'buildings', 'gen2');
+const GO = path.join(root, 'tripo', 'objects', 'gen2');
 const O = path.join(root, 'tripo', 'overland', 'motavia');
 // the renderfix models (tripo/textures/renderfix): the weakest twenty made again, facing as the
 // older ones did (the console bank, the robot panel and the statues came a quarter turn off)
@@ -53,6 +55,51 @@ const jobs = [
     ['b_dome_owner', path.join(D, 'dome_owner.glb'), 12000],
     ['o_snowpine_orig', path.join(D, 'pine_orig.glb'), 6000],
     ['o_snowpine_gen2', path.join(D, 'pine_gen2.glb'), 6000],
+    // the Gen 2 towns' own buildings (2026-12-12, tripo/buildings/gen2: ChatGPT's four views of each
+    // building cut from gen2's town pictures, then Tripo multiview), for the 3D mode on gen2's maps
+    ['g2_red_shop', path.join(G, 'g2_01.glb'), 12000],
+    ['g2_blue_shop', path.join(G, 'g2_02.glb'), 12000],
+    ['g2_blue_shop_tanks', path.join(G, 'g2_03.glb'), 12000],
+    ['g2_blue_house', path.join(G, 'g2_04.glb'), 12000],
+    ['g2_clinic', path.join(G, 'g2_05.glb'), 12000],
+    ['g2_beige_house', path.join(G, 'g2_06.glb'), 12000],
+    ['g2_beige_ruin', path.join(G, 'g2_07.glb'), 12000],
+    ['g2_teal_house', path.join(G, 'g2_08.glb'), 12000],
+    ['g2_dome_house', path.join(G, 'g2_09.glb'), 12000],
+    ['g2_cone_tower', path.join(G, 'g2_10.glb'), 14000],
+    ['g2_stacked_tower', path.join(G, 'g2_11.glb'), 14000],
+    ['g2_ribbed_tower', path.join(G, 'g2_12.glb'), 12000],
+    ['g2_central_tower', path.join(G, 'g2_13.glb'), 16000],
+    // the Gen 2 dungeon and overworld objects (2026-12-12, tripo/objects/gen2: ChatGPT's four views of
+    // each object cut from gen2's maps, then Tripo multiview), g2o_NN_name, NN = the object sheet's number
+    ['g2o_01_biodome', path.join(GO, 'g2o_01.glb'), 8000],
+    ['g2o_02_mountain', path.join(GO, 'g2o_02.glb'), 6000],
+    ['g2o_03_forest', path.join(GO, 'g2o_03.glb'), 6000],
+    ['g2o_04_fin_machine', path.join(GO, 'g2o_04.glb'), 8000],
+    ['g2o_05_chimney_station', path.join(GO, 'g2o_05.glb'), 8000],
+    ['g2o_06_tank_towers', path.join(GO, 'g2o_06.glb'), 8000],
+    ['g2o_09_snow_mountain', path.join(GO, 'g2o_09.glb'), 6000],
+    ['g2o_10_snow_pine', path.join(GO, 'g2o_10.glb'), 3000],
+    ['g2o_11_snow_rock', path.join(GO, 'g2o_11.glb'), 3000],
+    ['g2o_12_ice_spike', path.join(GO, 'g2o_12.glb'), 2000],
+    ['g2o_13_ice_pillar', path.join(GO, 'g2o_13.glb'), 3000],
+    ['g2o_14_big_pine', path.join(GO, 'g2o_14.glb'), 5000],
+    ['g2o_16_cyan_pad', path.join(GO, 'g2o_16.glb'), 2000],
+    ['g2o_18_altar', path.join(GO, 'g2o_18.glb'), 4000],
+    ['g2o_19_red_post', path.join(GO, 'g2o_19.glb'), 2000],
+    ['g2o_20_boulder', path.join(GO, 'g2o_20.glb'), 1500],
+    ['g2o_21_crystal_rock', path.join(GO, 'g2o_21.glb'), 1500],
+    ['g2o_22_pylon', path.join(GO, 'g2o_22.glb'), 4000],
+    ['g2o_24_green_pad', path.join(GO, 'g2o_24.glb'), 2000],
+    ['g2o_25_pink_column', path.join(GO, 'g2o_25.glb'), 4000],
+    ['g2o_26_dead_tree', path.join(GO, 'g2o_26.glb'), 4000],
+    ['g2o_29_water_tank', path.join(GO, 'g2o_29.glb'), 5000],
+    ['g2o_30_capsule', path.join(GO, 'g2o_30.glb'), 4000],
+    ['g2o_31_ice_column', path.join(GO, 'g2o_31.glb'), 3000],
+    ['g2o_34_terminal', path.join(GO, 'g2o_34.glb'), 3000],
+    ['g2o_39_scrap', path.join(GO, 'g2o_39.glb'), 5000],
+    ['g2o_40_diamond_pillar', path.join(GO, 'g2o_40.glb'), 3000],
+    ['g2o_42_twin_columns', path.join(GO, 'g2o_42.glb'), 5000],
     ['o_mountain', path.join(O, '01_mountain', 'model.glb'), 6000],   // (the overworld's tubes are made in Ps2World3D)
     ['o_pines', path.join(R, '01_pines.glb'), 3000],
     ['o_dome', path.join(R, '10_dome.glb'), 4000],        // (63 on the overworld)

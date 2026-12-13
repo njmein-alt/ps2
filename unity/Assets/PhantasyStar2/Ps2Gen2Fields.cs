@@ -16,7 +16,70 @@ namespace PhantasyStar2
 
         /// <summary>For the engine: the gen2 field of a map in the Gen 2 mode, else null.</summary>
         public static Ps2Gen2Field Provider(Ps2Game g, int key) =>
-            Ps2Art.Gen2 && !(Ps2Art.ThreeD && Ps2World3D.Covers(key & 255)) ? For(key) : null;   // the 3D towns are the original's maps
+            Ps2Art.Gen2 && !(Ps2Art.ThreeD && Ps2World3D.Covers(key & 255) && !Has3D(key)) ? For(key) : null;   // (a 3D town without gen2's buildings as models plays the original's map)
+
+        /// <summary>The 3D mode plays this town on gen2's own map (owner 2026-12-12): its buildings
+        /// stand as models (ps2cs/tools/gen_gen2_town3d.py wrote field_NN_3d.txt).</summary>
+        public static bool Has3D(int key)
+        {
+            if (!has3D.TryGetValue(key, out bool has))
+                has3D[key] = has = Ps2World3D.Gen2Town3D && Resources.Load<TextAsset>($"Ps2Gen2/field_{Name(key)}_3d") != null;
+            return has;
+        }
+        static readonly Dictionary<int, bool> has3D = new Dictionary<int, bool>();
+
+        /// <summary>A gen2 building in the 3D mode: its model, the middle of its front and the line its
+        /// front stands on, its width and how tall its picture is (the engine's pixels).</summary>
+        public struct Building3D { public string model; public float cx, bottom, width, tall; }
+
+        static int town3DKey = -1;
+        static Texture2D town3DBack, town3DTop;
+        static readonly List<Building3D> town3DBuildings = new List<Building3D>();
+
+        /// <summary>A town's picture for the 3D mode: its buildings painted out of the ground (the
+        /// patches in field_NN_3d.png) and off the top layer, and the buildings to stand there.</summary>
+        public static bool Town3D(int key, out Texture2D back, out Texture2D top, out List<Building3D> buildings)
+        {
+            buildings = town3DBuildings;
+            if (town3DKey != key)
+            {
+                if (town3DBack != null) UnityEngine.Object.Destroy(town3DBack);
+                if (town3DTop != null) UnityEngine.Object.Destroy(town3DTop);
+                town3DBack = town3DTop = null;
+                town3DBuildings.Clear();
+                town3DKey = key;
+                string map = Name(key);
+                var text = Resources.Load<TextAsset>($"Ps2Gen2/field_{map}_3d");
+                var atlas = Texture($"Ps2Gen2/field_{map}_3d.png");
+                town3DBack = Texture($"Ps2Gen2/field_{map}.png");
+                town3DTop = Texture($"Ps2Gen2/field_{map}_top.png");
+                if (text != null && atlas != null && town3DBack != null)
+                {
+                    int W = town3DBack.width, H = town3DBack.height, AH = atlas.height;
+                    foreach (var raw in text.text.Split('\n'))
+                    {
+                        var p = raw.Trim().Split(' ');
+                        if (p.Length < 5) continue;
+                        float F(int k) => float.Parse(p[k], System.Globalization.CultureInfo.InvariantCulture);
+                        if (p[0] == "b") town3DBuildings.Add(new Building3D { model = p[1], cx = F(2), bottom = F(3), width = F(4), tall = p.Length > 5 ? F(5) : 0 });
+                        else if (p[0] == "p" && p.Length >= 6)
+                        {
+                            // (the pictures' rows run bottom up in a texture)
+                            int x = (int)F(1), y = (int)F(2), w = (int)F(3), h = (int)F(4), ay = (int)F(5);
+                            if (x < 0 || y < 0 || x + w > W || y + h > H) continue;
+                            town3DBack.SetPixels(x, H - y - h, w, h, atlas.GetPixels(0, AH - ay - h, w, h));
+                            int tw = p.Length >= 7 ? Mathf.Min(w, (int)F(6)) : w;   // (the top layer: the building's box alone)
+                            if (town3DTop != null) town3DTop.SetPixels(x, H - y - h, tw, h, new Color[tw * h]);
+                        }
+                    }
+                    town3DBack.Apply(false);
+                    if (town3DTop != null) town3DTop.Apply(false);
+                }
+                if (atlas != null) UnityEngine.Object.Destroy(atlas);
+            }
+            back = town3DBack; top = town3DTop;
+            return back != null;
+        }
 
         /// <summary>The files' name for a field: the map, and which of its gen2 floors after the first.</summary>
         static string Name(int key) => key < 256 ? $"{key:D2}" : $"{key & 255:D2}_{key >> 8}";

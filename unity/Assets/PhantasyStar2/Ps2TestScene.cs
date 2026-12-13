@@ -157,6 +157,10 @@ namespace PhantasyStar2
                         game.BeginMap(); Ps2Art.MapLoaded();
                     }
                 }
+                if (a[i] == "-ps2g2town" && i + 1 < a.Length) Ps2World3D.Gen2Town3D = a[i + 1] != "0";
+                if (a[i] == "-ps2g2turn" && i + 1 < a.Length) Ps2World3D.Gen2TownTurn = float.Parse(a[i + 1], System.Globalization.CultureInfo.InvariantCulture);
+                if (a[i] == "-ps2g2fit" && i + 1 < a.Length) Ps2World3D.Gen2TownFit = a[i + 1] != "0";
+                if (a[i] == "-ps2g2grow" && i + 1 < a.Length) Ps2World3D.Gen2TownGrow = float.Parse(a[i + 1], System.Globalization.CultureInfo.InvariantCulture);
                 if (a[i] == "-ps2guardyaw" && i + 1 < a.Length) Ps2Battle3D.TestGuardYaw = float.Parse(a[i + 1], System.Globalization.CultureInfo.InvariantCulture);
                 if (a[i] == "-ps2heroclip" && i + 1 < a.Length)
                 {
@@ -200,7 +204,8 @@ namespace PhantasyStar2
                 if (a[i] == "-ps2domegrow" && i + 1 < a.Length) Ps2World3D.SpriteDomeGrow = float.Parse(a[i + 1], System.Globalization.CultureInfo.InvariantCulture);
                 if (a[i] == "-ps2domewidth" && i + 1 < a.Length) Ps2World3D.TripoDomeWidth = float.Parse(a[i + 1], System.Globalization.CultureInfo.InvariantCulture);
                 if (a[i] == "-ps2tpinewidth" && i + 1 < a.Length) Ps2World3D.TripoPineWidth = float.Parse(a[i + 1], System.Globalization.CultureInfo.InvariantCulture);
-                if (a[i] == "-ps2pitch" && i + 1 < a.Length) Ps2World3D.Pitch = float.Parse(a[i + 1], System.Globalization.CultureInfo.InvariantCulture);
+                if (a[i] == "-ps2pitch" && i + 1 < a.Length) Ps2World3D.Pitch = Ps2World3D.BasePitch = float.Parse(a[i + 1], System.Globalization.CultureInfo.InvariantCulture);
+                if (a[i] == "-ps2g2townpitch" && i + 1 < a.Length) Ps2World3D.Gen2TownPitch = float.Parse(a[i + 1], System.Globalization.CultureInfo.InvariantCulture);
                 if (a[i] == "-ps2heroraise" && i + 1 < a.Length) Ps2Battle3D.TestRaise = float.Parse(a[i + 1]);
                 if (a[i] == "-ps2load" && i + 1 < a.Length) { demo = false; LoadImage(System.IO.File.ReadAllBytes(a[i + 1]), a[i + 1]); front = null; naming = null; }
                 if (a[i] == "-ps2shot" && i + 2 < a.Length) StartCoroutine(ShotAndQuit(a[i + 1], float.Parse(a[i + 2])));
@@ -2088,7 +2093,10 @@ namespace PhantasyStar2
                                                || MapNumber() == Ids.MAP_SKURE_B1 || MapNumber() == Ids.MAP_SKURE_B2));   //  and Skure under it)
 
         // the Motavia overworld: gen2's own field, its picture laid flat
-        bool Field3D => Ps2Art.ThreeD && !showTiles && game.Game.gen2 != null && MapNumber() == Ids.MAP_MOTA_OVERWORLD;
+        // (and the towns, gen2's own maps with its buildings as models: owner 2026-12-12)
+        // (and a town, dungeon or overworld whose buildings or objects stand as models: field_NN_3d.txt)
+        bool Field3D => Ps2Art.ThreeD && !showTiles && game.Game.gen2 != null && (MapNumber() == Ids.MAP_MOTA_OVERWORLD
+                        || Ps2Gen2Fields.Has3D(game.Game.gen2.key));
 
         static Color Veil(Fade stage, int k, int white)
         {
@@ -2134,8 +2142,14 @@ namespace PhantasyStar2
             var g = game.Game;
             if (g.gen2 != null)
             {
-                Ps2Gen2Fields.FullSize(g.gen2.key, out fieldBack, out fieldTop);
-                world3D.BuildField(g.gen2.key, fieldBack, fieldTop);
+                if (Ps2Gen2Fields.Has3D(g.gen2.key) &&
+                    Ps2Gen2Fields.Town3D(g.gen2.key, out var townBack, out var townTop, out var buildings))
+                    world3D.BuildField(g.gen2.key, townBack, townTop, buildings);
+                else
+                {
+                    Ps2Gen2Fields.FullSize(g.gen2.key, out fieldBack, out fieldTop);
+                    world3D.BuildField(g.gen2.key, fieldBack, fieldTop);
+                }
                 fieldHiRes = false;                       // the scene shows instead of the flat picture
             }
             else world3D.Build(g);

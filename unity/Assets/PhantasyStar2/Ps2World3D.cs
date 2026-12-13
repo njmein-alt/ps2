@@ -23,11 +23,24 @@ namespace PhantasyStar2
         // (owner 0.124: the default view should show what the 2D one does - steeper, and the ground's
         // area on screen the 2D view's; it was 42 degrees, more ground top to bottom than 2D)
         public static float Pitch = 55f;               // (-ps2pitch for checks: a low angle shows heights as the 2D view does)
+        public static float BasePitch = 55f;           // the view's pitch, but in a gen2 town
+        /// <summary>A gen2 town (on gen2's own map, its buildings as models) seen as gen2's 2D view sees it
+        /// (owner 2026-12-12): lower, the buildings' fronts showing as much as gen2 painted them, and
+        /// the ground across as wide as the 2D view's (-ps2g2townpitch).</summary>
+        public static float Gen2TownPitch = 42f;
+        bool flatZoom;                                  // the ground across as wide as the 2D view's (a gen2 town)
         const float Fov = 30f;
 
         /// <summary>The maps drawn in 3D in the 3D mode: Motavia's towns and Dezolis's (the same town
         /// blocks in the snow palette).</summary>
         public static bool Covers(int map) => map >= Ids.MAP_PASEO && map <= Ids.MAP_RYUON;
+
+        /// <summary>With the Gen 2 graphics, the towns on gen2's own maps with its buildings as models
+        /// (owner 2026-12-12; -ps2g2town 0: the original's maps, as before).</summary>
+        public static bool Gen2Town3D = true;
+        public static float Gen2TownTurn = -90f;           // (-ps2g2turn)
+        public static float Gen2TownGrow = 1f;             // their width over the picture's (-ps2g2grow)
+        public static bool Gen2TownFit = true;             // each as tall on screen as its picture (-ps2g2fit 0: the models' own shape)
 
         // A building: the front (upper) layer's block at its top left corner, its size in blocks,
         // the model, where the model's middle is across the blocks (px), its width (px), and how
@@ -247,9 +260,11 @@ namespace PhantasyStar2
 
         /// <summary>A map played on gen2's own field (the Motavia overworld): its picture laid flat,
         /// what goes over the characters just above it. Once a field.</summary>
-        public void BuildField(int key, Texture2D back, Texture2D top)
+        public void BuildField(int key, Texture2D back, Texture2D top, List<Ps2Gen2Fields.Building3D> buildings = null)
         {
             if (builtMap == 1000 + key && town != null && fieldBack == back) return;
+            flatZoom = buildings != null && (key & 255) != Ids.MAP_MOTA_OVERWORLD;   // (the overworld keeps its own view, its objects as models or not)
+            Pitch = flatZoom ? Gen2TownPitch : BasePitch;
             if (town != null) UnityEngine.Object.Destroy(town);
             foreach (var o in townOwned) UnityEngine.Object.Destroy(o);
             townOwned.Clear(); origMats.Clear();
@@ -262,7 +277,18 @@ namespace PhantasyStar2
             float w = back.width / 2f, h = back.height / 2f;
             Lying("ground", back, lit, w / 2, h / 2, w, h, 0f, Vector2.one);
             if (top != null) Lying("top", top, blend, w / 2, h / 2, w, h, 0.03f, Vector2.one);
-            cam.backgroundColor = back.GetPixel(2, 2);
+            // a town's own buildings (gen2's, painted out of its picture) as models
+            if (buildings != null)
+                foreach (var b in buildings)
+                {
+                    var m = Place(b.model, town.transform, Gen2TownTurn, b.width * Gen2TownGrow / 32f);
+                    if (m == null) continue;
+                    m.transform.position = At(b.cx, b.bottom);
+                    // as wide and as tall on screen as its picture, beside the ground round it, seen
+                    // by the camera from its usual distance with the building in the middle of the view
+                    if (b.tall > 0 && Gen2TownFit) FitSeen(m, b.width * Gen2TownGrow / 32f, b.tall / 32f);
+                }
+            cam.backgroundColor = flatZoom ? Color.black : back.GetPixel(2, 2);   // (a town: as the 2D view, black past its edges)
             fogOn = false;
             mountains.Clear();
             tubeMats = null;
@@ -270,6 +296,39 @@ namespace PhantasyStar2
             FxField(key & 255);
             SetLayer(town);
         }
+        /// <summary>A gen2 town's building made as wide and as tall on screen as its picture (units of
+        /// the ground: a picture `wide` x `tall` blocks/32): seen through the camera turned on it from
+        /// the distance it was last aimed from, the ground beside it giving the screen's scale there.
+        /// Its width first (all of it), then its height (its height and depth together).</summary>
+        void FitSeen(GameObject m, float wide, float tall)
+        {
+            var keepPos = cam.transform.position;
+            var keepRot = cam.transform.rotation;
+            var root = m.transform.position;
+            cam.transform.rotation = Quaternion.Euler(Pitch, Yaw, 0);
+            for (int pass = 0; pass < 3; pass++)
+            {
+                var bb = Bounds(m);
+                cam.transform.position = new Vector3(bb.center.x, 0, bb.center.z) - cam.transform.forward * aimDistance;
+                Vector3 a = cam.WorldToScreenPoint(new Vector3(bb.center.x - 0.5f, 0, root.z));
+                Vector3 c = cam.WorldToScreenPoint(new Vector3(bb.center.x + 0.5f, 0, root.z));
+                float unit = Mathf.Max(0.01f, c.x - a.x);              // screen px a unit of ground, at its front
+                float x0 = float.MaxValue, x1 = float.MinValue, y0 = float.MaxValue, y1 = float.MinValue;
+                for (int k = 0; k < 8; k++)
+                {
+                    var q = cam.WorldToScreenPoint(new Vector3(k % 2 == 0 ? bb.min.x : bb.max.x,
+                                                               (k >> 1) % 2 == 0 ? bb.min.y : bb.max.y,
+                                                               (k >> 2) % 2 == 0 ? bb.min.z : bb.max.z));
+                    x0 = Mathf.Min(x0, q.x); x1 = Mathf.Max(x1, q.x); y0 = Mathf.Min(y0, q.y); y1 = Mathf.Max(y1, q.y);
+                }
+                float kx = Mathf.Clamp(wide * unit / Mathf.Max(1f, x1 - x0), 0.5f, 2f);
+                float ky = Mathf.Clamp(tall * unit / Mathf.Max(1f, y1 - y0), 0.3f, 2f);
+                var s = m.transform.localScale;
+                m.transform.localScale = new Vector3(s.x * kx, s.y * ky, s.z * ky);
+            }
+            cam.transform.SetPositionAndRotation(keepPos, keepRot);
+        }
+
         Texture2D fieldBack;
         static Texture2D meadow3D;
         Shader litCut;
@@ -857,6 +916,8 @@ namespace PhantasyStar2
         public void Build(Ps2Game g)
         {
             if (builtMap == g.map && town != null) return;
+            flatZoom = false;
+            Pitch = BasePitch;
             cam.backgroundColor = g.map >= Ids.MAP_AUKBA && Covers(g.map) ? new Color(0.78f, 0.88f, 0.92f) : new Color(0.10f, 0.30f, 0.12f);
             if (town != null) UnityEngine.Object.Destroy(town);
             foreach (var o in townOwned) UnityEngine.Object.Destroy(o);
@@ -2678,7 +2739,8 @@ namespace PhantasyStar2
             }
             // (tilted, the ground runs 1/sin(pitch) further top to bottom than across: closer by the root
             // of that, the ground on screen is as much as the flat view's)
-            float d = across * Mathf.Sqrt(Mathf.Sin(Pitch * Mathf.Deg2Rad)) / 64f / (Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad) * aspect);
+            // (a gen2 town: the ground across as wide as the 2D view's, as its buildings were sized)
+            float d = across * (flatZoom ? 1f : Mathf.Sqrt(Mathf.Sin(Pitch * Mathf.Deg2Rad))) / 64f / (Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad) * aspect);
             aimDistance = d;
             cam.transform.rotation = Quaternion.Euler(Pitch, Yaw, 0);
             cam.transform.position = At(x, y) + pan - cam.transform.forward * d;
