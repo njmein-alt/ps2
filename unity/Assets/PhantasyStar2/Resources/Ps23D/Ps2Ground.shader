@@ -26,6 +26,8 @@ Shader "Ps2/Ground"
         _WaterBump ("Water ripple strength", Float) = 2.5
         _Sky ("Sky on the water", Color) = (0.62, 0.80, 1, 1)
         _SkyAmount ("Sky on the water: how much", Float) = 1.3
+        _Flow ("Water: how fast it moves", Float) = 1
+        _Waves ("Water: rolling waves", Float) = 1
     }
     SubShader
     {
@@ -44,7 +46,7 @@ Shader "Ps2/Ground"
         float4 _Tiles, _WallTiles;
         float _WallSlot[128];
         float _Wet[64];
-        float _WaterBump, _SkyAmount;
+        float _WaterBump, _SkyAmount, _Flow, _Waves;
         fixed4 _Sky;
         float _Depth;
         float _BumpScale;
@@ -60,21 +62,36 @@ Shader "Ps2/Ground"
             float2 uv = IN.uv_MainTex * _Tiles.xy;
             float t = _Time.y;
             // the water: two layers of its own ripples, moving apart; the picture wobbles under them
-            float3 m1 = UNITY_SAMPLE_TEX2DARRAY(_Bump, float3(uv + t * float2(0.045, 0.03), slot)).rgb;
-            float3 m2 = UNITY_SAMPLE_TEX2DARRAY(_Bump, float3(uv * 0.73 + t * float2(-0.03, 0.05), slot)).rgb;
+            // (owner 2026-12-13: the water moves, not just shimmers: faster ripples, the picture itself flowing)
+            float3 m1 = UNITY_SAMPLE_TEX2DARRAY(_Bump, float3(uv + t * float2(0.11, 0.075) * _Flow, slot)).rgb;
+            float3 m2 = UNITY_SAMPLE_TEX2DARRAY(_Bump, float3(uv * 0.73 + t * float2(-0.08, 0.12) * _Flow, slot)).rgb;
             float3 mw = (m1 + m2) * 0.5;
-            uv += (mw.rg * 2 - 1) * 0.04 * wet;
+            uv += (mw.rg * 2 - 1) * 0.085 * wet;
             float3 uvw = float3(uv, slot);
             float3 wuvw = float3(IN.uv_MainTex * _WallTiles.xy, _WallSlot[(int)clamp(k - 128, 0, 127)]);
             fixed4 c = lerp(UNITY_SAMPLE_TEX2DARRAY(_Ground, uvw), UNITY_SAMPLE_TEX2DARRAY(_Walls, wuvw), wall);
+            if (wet > 0)
+            {   // the water's own picture in two layers drifting apart, as a current
+                fixed4 f1 = UNITY_SAMPLE_TEX2DARRAY(_Ground, float3(uv + t * float2(0.06, 0.035) * _Flow, slot));
+                fixed4 f2 = UNITY_SAMPLE_TEX2DARRAY(_Ground, float3(uv * 0.85 + t * float2(-0.045, 0.055) * _Flow, slot));
+                c = lerp(c, (f1 + f2) * 0.5, wet);
+            }
             float3 m = lerp(lerp(UNITY_SAMPLE_TEX2DARRAY(_Bump, uvw).rgb, UNITY_SAMPLE_TEX2DARRAY(_WallBump, wuvw).rgb, wall), mw, wet);
             float3 n;                       // (the blue holds the height: the normal's z from its x and y)
             n.xy = m.rg * 2 - 1;
             n.z = sqrt(saturate(1 - dot(n.xy, n.xy)));
             n.xy *= lerp(_BumpScale, _WaterBump, wet);
             // a slow swell over the ripples, flat at the shore
-            n.xy += wet * saturate(sd / 6) * 0.22 * float2(cos(uv.x * 2.6 + uv.y * 1.1 + t * 0.9), cos(uv.y * 2.1 - uv.x * 0.7 - t * 0.7));
+            n.xy += wet * saturate(sd / 6) * 0.3 * float2(cos(uv.x * 2.6 + uv.y * 1.1 + t * 1.6 * _Flow), cos(uv.y * 2.1 - uv.x * 0.7 - t * 1.3 * _Flow));
+            // waves rolling in: broad crests moving across the open water, lighter on top, darker in the trough
+            float along = (uv.x * 0.55 + uv.y * 0.85) * 9.4 - t * 2.1 * _Flow;
+            float breakup = saturate(0.55 + 0.45 * sin((uv.x * 0.9 - uv.y * 0.6) * 5.3 + t * 0.6 * _Flow) + (mw.g - 0.5) * 1.5);   // (crests broken into lengths)
+            float roll = sin(along + (mw.r - 0.5) * 3) * breakup;
+            float crest = wet * saturate(sd / 5) * _Waves;
+            n.y += crest * breakup * 0.14 * cos(along);
             c.rgb *= 1 + _Depth * (1 - wet) * (m.b * 2 - 1);   // low parts darker, high ones lighter (not water)
+            c.rgb *= 1 + crest * 0.1 * roll;
+            c.rgb = lerp(c.rgb, float3(0.92, 0.97, 1), crest * 0.18 * smoothstep(0.85, 1, roll));   // (white on the crests)
             // the sea as blue as the original's; the water darker the deeper, the bank's dark rim on it
             float lum = dot(c.rgb, float3(0.3, 0.59, 0.11));
             c.rgb = lerp(c.rgb, saturate(lerp(lum, c.rgb, 1.6) * float3(0.85, 0.95, 1.45)), sea);
@@ -84,7 +101,7 @@ Shader "Ps2/Ground"
             float fres = 1 - saturate(dot(normalize(IN.viewDir), nw));
             c.rgb = lerp(c.rgb, _Sky.rgb, saturate(wet * fres * fres * _SkyAmount * (1 - 0.45 * sea)));
             // foam washing in at the shore, broken up by the ripples
-            float wash = sin(sd * 1.5 + t * 1.7) * 0.5 + 0.5 + (mw.b - 0.5) * 1.2;
+            float wash = sin(sd * 1.5 + t * 2.4 * _Flow) * 0.5 + 0.5 + (mw.b - 0.5) * 1.2;
             float foam = saturate(1 - sd / 6) * saturate(sd / 1.2) * smoothstep(0.6, 0.95, wash);
             c.rgb = lerp(c.rgb, float3(1, 1, 1), wet * foam * 0.7);
             c.rgb = lerp(Ps2SnowLay(c.rgb, IN.worldPos, 1, _Ps2SnowGround), c.rgb, saturate(wet * 4 + (1 - wall) * (abs(slot - 4) < 0.5 ? 1 : 0)));   // (not on the water, nor on the snow (slot 4, GSnow) already there)
