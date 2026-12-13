@@ -11,8 +11,8 @@ namespace PhantasyStar2
     public sealed partial class Ps2World3D
     {
         ParticleSystem glints, dust, snow, rings, spray, clouds, kicks;
-        float snowRate = 260;                                // flakes a second (the light snowfall: LightSnow)
-        public static float LightSnow = 80;                  // owner 2026-12-09: light snow where the ground is snowy and none fell (-ps2lightsnow)
+        float snowRate = 900;                                // flakes a second (the light snowfall: LightSnow)
+        public static float LightSnow = 320;                 // owner 2026-12-09: light snow where the ground is snowy and none fell (-ps2lightsnow); 2026-12-13 more (was 80)
         bool[] snowGround;                                   // the blocks whose ground is snow (rows top down; null: snowGroundAll)
         int snowGroundAcross, snowGroundDown;
         bool snowGroundAll;
@@ -124,20 +124,20 @@ namespace PhantasyStar2
             if (dust != null) dust.Clear();
             if (snow == null)
             {
-                snow = Particles("snow", 1500, 0.1f, 0);
+                snow = Particles("snow", 4000, 0.1f, 0);
                 if (snow != null) snow.GetComponent<ParticleSystemRenderer>().sharedMaterial.SetFloat("_Dst", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
             }
             if (snow != null) snow.Clear();
-            snowOn = snowing; snowRate = 260; snowAge = 0;   // (a new place: the lying snow starts again)
+            snowOn = snowing; snowRate = 900; snowAge = 0;   // (a new place: the lying snow starts again; owner 2026-12-13: more, was 260)
             if (clouds == null)
             {
-                clouds = Particles("clouds", 600, 0.3f, 3);   // (Uzo's thick haze: some 400 at once)
+                clouds = Particles("clouds", 1000, 0.3f, 3);   // (Uzo's thick haze: some 700 at once)
                 if (clouds != null) clouds.GetComponent<ParticleSystemRenderer>().sharedMaterial.SetFloat("_Dst", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
             }
             if (clouds != null) clouds.Clear();
             cloudsOn = cloudy;
             cloudsThick = cloudy && g.map == Ids.MAP_UZO;
-            cloudDue = cloudsThick ? 220 : 30;                // (some there from the start)
+            cloudDue = cloudsThick ? 330 : 70;                // (some there from the start)
             GlintsGiven = DustGiven = 0;
             waterMask = null; waterAround = false;
             if (mask != null && wet != null) { waterMask = mask; waterWet = wet; waterW = w; waterH = h; }
@@ -153,7 +153,7 @@ namespace PhantasyStar2
         {
             if (snow == null)
             {
-                snow = Particles("snow", 1500, 0.1f, 0);
+                snow = Particles("snow", 4000, 0.1f, 0);
                 if (snow != null) snow.GetComponent<ParticleSystemRenderer>().sharedMaterial.SetFloat("_Dst", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
             }
             if (snow != null) snow.Clear();
@@ -231,8 +231,8 @@ namespace PhantasyStar2
             {   // the far land (the top of the view, about 1.5 d away) pales into the sky's colour
                 RenderSettings.fogMode = FogMode.Linear;
                 RenderSettings.fogColor = hazeColour;
-                RenderSettings.fogStartDistance = d * 1.02f;
-                RenderSettings.fogEndDistance = d * 2.4f;
+                RenderSettings.fogStartDistance = d * 0.85f;          // (owner 2026-12-13: more haze, was 1.02 and 2.4)
+                RenderSettings.fogEndDistance = d * 2.0f;
             }
             float dt = Mathf.Min(Time.deltaTime, 0.1f), reach = d * 0.75f;
             if (glints != null && waterMask != null)
@@ -303,7 +303,7 @@ namespace PhantasyStar2
                     {
                         position = look + new Vector3(Random.Range(-reach, reach) * 1.3f, high, Random.Range(-reach, reach) * 1.3f),
                         startLifetime = high / fall,
-                        startSize = d * Random.Range(0.005f, 0.012f),
+                        startSize = d * Random.Range(0.008f, 0.02f),          // (owner 2026-12-13: easier to see, was 0.005-0.012)
                         startColor = new Color(0.74f, 0.82f, 0.95f, Random.Range(0.6f, 0.95f)),   // (blue-grey: it shows on the white ground and on the dark)
                         velocity = new Vector3(-0.35f * fall + Random.Range(-0.1f, 0.1f), -fall, Random.Range(-0.1f, 0.1f)),
                     };
@@ -312,7 +312,7 @@ namespace PhantasyStar2
             }
             if (clouds != null && cloudsOn)
             {   // clouds drifting across above the party, as the original's dotted cloud rows slide over the view
-                cloudDue += dt * (cloudsThick ? 20f : 3f);
+                cloudDue += dt * (cloudsThick ? 30f : 7f);   // (owner 2026-12-13: more, was 20 and 3)
                 for (; cloudDue >= 1; cloudDue--)
                 {
                     float wide = d * Random.Range(0.22f, 0.42f) * (cloudsThick ? 1.4f : 1f), life = Random.Range(14f, 22f), drift = d * Random.Range(0.012f, 0.022f);
@@ -321,7 +321,7 @@ namespace PhantasyStar2
                         position = look + new Vector3(Random.Range(-reach, reach) * 1.4f, cloudsThick ? Random.Range(d * 0.05f, d * 0.18f) : Random.Range(d * 0.12f, d * 0.3f), Random.Range(-reach, reach) * 1.2f),
                         startLifetime = life,
                         startSize3D = new Vector3(wide, wide * Random.Range(0.2f, 0.3f), 1),
-                        startColor = new Color(0.96f, 0.93f, 0.88f, cloudsThick ? Random.Range(0.8f, 1f) : Random.Range(0.5f, 0.75f)),   // (the original's rows: white, browned at the edge)
+                        startColor = new Color(0.96f, 0.93f, 0.88f, cloudsThick ? Random.Range(0.8f, 1f) : Random.Range(0.6f, 0.85f)),   // (the original's rows: white, browned at the edge)
                         velocity = new Vector3(-drift, 0, Random.Range(-0.02f, 0.02f)),
                     };
                     clouds.Emit(e, 1);
