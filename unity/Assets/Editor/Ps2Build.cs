@@ -15,6 +15,10 @@ namespace PhantasyStar2.EditorTools
 {
     public static class Ps2Build
     {
+        // raise both with each APK handed out (the Windows build shows the same version)
+        const string Version = "0.154";
+        const int VersionCode = 154;
+
         [MenuItem("PS2/Build Android APK")]
         public static void Android()
         {
@@ -27,8 +31,8 @@ namespace PhantasyStar2.EditorTools
             PlayerSettings.productName = "Phantasy Star II";
             PlayerSettings.companyName = "PS2 Remake";
             // raise both with each APK handed out, so Android installs it over the last one
-            PlayerSettings.bundleVersion = "0.154";
-            PlayerSettings.Android.bundleVersionCode = 153;
+            PlayerSettings.bundleVersion = Version;
+            PlayerSettings.Android.bundleVersionCode = VersionCode;
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.ps2remake.game");
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
@@ -67,6 +71,7 @@ namespace PhantasyStar2.EditorTools
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             PlayerSettings.productName = "Phantasy Star II";
             PlayerSettings.companyName = "PS2 Remake";
+            PlayerSettings.bundleVersion = Version;
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
             PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
             PlayerSettings.defaultScreenWidth = 1600;
