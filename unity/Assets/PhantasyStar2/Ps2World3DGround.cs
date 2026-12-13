@@ -405,10 +405,11 @@ namespace PhantasyStar2
         }
 
         /// <summary>How far each water pixel of a mask is from land: a texture half the mask's size,
-        /// 16 a pixel (255: 16 px or more), 0 on land. Null: no water. Kept for the shore's spray too.</summary>
+        /// 16 a pixel (255: 16 px or more), 0 on land; its green the same out to 128 px (2 a pixel: the
+        /// waves rolling in). Null: no water. The red kept for the shore's spray too.</summary>
         Texture2D ShoreTexture(byte[] mask, int w, int h, float[] wet)
         {
-            const ushort Far = 48;                                   // (3 a step, 4 a diagonal one: 16 px)
+            const ushort Far = 384;                                  // (3 a step, 4 a diagonal one: 128 px)
             var d = new ushort[w * h];
             bool any = false;
             for (int i = 0; i < d.Length; i++)
@@ -449,15 +450,18 @@ namespace PhantasyStar2
                 }
             int hw = (w + 1) / 2, hh = (h + 1) / 2;
             var s = new byte[hw * hh];
+            var rg = new byte[hw * hh * 2];
             for (int y = 0; y < hh; y++)
                 for (int x = 0; x < hw; x++)
                 {
                     int x1 = Math.Min(w - 1, x * 2 + 1), y1 = Math.Min(h - 1, y * 2 + 1);
                     int v = Math.Min(Math.Min(d[y * 2 * w + x * 2], d[y * 2 * w + x1]), Math.Min(d[y1 * w + x * 2], d[y1 * w + x1]));
                     s[y * hw + x] = (byte)Math.Min(255, v * 16 / 3);
+                    rg[(y * hw + x) * 2] = s[y * hw + x];
+                    rg[(y * hw + x) * 2 + 1] = (byte)Math.Min(255, v * 2 / 3);
                 }
-            var t = new Texture2D(hw, hh, TextureFormat.R8, false, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
-            t.LoadRawTextureData(s);
+            var t = new Texture2D(hw, hh, TextureFormat.RG16, false, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            t.LoadRawTextureData(rg);
             t.Apply(false, false);
             shoreMap = s; shoreW = hw; shoreH = hh;
             return t;

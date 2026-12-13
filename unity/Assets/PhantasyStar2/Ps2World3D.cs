@@ -276,7 +276,15 @@ namespace PhantasyStar2
             town.transform.SetParent(root.transform, false);
             float w = back.width / 2f, h = back.height / 2f;
             mapPxW = (int)w; mapPxH = (int)h;
-            Lying("ground", back, lit, w / 2, h / 2, w, h, 0f, Vector2.one);
+            var ground = Lying("ground", back, lit, w / 2, h / 2, w, h, 0f, Vector2.one);
+            // its water moving (owner 2026-12-13: Ps2Gen2Water.shader, the mask from gen_gen2_water.py)
+            var water = Gen2WaterMoves ? Ps2Gen2Fields.Water(key) : null;
+            if (water != null && (gen2Water ??= Resources.Load<Shader>("Ps23D/Ps2Gen2Water")) != null)
+            {
+                ground.shader = gen2Water;
+                ground.SetTexture("_Water", water);
+                ground.SetVector("_Size", new Vector4(w, h, 0, 0));
+            }
             if (top != null) Lying("top", top, blend, w / 2, h / 2, w, h, 0.03f, Vector2.one);
             // a town's own buildings (gen2's, painted out of its picture) as models
             if (buildings != null)
@@ -331,6 +339,9 @@ namespace PhantasyStar2
         }
 
         Texture2D fieldBack;
+        Shader gen2Water;
+        /// <summary>Gen2's painted water moves in the 3D mode (-ps2gen2water 0 for the still picture).</summary>
+        public static bool Gen2WaterMoves = true;
         static Texture2D meadow3D;
         Shader litCut;
 
@@ -1533,7 +1544,7 @@ namespace PhantasyStar2
             }
         }
 
-        void Lying(string name, Texture2D tex, Shader shader, float cx, float cy, float w, float h, float up, Vector2 tiling)
+        Material Lying(string name, Texture2D tex, Shader shader, float cx, float cy, float w, float h, float up, Vector2 tiling)
         {
             var go = new GameObject(name);
             go.transform.SetParent(town.transform, false);
@@ -1545,6 +1556,7 @@ namespace PhantasyStar2
             mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             go.transform.position = At(cx, cy, up);
             go.transform.localScale = new Vector3(w / 32f, 1, h / 32f);
+            return mat;
         }
 
         // ---- the Motavia overworld (not in the original) -----------------------------------------

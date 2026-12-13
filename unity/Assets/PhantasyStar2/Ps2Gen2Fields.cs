@@ -28,6 +28,26 @@ namespace PhantasyStar2
         }
         static readonly Dictionary<int, bool> has3D = new Dictionary<int, bool>();
 
+        /// <summary>Where the water is on a field's picture (white; half gen2's size, mipmapped: the
+        /// 3D mode's moving water, ps2cs/tools/gen_gen2_water.py), or null where it has none.</summary>
+        public static Texture2D Water(int key)
+        {
+            if (water.TryGetValue(key, out var t)) return t;
+            var bytes = Resources.Load<TextAsset>($"Ps2Gen2/field_{Name(key)}_water.png");
+            if (bytes != null)
+            {
+                t = new Texture2D(2, 2, TextureFormat.RGBA32, true) { name = "water " + key };
+                if (t.LoadImage(bytes.bytes, true))
+                {
+                    t.wrapMode = TextureWrapMode.Clamp;
+                    t.filterMode = FilterMode.Trilinear;
+                }
+                else { UnityEngine.Object.Destroy(t); t = null; }
+            }
+            return water[key] = t;
+        }
+        static readonly Dictionary<int, Texture2D> water = new Dictionary<int, Texture2D>();
+
         /// <summary>A gen2 building in the 3D mode: its model, the middle of its front and the line its
         /// front stands on, its width and how tall its picture is (the engine's pixels).</summary>
         public struct Building3D { public string model; public float cx, bottom, width, tall; }

@@ -138,6 +138,7 @@ namespace PhantasyStar2
                 if (a[i] == "-ps2touch") Ps2TouchPad.Show();
                 if (a[i] == "-ps2noceiling") Ps2World3D.TestNoCeiling = true;
                 if (a[i] == "-ps2edgestop" && i + 1 < a.Length) Ps2World3D.EdgeStop = a[i + 1] != "0";   // (0: the 3D view runs past the map's edges)
+                if (a[i] == "-ps2gen2water" && i + 1 < a.Length) Ps2World3D.Gen2WaterMoves = a[i + 1] != "0";   // (0: gen2's water still in 3D)
                 if (a[i] == "-ps2gallery" && i + 1 < a.Length) new GameObject("gallery").AddComponent<Ps2ModelGallery>().folder = a[i + 1];
                 if (a[i] == "-ps2fill" && i + 1 < a.Length) Ps2Art.FillScreen = a[i + 1] == "1";
                 if (a[i] == "-ps2zoom" && i + 1 < a.Length) Zoom = float.Parse(a[i + 1], System.Globalization.CultureInfo.InvariantCulture);

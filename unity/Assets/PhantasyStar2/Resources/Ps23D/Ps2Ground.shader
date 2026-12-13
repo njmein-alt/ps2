@@ -58,7 +58,9 @@ Shader "Ps2/Ground"
             float slot = clamp(k - 1, 0, 63);
             float kind = (1 - wall) * _Wet[(int)slot];
             float wet = saturate(kind), sea = saturate(kind - 1);
-            float sd = tex2D(_Shore, IN.uv_MainTex).r * 16;      // px from land
+            float2 shore = tex2D(_Shore, IN.uv_MainTex).rg;
+            float sd = shore.r * 16;                             // px from land (to 16)
+            float far = shore.g * 128;                           // the same, to 128 (the rolling waves)
             float2 uv = IN.uv_MainTex * _Tiles.xy;
             float t = _Time.y;
             // the water: two layers of its own ripples, moving apart; the picture wobbles under them
@@ -84,11 +86,11 @@ Shader "Ps2/Ground"
             // a slow swell over the ripples, flat at the shore
             n.xy += wet * saturate(sd / 6) * 0.3 * float2(cos(uv.x * 2.6 + uv.y * 1.1 + t * 1.6 * _Flow), cos(uv.y * 2.1 - uv.x * 0.7 - t * 1.3 * _Flow));
             // waves rolling in: broad crests moving across the open water, lighter on top, darker in the trough
-            float along = (uv.x * 0.55 + uv.y * 0.85) * 9.4 - t * 2.1 * _Flow;
+            float along = far * 0.4 + t * 2.1 * _Flow + (uv.x * 0.4 - uv.y * 0.3);   // (crests follow the shore and roll in to it: owner 2026-12-13)
             float breakup = saturate(0.55 + 0.45 * sin((uv.x * 0.9 - uv.y * 0.6) * 5.3 + t * 0.6 * _Flow) + (mw.g - 0.5) * 1.5);   // (crests broken into lengths)
             float roll = sin(along + (mw.r - 0.5) * 3) * breakup;
-            float crest = wet * saturate(sd / 5) * _Waves;
-            n.y += crest * breakup * 0.14 * cos(along);
+            float crest = wet * saturate(sd / 5) * saturate((124 - far) / 40) * _Waves;   // (none far out, where the distance runs out)
+            n.xy += crest * breakup * 0.14 * cos(along) * -normalize(float2(ddx(far), ddy(far)) + 1e-6);
             c.rgb *= 1 + _Depth * (1 - wet) * (m.b * 2 - 1);   // low parts darker, high ones lighter (not water)
             c.rgb *= 1 + crest * 0.1 * roll;
             c.rgb = lerp(c.rgb, float3(0.92, 0.97, 1), crest * 0.18 * smoothstep(0.85, 1, roll));   // (white on the crests)

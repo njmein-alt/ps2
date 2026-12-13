@@ -99,7 +99,12 @@ const jobs = [
     ['g2o_34_terminal', path.join(GO, 'g2o_34.glb'), 3000],
     ['g2o_39_scrap', path.join(GO, 'g2o_39.glb'), 5000],
     ['g2o_40_diamond_pillar', path.join(GO, 'g2o_40.glb'), 3000],
+    ['g2o_35_pipe_rack', path.join(GO, 'g2o_35.glb'), 3000],
+    ['g2o_41_console', path.join(GO, 'g2o_41.glb'), 6000],
     ['g2o_42_twin_columns', path.join(GO, 'g2o_42.glb'), 5000],
+    ['g2o_45_dais', path.join(GO, 'g2o_45.glb'), 6000],
+    ['g2o_46_machine_wall', path.join(GO, 'g2o_46.glb'), 6000],
+    ['g2o_47_dragon', path.join(GO, 'g2o_47.glb'), 6000],
     ['o_mountain', path.join(O, '01_mountain', 'model.glb'), 6000],   // (the overworld's tubes are made in Ps2World3D)
     ['o_pines', path.join(R, '01_pines.glb'), 3000],
     ['o_dome', path.join(R, '10_dome.glb'), 4000],        // (63 on the overworld)
