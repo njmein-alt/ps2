@@ -121,6 +121,7 @@ namespace PhantasyStar2
         public static float PineWidth = 1f;                // (a scale; -ps2pinewidth for checks)
         public static float DomeTurn = -90f;
         public static bool TripoDezolis = true;            // (-ps2tripodez 0: the ones made here, for checks)
+        public static bool TallPines = true;               // the Motavia overworld's pine woods as three tall pines a block (false: the old clump)
         public static float TripoPineWidth = 34f;          // px across
         public static float TripoDomeWidth = 62f;          // px across
         public static bool DomeSprite = true;              // (-ps2domesprite 0: the older ChatGPT-views dome)

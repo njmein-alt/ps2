@@ -1632,6 +1632,18 @@ namespace PhantasyStar2
                     }
                     bool peak = IsMountain(b);
                     if (!peak && !IsPines(b)) continue;
+                    if (!peak && TallPines && HasModel("o_snowpine_orig"))
+                    {   // the pine woods: three tall pines a block, as the original's three cones (the
+                        // Tripo clump, o_pines, came out one round bush); the Dezolis woods' pine
+                        for (int j = 0; j < 3; j++)
+                        {
+                            var p = Place("o_snowpine_orig", town.transform, rnd.Next(360), 30 / 32f * (0.85f + 0.3f * (float)rnd.NextDouble()), "o_pine_green");   // (its snow painted out)
+                            if (p == null) continue;
+                            p.transform.position = At(bx * 32 + new[] { 7, 16, 25 }[j] + rnd.Next(-2, 3), by * 32 + new[] { 24, 28, 24 }[j] + rnd.Next(-2, 3));
+                            mountains.Add((p, bx, by));
+                        }
+                        continue;
+                    }
                     var m = peak ? Place("o_mountain", town.transform, rnd.Next(360), 1.45f * (0.85f + 0.35f * (float)rnd.NextDouble()))
                                  : Place("o_pines", town.transform, rnd.Next(360), 0.85f * (0.85f + 0.3f * (float)rnd.NextDouble()));
                     if (m == null) continue;
