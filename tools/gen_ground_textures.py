@@ -70,10 +70,10 @@ def main(root):
 # the dungeon tiles: their type's tileset and block, their dungeon's palette (tripo/textures/dungeon/README.md)
 DUNGEON_TYPES = {"plank_floor": (5, 22), "octagon_plate": (5, 48), "machine_grating": (5, 82), "pool_water": (5, 111),
                  "orange_tile_floor": (5, 119), "brick_floor": (6, 10), "cracked_stone_floor": (6, 5), "ice_floor": (6, 1),
-                 "crevice_ice_floor": (3, 2)}
+                 "crevice_ice_floor": (3, 2), "grass_floor": (3, 1, 50)}   # (more blocks: the same tile on each)
 DUNGEON_PALETTES = {"Tube": 9, "Blue_Dam-Roron": 10, "Yellow_Dam": 11, "Green_Dam": 12, "Red_Dam": 13, "Shure-Nido": 14,
                     "Climatrol": 15, "Biosystems": 51, "Control_Twr": 52, "Gaira": 56, "Esper_Mansion": 61, "Noah": 62,
-                    "Naval": 63, "Menobe": 64, "Ikuto": 65, "Guaron": 66, "Crevice": 55}
+                    "Naval": 63, "Menobe": 64, "Ikuto": 65, "Guaron": 66, "Crevice": 55, "Uzo": 6}
 WEAK = {"ice_floor": 0.4, "crevice_ice_floor": 0.4, "pool_water": 0.5}
 D, DCOLS, DROWS = 192, 8, 6
 
@@ -90,8 +90,9 @@ def dungeons(root):
     lines = []
     for k, name in enumerate(names):
         kind, where = name.split("__")
-        tileset, block = DUNGEON_TYPES[kind]
-        lines.append(f"{tileset} {DUNGEON_PALETTES[where]} {block}  {name}")
+        tileset, *blocks = DUNGEON_TYPES[kind]
+        for block in blocks:
+            lines.append(f"{tileset} {DUNGEON_PALETTES[where]} {block}  {name}")
         at = ((k % DCOLS) * D, (k // DCOLS) * D)
         colour.paste(Image.open(os.path.join(src, name + ".png")).convert("RGB").resize((D, D), Image.LANCZOS), at)
         n = Image.open(os.path.join(src, name + "_normal.png")).convert("RGB").resize((D, D), Image.LANCZOS)

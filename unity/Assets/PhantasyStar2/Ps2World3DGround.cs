@@ -104,11 +104,15 @@ namespace PhantasyStar2
                 if (txt == null) return false;
                 dungeonSlots = new Dictionary<int, int>();
                 int slot = 0;
+                string last = null;
                 foreach (var line in txt.text.Split('\n'))
                 {
                     var f = line.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
                     if (f.Length < 3) continue;
                     int sheet = int.Parse(f[0]) * 256 + int.Parse(f[1]);
+                    // (the same tile on more blocks: its lines one after another, one slot)
+                    if (f.Length > 3 && f[3] == last) { dungeonSlots[sheet * 256 + int.Parse(f[2])] = slot - 1; continue; }
+                    last = f.Length > 3 ? f[3] : null;
                     if (slot < dungeonWet.Length && f.Length > 3 && f[3].StartsWith("pool_water")) dungeonWet[slot] = 1;
                     dungeonSlots[sheet * 256 + int.Parse(f[2])] = slot++;
                     dungeonSheets.Add(sheet);
