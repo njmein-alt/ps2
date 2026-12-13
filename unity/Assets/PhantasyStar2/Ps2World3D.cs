@@ -275,6 +275,7 @@ namespace PhantasyStar2
             town = new GameObject("field " + key);
             town.transform.SetParent(root.transform, false);
             float w = back.width / 2f, h = back.height / 2f;
+            mapPxW = (int)w; mapPxH = (int)h;
             Lying("ground", back, lit, w / 2, h / 2, w, h, 0f, Vector2.one);
             if (top != null) Lying("top", top, blend, w / 2, h / 2, w, h, 0.03f, Vector2.one);
             // a town's own buildings (gen2's, painted out of its picture) as models
@@ -929,6 +930,7 @@ namespace PhantasyStar2
             town.transform.SetParent(root.transform, false);
 
             int w = g.camera_max_x, h = g.camera_max_y, across = w >> 5, down = h >> 5;
+            mapPxW = w; mapPxH = h;
             var sheet = Ps2Art.Blocks(g.map);
             if (sheet == null || across <= 0 || down <= 0) return;
             byte[] bg = g.layout_bg, fg = g.layout_fg;
@@ -2735,6 +2737,9 @@ namespace PhantasyStar2
 
         /// <summary>Looks at (x, y) on the map (px) from the south, tilted, so that `across` px of
         /// ground fit the width there. `area`: the part of the screen to draw in (GUI's way round).</summary>
+        public static bool EdgeStop = true;                  // (-ps2edgestop 0: the view runs past the map's edges, as before)
+        int mapPxW, mapPxH;                                  // the map built last, px (for EdgeStop)
+
         public void Aim(float x, float y, float across, Rect area)
         {
             cam.pixelRect = new Rect(area.x, Screen.height - area.yMax, area.width, area.height);
@@ -2756,10 +2761,31 @@ namespace PhantasyStar2
             aimDistance = d;
             cam.transform.rotation = Quaternion.Euler(Pitch, Yaw, 0);
             cam.transform.position = At(x, y) + pan - cam.transform.forward * d;
+            var edge = Vector3.zero;
+            if (EdgeStop && !fogOn && Mathf.Abs(Mathf.DeltaAngle(Yaw, 0)) < 0.5f && mapPxW > 0 && mapPxH > 0)
+            {   // the view stops at the map's edges, as the 2D one does: the ground seen (along the middle of
+                // the view across, and its bottom and top in the middle) kept on the map, or centred on it
+                // where the map is smaller than the view
+                Vector3 Hit(float vx, float vy)
+                {
+                    var r = cam.ViewportPointToRay(new Vector3(vx, vy, 0));
+                    return r.direction.y < -0.01f ? r.origin + r.direction * (-r.origin.y / r.direction.y) : r.origin + r.direction * d * 4;
+                }
+                Vector3 l = Hit(0, 0.5f), rr = Hit(1, 0.5f), bot = Hit(0.5f, 0), topv = Hit(0.5f, 1);
+                float mw = mapPxW / 32f, mh = mapPxH / 32f, dx = 0, dz = 0;
+                if (rr.x - l.x >= mw) dx = mw / 2 - (l.x + rr.x) / 2;
+                else if (l.x < 0) dx = -l.x;
+                else if (rr.x > mw) dx = mw - rr.x;
+                if (topv.z - bot.z >= mh) dz = -mh / 2 - (bot.z + topv.z) / 2;
+                else if (topv.z > 0) dz = -topv.z;
+                else if (bot.z < -mh) dz = -mh - bot.z;
+                edge = new Vector3(dx, 0, dz);              // (this frame's: the view comes back to the party as it walks away from the edge)
+                cam.transform.position += edge;
+            }
             cam.farClipPlane = d * 4 + 100;
             cam.nearClipPlane = Mathf.Max(0.5f, d * 0.2f);
-            StripHeights(d * Mathf.Sin(Pitch * Mathf.Deg2Rad), At(x, y) + pan);
-            FxFrame(At(x, y) + pan, d);
+            StripHeights(d * Mathf.Sin(Pitch * Mathf.Deg2Rad), At(x, y) + pan + edge);
+            FxFrame(At(x, y) + pan + edge, d);
             // the see-through hole in a dungeon's overhead ceiling (Ps2Hole.cginc), round the party's middle
             var toParty = (At(x, y) + Vector3.up * 0.45f - cam.transform.position).normalized;
             Shader.SetGlobalVector("_Ps2HoleCam", cam.transform.position);

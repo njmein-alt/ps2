@@ -131,13 +131,13 @@ namespace PhantasyStar2
             snowOn = snowing; snowRate = 260; snowAge = 0;   // (a new place: the lying snow starts again)
             if (clouds == null)
             {
-                clouds = Particles("clouds", 200, 0.3f, 3);
+                clouds = Particles("clouds", 600, 0.3f, 3);   // (Uzo's thick haze: some 400 at once)
                 if (clouds != null) clouds.GetComponent<ParticleSystemRenderer>().sharedMaterial.SetFloat("_Dst", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
             }
             if (clouds != null) clouds.Clear();
             cloudsOn = cloudy;
             cloudsThick = cloudy && g.map == Ids.MAP_UZO;
-            cloudDue = cloudsThick ? 90 : 30;                // (some there from the start)
+            cloudDue = cloudsThick ? 220 : 30;                // (some there from the start)
             GlintsGiven = DustGiven = 0;
             waterMask = null; waterAround = false;
             if (mask != null && wet != null) { waterMask = mask; waterWet = wet; waterW = w; waterH = h; }
@@ -312,16 +312,16 @@ namespace PhantasyStar2
             }
             if (clouds != null && cloudsOn)
             {   // clouds drifting across above the party, as the original's dotted cloud rows slide over the view
-                cloudDue += dt * (cloudsThick ? 9f : 3f);
+                cloudDue += dt * (cloudsThick ? 20f : 3f);
                 for (; cloudDue >= 1; cloudDue--)
                 {
-                    float wide = d * Random.Range(0.22f, 0.42f), life = Random.Range(14f, 22f), drift = d * Random.Range(0.012f, 0.022f);
+                    float wide = d * Random.Range(0.22f, 0.42f) * (cloudsThick ? 1.4f : 1f), life = Random.Range(14f, 22f), drift = d * Random.Range(0.012f, 0.022f);
                     var e = new ParticleSystem.EmitParams
                     {
                         position = look + new Vector3(Random.Range(-reach, reach) * 1.4f, cloudsThick ? Random.Range(d * 0.05f, d * 0.18f) : Random.Range(d * 0.12f, d * 0.3f), Random.Range(-reach, reach) * 1.2f),
                         startLifetime = life,
                         startSize3D = new Vector3(wide, wide * Random.Range(0.2f, 0.3f), 1),
-                        startColor = new Color(0.96f, 0.93f, 0.88f, cloudsThick ? Random.Range(0.7f, 0.95f) : Random.Range(0.5f, 0.75f)),   // (the original's rows: white, browned at the edge)
+                        startColor = new Color(0.96f, 0.93f, 0.88f, cloudsThick ? Random.Range(0.8f, 1f) : Random.Range(0.5f, 0.75f)),   // (the original's rows: white, browned at the edge)
                         velocity = new Vector3(-drift, 0, Random.Range(-0.02f, 0.02f)),
                     };
                     clouds.Emit(e, 1);
