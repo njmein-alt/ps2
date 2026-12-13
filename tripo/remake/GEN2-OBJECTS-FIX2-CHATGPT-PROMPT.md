@@ -1,17 +1,17 @@
 # Prompt for ChatGPT: second fix round for the Gen 2 objects (16 still wrong)
 
 Attach `C:\Users\njmei\Pictures\gen2_objects_fix2_sheet.png` (the 16 objects' Gen 2 pictures, numbered) and,
-as an example of the camera wanted, `Gen2-object-views\42\front.png` and `Gen2-object-views\42\left.png`.
+as an example of the camera wanted, `C:\Users\njmei\Documents\Codex\2026-12-08\source-image-c-users-njmei-appdata\Gen2-object-views\42\front.png` and `C:\Users\njmei\Documents\Codex\2026-12-08\source-image-c-users-njmei-appdata\Gen2-object-views\42\left.png`.
 Paste the prompt below. Ask for **one object at a time** (four views each, plus top where asked), and check
 each before going on. Save the views as `front.png`, `left.png`, `right.png`, `back.png` (and `top.png`)
-in the object's folder under `Gen2-object-views`, replacing the old ones.
+in the object's folder under `C:\Users\njmei\Documents\Codex\2026-12-08\source-image-c-users-njmei-appdata\Gen2-object-views` (e.g. `C:\Users\njmei\Documents\Codex\2026-12-08\source-image-c-users-njmei-appdata\Gen2-object-views\07`), replacing the old ones.
 
 Done and not in this round: 35, 41, 42, 45, 46, 47 (good), and every object not listed.
 
 ---
 
-The first attached sheet shows Gen 2 pictures of 16 objects from a 16-bit-era sci-fi RPG remake, each
-numbered in its top-left corner. You have made views of these twice, and most still repeat the same
+The attached sheet, C:\Users\njmei\Pictures\gen2_objects_fix2_sheet.png, shows Gen 2 pictures of 16
+objects from a 16-bit-era sci-fi RPG remake, each numbered in its top-left corner. You have made views of these twice, and most still repeat the same
 mistake, so please read this first.
 
 **The mistake: copying the picture's camera.** Every picture on the sheet is drawn looking **down from above
@@ -19,7 +19,8 @@ at about 45 degrees**. What you see in the picture is mostly the object's **top*
 each picture is the object's front face. When a view copies the picture, it shows the top again: that is
 wrong for the front, back, left and right views.
 
-**What every view must be:** a true side view, like the two example images attached (object 42): the camera
+**What every view must be:** a true side view, like the two example images attached (C:\Users\njmei\Documents\Codex\2026-12-08\source-image-c-users-njmei-appdata\Gen2-object-views\42\front.png and
+C:\Users\njmei\Documents\Codex\2026-12-08\source-image-c-users-njmei-appdata\Gen2-object-views\42\left.png, object 42): the camera
 **level with the middle of the object**, looking straight at it horizontally. You see the side standing up,
 and the top only as a thin edge, or not at all. Think of photographing it in a museum at eye level, not from
 a balcony.
@@ -117,3 +118,5 @@ For everything, follow the same rules as before:
   front faces image-right.
 - Whole object in frame, centred, about 8% margin, its base on the same line in all four views.
 - Square images, at least 2048 x 2048, all four the same size and scale.
+
+Start with object 7: front, left, right and back.
