@@ -30,5 +30,10 @@ for f in sorted(os.listdir(work)):
                 r, g, b = px[x, y]
                 if g > 180 and b > 180 and r < 140:
                     px[x, y] = (int(r * 0.72), int(g * 0.74), int(b * 0.76))
+    if name == 'g2o_rc_reactor_c':
+        # (2026-12-14: Tripo made map 61's reactor warm grey; Gen 2 draws it green-grey, its median
+        # (115, 124, 119) against the texture's (121, 119, 111))
+        r, g, b = im.split()
+        im = Image.merge('RGB', (r.point(lambda v: int(v * 0.95)), g.point(lambda v: min(255, int(v * 1.04))), b.point(lambda v: min(255, int(v * 1.07)))))
     im.save(os.path.join(out, name + '.jpg'), quality=90)
     print(name, im.size)

@@ -63,7 +63,10 @@ SHADOW = 0.6         # how far right of an object its painted shadow may reach, 
 
 # the Motavia overworld's five town pictures, made of the towns' own building models
 # (gen_gen2_town3d.py), one box (x0 y0 x1 y1, gen2's pixels) per building drawn; the trees stay drawn
-TOWN_ICONS = {'00': [
+TOWN_ICONS = {
+    # (2026-12-14: map 61's reactor, the one machine drawn so; placed by hand like the icons)
+    '61': [('g2o_rc_reactor', 1440, 1062, 1842, 1278)],
+    '00': [
     ('g2_teal_house', 1579, 1232, 1597, 1251), ('g2_teal_house', 1639, 1232, 1657, 1251),
     ('g2_cone_tower', 1591, 1255, 1607, 1290), ('g2_cone_tower', 1626, 1255, 1641, 1290),
     ('g2_ribbed_tower', 1579, 1278, 1595, 1313), ('g2_ribbed_tower', 1609, 1278, 1625, 1313),
