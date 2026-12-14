@@ -86,8 +86,9 @@ namespace PhantasyStar2
                         {
                             // (the pictures' rows run bottom up in a texture)
                             int x = (int)F(1), y = (int)F(2), w = (int)F(3), h = (int)F(4), ay = (int)F(5);
+                            int ax = p.Length >= 8 ? (int)F(7) : 0;          // (a tall atlas goes in columns)
                             if (x < 0 || y < 0 || x + w > W || y + h > H) continue;
-                            town3DBack.SetPixels(x, H - y - h, w, h, atlas.GetPixels(0, AH - ay - h, w, h));
+                            town3DBack.SetPixels(x, H - y - h, w, h, atlas.GetPixels(ax, AH - ay - h, w, h));
                             int tw = p.Length >= 7 ? Mathf.Min(w, (int)F(6)) : w;   // (the top layer: the building's box alone)
                             if (town3DTop != null) town3DTop.SetPixels(x, H - y - h, tw, h, new Color[tw * h]);
                         }

@@ -10,7 +10,8 @@ stands. For each map with any it writes Resources/Ps2Gen2/field_NN_3d.txt and fi
 in the towns' format (ps2cs/tools/gen_gen2_town3d.py):
 
     b <model> <cx> <bottom> <width> <tall>     an object, in the engine's pixels (half gen2's)
-    p <x> <y> <w> <h> <atlas y> <top w>        a patch of the picture painted out (gen2's pixels)
+    p <x> <y> <w> <h> <atlas y> <top w> [<atlas x>]
+                                               a patch of the picture painted out (gen2's pixels)
 
 With a check folder it also saves each map with the objects found boxed (obj_det_NN.jpg) and the
 painted-out picture (obj_clean_NN.jpg).
@@ -98,6 +99,39 @@ TOWN_ICONS = {'00': [
     ('g2o_tr_tree', 2789, 2285, 2800, 2302), ('g2o_tr_tree', 2789, 2305, 2800, 2323), ('g2o_tr_tree', 2830, 2280, 2841, 2297),
     ('g2o_tr_tree', 2865, 2250, 2877, 2268), ('g2o_tr_tree', 2865, 2268, 2877, 2286),
 ]}
+
+# the overworlds' forests and mountain ranges, drawn each its own way (no one picture repeats): found
+# by colour in CELL-square cells and filled with the forest and mountain models on a jittered grid
+FILL = {'00'}
+CELL = 16
+COLUMN = 8192
+FILLS = [   # (which, model, spacing, width, tall over width), gen2's pixels
+    ('mountain', 'g2o_02_mountain', 48, 72, 84 / 88),
+    ('forest', 'g2o_03_forest', 44, 64, 88 / 94),
+]
+
+
+def fill_areas(img, taken):
+    """The forest and mountain cells (bool, one a CELL square), off what is taken already."""
+    R, G, B = (img[..., i].astype(int) for i in range(3))
+    dark = (G < 105) & (G > R + 8) & (G > B + 15)
+    pale = (R > 125) & (G > 135) & (B > 95) & (np.abs(R - G) < 45) & (B > 0.6 * G)
+    h, w = img.shape[0] // CELL, img.shape[1] // CELL
+    cells = lambda m: m[:h * CELL, :w * CELL].reshape(h, CELL, w, CELL).mean((1, 3))
+    d, p = cells(dark), cells(pale)
+    t = cells(taken > 0) > 0
+    mount = (p > 0.07) & (d > 0.15) & ~t
+    forest = (d > 0.45) & (p < 0.04) & ~t & ~cv2.dilate(mount.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool)
+    out = {}
+    for which, m in (('mountain', mount), ('forest', forest)):
+        n, lab, st, _ = cv2.connectedComponentsWithStats(m.astype(np.uint8), connectivity=4)
+        keep = np.zeros_like(m)
+        for i in range(1, n):
+            if st[i, cv2.CC_STAT_AREA] >= 4:
+                keep |= lab == i
+        out[which] = keep
+    return out
+
 
 def load(name):
     with open(os.path.join(G, f'field_{name}.png.bytes'), 'rb') as f:
@@ -187,30 +221,77 @@ for name in names:
         piece = lab == i
         if (joined[piece] > 0).any() and st[i, cv2.CC_STAT_AREA] < 4000:
             mask[cv2.dilate(piece.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0] = 255
+    fills, fill_boxes = [], []
+    if name in FILL:
+        taken = np.zeros_like(mask)
+        for s, k, x, y, w, hh in found:
+            taken[max(0, y - 8):y + hh + 8, max(0, x - 8):x + w + 8] = 255
+        areas = fill_areas(img, taken)
+        rng = np.random.default_rng(int(name.replace('_', '')) + 7)
+        every = np.zeros_like(mask)
+        for which, model, gap, size, aspect in FILLS:
+            px = np.zeros(mask.shape, bool)
+            a = areas[which]
+            px[:a.shape[0] * CELL, :a.shape[1] * CELL] = np.kron(a, np.ones((CELL, CELL), bool))
+            grow = 25 if which == 'mountain' else 1   # (a mountain's painted shadow reaches past its cells)
+            every |= cv2.dilate(px.astype(np.uint8) * 255, np.ones((grow, grow), np.uint8))
+            share = cv2.blur(px.astype(np.float32), (gap, gap))
+            for row, gy in enumerate(range(gap // 2, img.shape[0], int(gap * 0.87))):
+                for gx in range(gap // 2 + (gap // 2 if row % 2 else 0), img.shape[1], gap):
+                    cx = int(gx + rng.uniform(-0.25, 0.25) * gap)
+                    cy = int(gy + rng.uniform(-0.25, 0.25) * gap)
+                    if not (0 <= cx < img.shape[1] and 0 <= cy < img.shape[0]) or share[cy, cx] < 0.6:
+                        continue
+                    w = size * rng.uniform(0.8, 1.15)
+                    hh = w * aspect
+                    fills.append((model, int(cx - w / 2), int(cy - hh / 2), int(w), int(hh)))
+        every = cv2.dilate(every, np.ones((13, 13), np.uint8))
+        mask |= every
+        inside = cv2.bitwise_or(inside, every)
+        n, lab, st, _ = cv2.connectedComponentsWithStats(every)
+        for i in range(1, n):
+            fill_boxes.append(tuple(int(v) for v in st[i, :4]))
     inside = cv2.bitwise_or(inside, mask)
-    clean = fill(img, mask, inside)
+    donors = inside
+    if name in FILL:   # (a forest's ground is grass: not the plaza's dark floor, nor a mountain's rock)
+        grey = (img.max(2).astype(int) - img.min(2) < 28) & (img.mean(2) < 120)
+        donors = cv2.bitwise_or(inside, cv2.dilate(grey.astype(np.uint8) * 255, np.ones((9, 9), np.uint8)))
+    clean = fill(img, mask, donors)
 
-    lines, patches, ay = [], [], 0
+    # the patches, in columns no taller than COLUMN (a texture's limit is 16384)
+    entries, patches = [], []
+    def patch(x0, y0, x1, y1, topw):
+        entries.append((x0, y0, x1 - x0, y1 - y0, topw))
+        patches.append(clean[y0:y1, x0:x1])
+    lines = []
     for s, k, x, y, w, hh in sorted(found, key=lambda a: (a[3] + a[5], a[2])):
         lines.append(f'b {models.get(k, k)} {(x + w / 2) / 2:.1f} {(y + hh - 2) / 2:.1f} {w * 0.94 / 2:.1f} {(hh - 2) / 2:.1f}')
         px0, py0 = max(0, x - 4), max(0, y - 4)
         px1 = min(img.shape[1], x + w + int(w * SHADOW) + 4)
         py1 = min(img.shape[0], y + hh + 4)
-        lines.append(f'p {px0} {py0} {px1 - px0} {py1 - py0} {ay} {x + w + 4 - px0}')
-        patches.append(clean[py0:py1, px0:px1])
-        ay += py1 - py0
-    atlas = np.zeros((max(ay, 1), max(p.shape[1] for p in patches), 3), np.uint8)
-    ay = 0
-    for p in patches:
-        atlas[ay:ay + p.shape[0], :p.shape[1]] = p
-        ay += p.shape[0]
+        patch(px0, py0, px1, py1, x + w + 4 - px0)
+    for model, x, y, w, hh in fills:
+        lines.append(f'b {model} {(x + w / 2) / 2:.1f} {(y + hh - 2) / 2:.1f} {w * 0.94 / 2:.1f} {(hh - 2) / 2:.1f}')
+    for x, y, w, hh in fill_boxes:
+        patch(x, y, x + w, y + hh, w)
+    places, ax, ay, colw, tall = [], 0, 0, 0, 0
+    for (x, y, w, hh, tw), pc in zip(entries, patches):
+        if ay + hh > COLUMN:
+            ax, ay, colw = ax + colw, 0, 0
+        places.append((ax, ay))
+        line = f'p {x} {y} {w} {hh} {ay} {tw}' + (f' {ax}' if ax else '')
+        lines.append(line)
+        ay += hh; colw = max(colw, w); tall = max(tall, ay)
+    atlas = np.zeros((max(tall, 1), max(ax + colw, 1), 3), np.uint8)
+    for (px, py), pc in zip(places, patches):
+        atlas[py:py + pc.shape[0], px:px + pc.shape[1]] = pc
     Image.fromarray(atlas).save(os.path.join(G, f'field_{name}_3d.png.bytes'), 'PNG', optimize=True)
     with open(os.path.join(G, f'field_{name}_3d.txt'), 'w', newline='\n') as f:
         f.write('\n'.join(lines) + '\n')
     kinds = {}
     for a in found:
         kinds[a[1]] = kinds.get(a[1], 0) + 1
-    print(name, len(found), 'objects:', ' '.join(f'{k}x{v}' for k, v in sorted(kinds.items())), flush=True)
+    print(name, len(found), 'objects,', len(fills), 'filled:', ' '.join(f'{k}x{v}' for k, v in sorted(kinds.items())), flush=True)
 
     if check:
         os.makedirs(check, exist_ok=True)
