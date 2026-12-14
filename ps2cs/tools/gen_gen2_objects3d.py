@@ -60,6 +60,30 @@ COLOUR = 30          # most a found picture's mean colour may differ from the ob
 SHADOW = 0.6         # how far right of an object its painted shadow may reach, of its width
 
 
+# the Motavia overworld's five town pictures, made of the towns' own building models
+# (gen_gen2_town3d.py), one box (x0 y0 x1 y1, gen2's pixels) per building drawn; the trees stay drawn
+TOWN_ICONS = {'00': [
+    ('g2_teal_house', 1579, 1232, 1597, 1251), ('g2_teal_house', 1639, 1232, 1657, 1251),
+    ('g2_cone_tower', 1591, 1255, 1607, 1290), ('g2_cone_tower', 1626, 1255, 1641, 1290),
+    ('g2_ribbed_tower', 1579, 1278, 1595, 1313), ('g2_ribbed_tower', 1609, 1278, 1625, 1313),
+    ('g2_ribbed_tower', 1639, 1278, 1655, 1313),
+    ('g2_cone_tower', 2209, 1702, 2222, 1737), ('g2_cone_tower', 2259, 1703, 2272, 1738),
+    ('g2_central_tower', 2222, 1707, 2259, 1760), ('g2_stacked_tower', 2273, 1708, 2292, 1740),
+    ('g2_stacked_tower', 2189, 1732, 2209, 1771),
+    ('g2_cone_tower', 2208, 1741, 2222, 1771), ('g2_cone_tower', 2256, 1741, 2270, 1771),
+    ('g2_teal_house', 1769, 2033, 1786, 2053), ('g2_teal_house', 1786, 2033, 1803, 2053),
+    ('g2_stacked_tower', 1782, 2062, 1803, 2097), ('g2_cone_tower', 1815, 2043, 1834, 2078),
+    ('g2_ribbed_tower', 1847, 2017, 1863, 2054), ('g2_ribbed_tower', 1866, 2017, 1881, 2054),
+    ('g2_ribbed_tower', 1866, 2057, 1881, 2093),
+    ('g2_cone_tower', 1180, 2406, 1197, 2442), ('g2_cone_tower', 1207, 2406, 1225, 2442),
+    ('g2_stacked_tower', 1192, 2438, 1212, 2470), ('g2_ribbed_tower', 1174, 2443, 1188, 2480),
+    ('g2_ribbed_tower', 1216, 2443, 1231, 2480),
+    ('g2_teal_house', 1166, 2482, 1183, 2501), ('g2_teal_house', 1223, 2480, 1239, 2498),
+    ('g2_cone_tower', 2844, 2242, 2864, 2298), ('g2_teal_house', 2803, 2280, 2821, 2298),
+    ('g2_teal_house', 2803, 2303, 2821, 2323), ('g2_stacked_tower', 2834, 2311, 2854, 2353),
+    ('g2_ribbed_tower', 2797, 2320, 2812, 2356), ('g2_ribbed_tower', 2860, 2320, 2875, 2356),
+]}
+
 def load(name):
     with open(os.path.join(G, f'field_{name}.png.bytes'), 'rb') as f:
         return np.array(Image.open(io.BytesIO(f.read())).convert('RGB'))
@@ -77,6 +101,8 @@ print(len(templates), 'objects with models', flush=True)
 
 names = sorted(f[6:-4] for f in os.listdir(G) if f.startswith('field_') and f.endswith('.txt') and '_3d' not in f)
 names = [n for n in names if n not in TOWNS and os.path.exists(os.path.join(G, f'field_{n}.png.bytes'))]
+if len(sys.argv) > 3:
+    names = [n for n in names if n in sys.argv[3].split(',')]
 for name in names:
     img = load(name)
     hits = []
@@ -98,6 +124,8 @@ for name in names:
         if any(abs(x - a[2]) < min(w, a[4]) * 0.6 and abs(y - a[3]) < min(hh, a[5]) * 0.6 for a in found):
             continue
         found.append(h)
+    for m, x0, y0, x1, y1 in TOWN_ICONS.get(name, []):
+        found.append((2.0, m, x0, y0, x1 - x0, y1 - y0))
     if not found:
         continue
     # painted out: each object's own shape (GrabCut inside its box), a little wider for its outline
@@ -149,7 +177,7 @@ for name in names:
 
     lines, patches, ay = [], [], 0
     for s, k, x, y, w, hh in sorted(found, key=lambda a: (a[3] + a[5], a[2])):
-        lines.append(f'b {models[k]} {(x + w / 2) / 2:.1f} {(y + hh - 2) / 2:.1f} {w * 0.94 / 2:.1f} {(hh - 2) / 2:.1f}')
+        lines.append(f'b {models.get(k, k)} {(x + w / 2) / 2:.1f} {(y + hh - 2) / 2:.1f} {w * 0.94 / 2:.1f} {(hh - 2) / 2:.1f}')
         px0, py0 = max(0, x - 4), max(0, y - 4)
         px1 = min(img.shape[1], x + w + int(w * SHADOW) + 4)
         py1 = min(img.shape[0], y + hh + 4)
