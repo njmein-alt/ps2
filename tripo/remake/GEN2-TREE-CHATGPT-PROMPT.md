@@ -20,18 +20,10 @@ These two images are the STYLE I want (other objects from the same game, already
   C:\Users\njmei\Pictures\gen2_fix3\style_example_41_left.png
 Open them: a detailed, high-quality 3D game-asset render with clear materials.
 
-THE TREE: a single broadleaf tree about 6 m tall, about 4 m across. Copy the picture:
-- Crown: tall and rounded, egg-shaped, a little narrower at the top than in the middle, about two thirds
-  of the tree's height, coming down low over the trunk. It is built of many clusters of glossy, pointed
-  oval leaves (like a laurel or bay tree), each leaf clearly separate, bright yellow-green where the
-  light catches them and deep green in the gaps, with darker shaded pockets between clusters. A few
-  thin brown branches show between the clusters.
-- Trunk: short and sturdy, brown with soft bark lines, splitting into two or three limbs as it enters
-  the crown, a slight flare where it meets the ground. No roots spread out, no grass, no pot.
-- Colours from the picture: leaves from pale lime (#afe557) through mid green (#4e9a2a) to dark green
-  (#1f4d18); trunk mid brown (#6b4a2a).
-Do NOT: a cartoon blob crown, a pine or conifer shape, flowers or fruit, a ground patch, or any
-pattern laid over it.
+THE TREE: match the tree in the picture as closely as you possibly can: the same crown shape and
+outline, the same leaves, the same colours, the same trunk, the same proportions. Just make it smooth,
+clean and detailed, NOT pixelated: no pixel blocks, no jagged pixel edges, no dithering. (It is about
+6 m tall.) Leave out the grass, the wall and the shadow around it in the picture.
 
 Make FOUR views: front, left, right, back. Every view is a true side view: camera level with the middle
 of the tree, looking straight at it (do not copy the picture's overhead angle). The tree is roughly the
