@@ -51,6 +51,7 @@ KINDS = {
     '11': (('08', 588, 732, 722, 962), 'g2_stacked_tower'),
     '12': (('08', 442, 798, 548, 1020), 'g2_ribbed_tower'),
     '13': (('04', 740, 345, 995, 705), 'g2_central_tower'),
+    '14': (('04', 596, 268, 690, 404), 'g2o_tr_tree'),          # (the round leafy tree)
 }
 TOWNS = ['04', '05', '06', '07', '08', '09', '10', '11', '12']
 # how much of each side of a box is surely not the building (the rest is painted out whatever
