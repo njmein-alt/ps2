@@ -105,6 +105,21 @@ const jobs = [
     ['g2o_45_dais', path.join(GO, 'g2o_45.glb'), 6000],
     ['g2o_46_machine_wall', path.join(GO, 'g2o_46.glb'), 6000],
     ['g2o_47_dragon', path.join(GO, 'g2o_47.glb'), 6000],
+    // (2026-12-13: the third set; 25 and 39 redone)
+    ['g2o_07_engine_block', path.join(GO, 'g2o_07.glb'), 6000],
+    ['g2o_08_spaceship', path.join(GO, 'g2o_08.glb'), 6000],
+    ['g2o_15_stone_pillar', path.join(GO, 'g2o_15.glb'), 4000],
+    ['g2o_17_stone_post', path.join(GO, 'g2o_17.glb'), 3000],
+    ['g2o_23_machine_block', path.join(GO, 'g2o_23.glb'), 6000],
+    ['g2o_27_cabinet', path.join(GO, 'g2o_27.glb'), 4000],
+    ['g2o_28_steel_column', path.join(GO, 'g2o_28.glb'), 4000],
+    ['g2o_32_twin_capsules', path.join(GO, 'g2o_32.glb'), 6000],
+    ['g2o_33_generator', path.join(GO, 'g2o_33.glb'), 6000],
+    ['g2o_36_twin_pipes', path.join(GO, 'g2o_36.glb'), 4000],
+    ['g2o_37_red_column', path.join(GO, 'g2o_37.glb'), 4000],
+    ['g2o_38_hatch_column', path.join(GO, 'g2o_38.glb'), 4000],
+    ['g2o_43_capsule_column', path.join(GO, 'g2o_43.glb'), 5000],
+    ['g2o_44_pipe_junction', path.join(GO, 'g2o_44.glb'), 6000],
     ['o_mountain', path.join(O, '01_mountain', 'model.glb'), 6000],   // (the overworld's tubes are made in Ps2World3D)
     ['o_pines', path.join(R, '01_pines.glb'), 3000],
     ['o_dome', path.join(R, '10_dome.glb'), 4000],        // (63 on the overworld)
