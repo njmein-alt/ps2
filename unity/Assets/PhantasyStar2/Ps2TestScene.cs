@@ -298,7 +298,7 @@ namespace PhantasyStar2
                 Buttons K(string k) { var b = Buttons.None; foreach (var p in k.Split('+')) b |= (Buttons)Enum.Parse(typeof(Buttons), p, true); return b; }
                 switch (w[0])
                 {
-                    case "wait": yield return new WaitForSecondsRealtime(F(1)); break;
+                    case "wait": yield return ScriptWait(F(1)); break;
                     case "load": demo = false; LoadImage(System.IO.File.ReadAllBytes(w[1]), w[1]); front = null; naming = null; break;   // load FILE: plays on from a save image
                     case "press":
                         for (int n = w.Length > 2 ? int.Parse(w[2]) : 1; n > 0; n--)
@@ -307,7 +307,7 @@ namespace PhantasyStar2
                             scriptHeld = Buttons.None; yield return new WaitForSecondsRealtime(0.15f);
                         }
                         break;
-                    case "hold": scriptHeld = K(w[1]); yield return new WaitForSecondsRealtime(F(2)); scriptHeld = Buttons.None; break;
+                    case "hold": scriptHeld = K(w[1]); yield return ScriptWait(F(2)); scriptHeld = Buttons.None; break;
                     case "tap": yield return TapOnce(w[1]); break;
                     case "until":
                     case "mash":
@@ -376,6 +376,10 @@ namespace PhantasyStar2
         }
 
         string recordTo; int recordFrame;
+
+        /// <summary>A script wait: while recording, in game time (each frame 1/30 s then), so a 2D and a
+        /// 3D run of one script get the same keys on the same frames however fast each draws.</summary>
+        object ScriptWait(float s) => recordTo != null ? (object)new WaitForSeconds(s) : new WaitForSecondsRealtime(s);
 
         System.Collections.IEnumerator Record()
         {
