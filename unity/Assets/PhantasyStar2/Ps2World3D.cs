@@ -2018,6 +2018,7 @@ namespace PhantasyStar2
             foreach (var h in townsfolk.Values) h.used = false;
             foreach (var f in figures.Values) f.used = false;
             foreach (var p in persons.Values) p.used = false;
+            foreach (var p in props.Values) p.used = false;
             lyingUsed = 0;
         }
 
@@ -2138,6 +2139,27 @@ namespace PhantasyStar2
         readonly Dictionary<Texture, Material> spriteMats = new Dictionary<Texture, Material>();
         readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
         Material shadeMat;
+
+        sealed class PropModel { public GameObject go; public string model; public bool used; }
+        readonly Dictionary<int, PropModel> props = new Dictionary<int, PropModel>();
+
+        /// <summary>A game object (a chest) as a model standing at (x, y) on the map (px), its front at y,
+        /// `width` px wide; false where there is no such model (then it is drawn flat). Owner 2026-12-15.</summary>
+        public bool Prop(int slot, string model, float x, float y, float width)
+        {
+            if (!HasModel(model)) return false;
+            if (!props.TryGetValue(slot, out var p)) props[slot] = p = new PropModel();
+            if (p.model != model || p.go == null)
+            {
+                if (p.go != null) UnityEngine.Object.Destroy(p.go);
+                p.go = Place(model, root.transform, Gen2TownTurn, width / 32f);
+                p.model = model;
+                if (p.go == null) return false;
+            }
+            p.used = true;
+            p.go.transform.position = At(x, y);
+            return true;
+        }
 
         /// <summary>A flat figure standing at (x, y) on the map (px): part `uv` of a texture, w x h px;
         /// `still`: facing south whatever the camera's turn (a door, a chest), else facing the camera (an effect).</summary>
@@ -2737,6 +2759,7 @@ namespace PhantasyStar2
             foreach (var h in heroes) if (h?.go != null) { h.go.SetActive(h.used); if (!h.used) h.placed = false; }
             foreach (var h in townsfolk.Values) if (h.go != null) { h.go.SetActive(h.used); if (!h.used) h.placed = false; }
             foreach (var f in figures.Values) if (!f.used) { f.go.SetActive(false); f.shade.SetActive(false); }
+            foreach (var p in props.Values) if (p.go != null) p.go.SetActive(p.used);
             foreach (var p in persons.Values) if (!p.used) { p.go.SetActive(false); p.placed = false; }
             if (fogOn)
             {   // the fog of war: no one shows where it is still dark

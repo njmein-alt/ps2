@@ -2207,6 +2207,9 @@ namespace PhantasyStar2
                 if (Ps2Art.Gen2 && Ps2Gen2Fields.People(key) is Texture2D ptex)
                 {
                     int cells = Math.Max(1, sheet.frames), col = cell % cells;
+                    // the chests as models, shut or open (owner 2026-12-15)
+                    if ((key == "mota_chest" || key == "dezo_chest") &&
+                        world3D.Prop(slot, col == 0 ? "g2o_ch_closed" : "g2o_ch_open", at.x, at.y + 2, ptex.width / (float)cells / 2 * 0.9f)) continue;
                     world3D.Flat(slot, ptex, new Rect(col / (float)cells, 0, 1f / cells, 1), at.x, at.y + 2,
                                  ptex.width / (float)cells / 2, ptex.height / 2f, Array.IndexOf(Shadowed, key) >= 0, Array.IndexOf(FacesCamera, key) < 0);
                 }

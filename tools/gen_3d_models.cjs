@@ -123,6 +123,8 @@ const jobs = [
     // (2026-12-14: the towns' round leafy tree)
     ['g2o_tr_tree', path.join(GO, 'g2o_tr.glb'), 8000],
     ['g2o_rc_reactor', path.join(GO, 'g2o_rc.glb'), 12000],
+    ['g2o_ch_closed', path.join(GO, 'g2o_ch_closed.glb'), 4000],
+    ['g2o_ch_open', path.join(GO, 'g2o_ch_open.glb'), 4000],
     ['o_mountain', path.join(O, '01_mountain', 'model.glb'), 6000],   // (the overworld's tubes are made in Ps2World3D)
     ['o_pines', path.join(R, '01_pines.glb'), 3000],
     ['o_dome', path.join(R, '10_dome.glb'), 4000],        // (63 on the overworld)
