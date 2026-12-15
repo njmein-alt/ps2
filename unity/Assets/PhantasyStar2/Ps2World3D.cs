@@ -1316,7 +1316,7 @@ namespace PhantasyStar2
                 mr.sharedMaterial = mat;
                 mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 go.transform.position = At(left + cw / 2f, bottom - 2);
-                go.transform.rotation = Quaternion.Euler(90 - Pitch, Yaw, 0);
+                go.transform.rotation = Quaternion.Euler(90 - Pitch, 0, 0);
                 go.transform.localScale = new Vector3(cw / 32f, ch / 32f, 1);
                 billboards.Add(go.transform);
             }
@@ -2139,8 +2139,9 @@ namespace PhantasyStar2
         readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
         Material shadeMat;
 
-        /// <summary>A flat figure standing at (x, y) on the map (px): part `uv` of a texture, w x h px.</summary>
-        public void Flat(int slot, Texture2D tex, Rect uv, float x, float y, float w, float h, bool shadow)
+        /// <summary>A flat figure standing at (x, y) on the map (px): part `uv` of a texture, w x h px;
+        /// `still`: facing south whatever the camera's turn (a door, a chest), else facing the camera (an effect).</summary>
+        public void Flat(int slot, Texture2D tex, Rect uv, float x, float y, float w, float h, bool shadow, bool still = true)
         {
             if (tex == null) return;
             if (!figures.TryGetValue(slot, out var f))
@@ -2171,7 +2172,9 @@ namespace PhantasyStar2
             f.mr.SetPropertyBlock(block);
             f.go.SetActive(true);
             f.go.transform.position = At(x, y);
-            f.go.transform.rotation = Quaternion.Euler(90 - Pitch, Yaw, 0);
+            // (owner 2026-12-15: an object - a door, a machine - stands still as drawn, facing south;
+            // turned with the camera it looked to spin. People still face the camera.)
+            f.go.transform.rotation = Quaternion.Euler(90 - Pitch, still ? 0 : Yaw, 0);
             f.go.transform.localScale = new Vector3(w / 32f, h / 32f, 1);
             f.shade.SetActive(shadow);
             if (shadow)
@@ -2802,7 +2805,7 @@ namespace PhantasyStar2
             var toParty = (At(x, y) + Vector3.up * 0.45f - cam.transform.position).normalized;
             Shader.SetGlobalVector("_Ps2HoleCam", cam.transform.position);
             Shader.SetGlobalVector("_Ps2HoleDir", new Vector4(toParty.x, toParty.y, toParty.z, ceiling != null ? HoleSize * Fov * Mathf.Deg2Rad : 0));
-            var face = Quaternion.Euler(90 - Pitch, Yaw, 0);                  // the flat pictures face the camera
+            var face = Quaternion.Euler(90 - Pitch, 0, 0);                    // the flat pictures stand still, facing south (owner 2026-12-15)
             foreach (var b in billboards) if (b != null) b.rotation = face;
         }
 

@@ -1898,6 +1898,9 @@ namespace PhantasyStar2
             }
         }
         // the kinds of people and animals gen2 draws a shadow under (not chests, doors and the like)
+        /// <summary>The flat things that turn to face the 3D camera (effects, the scooter); the rest - doors,
+        /// chests - stand still as drawn (owner 2026-12-15: they looked to spin with the camera).</summary>
+        static readonly string[] FacesCamera = { "explosion", "pouring_water", "jet_scooter" };
         static readonly string[] Shadowed = { "young_man", "young_woman", "old_man", "child", "dezolian", "motavian",
                                               "musk_cat", "esper", "earthman" };
 
@@ -2205,14 +2208,14 @@ namespace PhantasyStar2
                 {
                     int cells = Math.Max(1, sheet.frames), col = cell % cells;
                     world3D.Flat(slot, ptex, new Rect(col / (float)cells, 0, 1f / cells, 1), at.x, at.y + 2,
-                                 ptex.width / (float)cells / 2, ptex.height / 2f, Array.IndexOf(Shadowed, key) >= 0);
+                                 ptex.width / (float)cells / 2, ptex.height / 2f, Array.IndexOf(Shadowed, key) >= 0, Array.IndexOf(FacesCamera, key) < 0);
                 }
                 else
                 {
                     float tw = sheet.img.w, th = sheet.img.h, high = sheet.cellH - sheet.padBottom;
                     int cx = cell % sheet.cols * sheet.cellW, cy = cell / sheet.cols * sheet.cellH;
                     world3D.Flat(slot, SheetTexture(sheet), new Rect(cx / tw, 1f - (cy + high) / th, sheet.cellW / tw, high / th),
-                                 at.x, at.y + Ps2Art.SpriteBottom(sheet.key), sheet.cellW, high, false);
+                                 at.x, at.y + Ps2Art.SpriteBottom(sheet.key), sheet.cellW, high, false, Array.IndexOf(FacesCamera, key) < 0);
                 }
             }
             world3D.End();
