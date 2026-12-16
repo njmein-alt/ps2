@@ -9,8 +9,9 @@ All images are PNGs, scaled up 3× or 4× with no smoothing.
 Music (the game's MUSIC option):
 - REMIX: Luke Jansen's "Phantasy Star II - Compilation Remix" (https://youtu.be/NOfNk12EP-0),
   cut into the game's tracks by `ps2cs/tools/gen_music.py`.
-- ORIGINAL: the Mega Drive music from vgmrips.net's "Phantasy Star II (W version)" VGM pack,
-  rendered by `ps2cs/tools/gen_music_md.py`.
+- ORIGINAL: the Mega Drive music from vgmrips.net's "Phantasy Star II (W version)" VGM pack by 2ch-N
+  (https://vgmrips.net/packs/composer/tokuhiko-uwabo lists it; added in release 1.189,
+  https://vgmrips.net/packs/release/1.189), rendered by `ps2cs/tools/gen_music_md.py`.
 - GEN 2: the music in the generation:2 game's own data (`assets/gen2/music`), rendered by
   `ps2cs/tools/gen_music_gen2.py`; tracks it lacks play from the remix.
 
