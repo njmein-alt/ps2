@@ -4,6 +4,16 @@ homemade video game art for a game called People Space 2 This repo is private an
 
 All images are PNGs, scaled up 3× or 4× with no smoothing. 
 
+## Credits
+
+Music (the game's MUSIC option):
+- REMIX: Luke Jansen's "Phantasy Star II - Compilation Remix" (https://youtu.be/NOfNk12EP-0),
+  cut into the game's tracks by `ps2cs/tools/gen_music.py`.
+- ORIGINAL: the Mega Drive music from vgmrips.net's "Phantasy Star II (W version)" VGM pack,
+  rendered by `ps2cs/tools/gen_music_md.py`.
+- GEN 2: the music in the generation:2 game's own data (`assets/gen2/music`), rendered by
+  `ps2cs/tools/gen_music_gen2.py`; tracks it lacks play from the remix.
+
 ## media/
 - `ps2_sizzle_reel.mp4`: 1 min 44 s demo reel (720p, landscape, title music, longer scenes), recorded in the Windows
   build (0.153): the four graphics modes side by side, 3D towns, camera turn, overworld, 3D battles,
