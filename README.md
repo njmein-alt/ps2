@@ -81,6 +81,8 @@ Handoff for making 3D models with Tripo multiview: `tripo/CHATGPT-HANDOFF.md` te
 matching views (front, left, right, back) of each of 164 objects (party, NPCs, enemies, props) in the game's style
 with more detail. `tripo/refs/` holds each object's reference crops, `tripo/objects.csv` the list.
 Generated views go in `tripo/views/` (not committed: big files).
+`tripo/tools/check_views.py <views folder>` checks a set of four views (size, white background,
+lighting, matched scale) before they go into Tripo; needs Python with Pillow and numpy.
 
 ## t/
 

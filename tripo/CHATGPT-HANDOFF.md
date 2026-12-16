@@ -1,10 +1,10 @@
 # PS2: four-view renders for Tripo (handoff for ChatGPT)
 
 ## Folder
-Everything is in `C:\Users\njmei\Documents\ps2\tripo\`.
+Everything is in `C:\Users\njmei\Documents\ps2-fresh\tripo\`.
 - References for each object: `refs\<group-code>\<object-code>\` (enlarged, unsmoothed crops of the game's own sprites, and portraits). Folder names use the first alphabetic character, with a number appended for duplicate initials.
 - The full list, with a description and notes per object: `objects.csv` (164 objects).
-- Save the four new images for each object in `C:\Users\njmei\Documents\ps2\tripo\views\<group>\<id>\` as `front.png`,
+- Save the four new images for each object in `C:\Users\njmei\Documents\ps2-fresh\tripo\views\<group>\<id>\` as `front.png`,
   `left.png`, `right.png`, `back.png`. The exact current paths are in `objects.csv`.
   All 164 folders already exist (empty). The exact full path for every file is in `objects.csv`, columns
   `save_front`, `save_left`, `save_right`, `save_back`; the references' full folder is in `reference_folder_full`.
@@ -101,7 +101,7 @@ Tripo combines the four views into one model, so they must agree:
 
 Then run the checker on the folder (needs Python with Pillow and numpy):
 ```
-python -I C:\Users\njmei\.claude\skills\tripo-figure\scripts\check_views.py C:\Users\njmei\Documents\ps2\tripo\views\<group>\<id>
+python -I C:\Users\njmei\Documents\ps2-fresh\tripo\tools\check_views.py C:\Users\njmei\Documents\ps2-fresh\tripo\views\<group>\<id>
 ```
 It checks size, white background, lighting and matched scale. Fix anything it reports by regenerating that view.
 
