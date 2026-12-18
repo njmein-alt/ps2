@@ -30,8 +30,10 @@ front and back so they agree with that top view.
 - Commander mech (`frame00-47`): the robot seen from above at an angle, facing 8 ways, firing and walking.
   `frame00` faces up (back towards the camera), `frame04` faces right, `frame08` faces down (towards the
   camera). `all_frames.png` is every frame. The black blob under the feet is a shadow: leave it out.
-- Commander jet and transport (`frame48-62`): the same commander as a jet. 48 points up, 52 right.
-  The transport is the jet carrying a unit slung beneath it (use the tank).
+- Commander jet (`frame48-62`): the same commander as a jet. 48 points up, 52 right.
+  No separate transport model: in the game the jet picks up any unit and carries it beneath, so the
+  game will hang the unit's own model under the jet model. Give the jet a small clamp or hook under
+  its belly for this.
 - Bases and scenery (`refs\bases`, `refs\scenery`): cut from the map art, seen **straight down** from
   above, with some ground round them. Model only the object, not the ground. The same base appears in
   three maps' colour schemes: use them together for the shape; for colour, use the grey-brown metal of
@@ -112,13 +114,12 @@ python -I C:\Users\njmei\Documents\ps2-fresh\tripo\tools\check_views.py C:\Users
 Nothing may touch an edge (top 0.000 or feet 0.999). Redo any view it flags.
 
 ## Objects
-Commander (`refs\commander\`): 01_commander_mech, 02_commander_jet, 03_commander_transport.
+Commander (`refs\commander\`): 01_commander_mech, 02_commander_jet. (03_commander_transport: skip, see above.)
 Units (`refs\units\`): 04_infantry, 05_fwa_motorcycle, 06_amr51d_armored_car, 07_tax52_tank, 08_sam42,
 09_st57u_boat, 10_supply_truck, 11_gmr34a_cannon. Each `_red` and `_blue`.
 What the sprites show (check against them):
 - **01 mech:** stocky humanoid robot, big shoulders, team-colour armour with yellow stripes, rifle, antenna.
 - **02 jet:** delta-wing jet with tail fins, team colours with orange/yellow stripes, blue/cyan canopy and nose.
-- **03 transport:** the jet with a unit (the tank) hanging under it on a short mount.
 - **04 infantry:** armoured soldier with a long rifle, cyan visor (see `menu_picture.png`).
 - **05 motorcycle:** armoured rider on a heavy motorcycle (see `menu_picture.png`).
 - **06 armoured car:** boxy, almost square from above, four big wheels at the corners, small gun on top.

@@ -16,7 +16,6 @@ are cut off at the frame edge or shot from too high.
 | Object (red and blue unless named) | Folder | Fix |
 |---|---|---|
 | 02 commander jet | `views\commander\02_commander_jet_*` | Blue back: nose/tail cut at the top edge, redo. Both: grey haze round the plane, background must be pure white. Keep the plane's underside on the same line in all four. |
-| 03 commander transport | `views\commander\03_commander_transport_*` | Blue front and blue left: tank touches the bottom edge (and the front touches the left edge), redo with margin. Red back: cut at the top and right edges, redo. Both: grey haze. |
 | 06 armoured car | `views\units\06_amr51d_armored_car_*` | Left and right are drawn smaller than front and back. Front and back are shot slightly from above: camera at mid height. |
 | 07 tank | `views\units\07_tax52_tank_*` | Left and right are about half the scale of front and back. |
 | 08 SAM-42 | `views\units\08_sam42_blue` | Blue left: missile tubes cut at the top edge, redo. (Red SAM is fine.) |
@@ -77,6 +76,6 @@ A dark-pixel warning on dark armour is acceptable only if the panel detail is st
 Also check by eye: same details in all four views, left view faces left, red and blue match.
 
 ## Object list still to do
-02_commander_jet, 03_commander_transport, 06_amr51d_armored_car, 07_tax52_tank, 08_sam42 (blue left only),
+02_commander_jet, 06_amr51d_armored_car, 07_tax52_tank, 08_sam42 (blue left only),
 09_st57u_boat, 10_supply_truck, 12_home_base, 13_minor_base, each red and blue.
 08_sam42_red is ready for Tripo as it is.
