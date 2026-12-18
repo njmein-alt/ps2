@@ -44,9 +44,24 @@ if os.path.exists(d + '/top.png'):
     ncol = len(np.unique(np.asarray(ti).reshape(-1, 3), axis=0))
     print(f'top.png colours {ncol} (an HD render has thousands; under 1000 = enlarged sprite, redo)')
     ok = ok and ncol >= 1000
+    # pixel-art check: snap top.png to the sprite's pixel grid; if blocky copies fit better than smooth
+    # ones, top.png is made of sprite-sized blocks (giant pixels), not a smooth render
+    sg = mask(sp, False).shape
+    a = np.asarray(Image.open(d + '/top.png').convert('RGBA')).astype(int)
+    fm = (a[..., 3] > 0) & (a[..., :3].min(2) < 240); ys, xs = np.nonzero(fm)
+    g = Image.open(d + '/top.png').convert('L').crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
+    gi = np.asarray(g).astype(float); lo = g.resize((sg[1], sg[0]), Image.BOX)
+    fit = np.abs(gi - np.asarray(lo.resize(g.size, Image.NEAREST))).mean() / max(
+        np.abs(gi - np.asarray(lo.resize(g.size, Image.BICUBIC))).mean(), 1e-6)
+    print(f'top.png pixel-grid fit {fit:.2f} (want 0.95 or more; lower = giant sprite pixels, redo smooth)')
+    ok = ok and fit >= 0.95
     tm = mask(d + '/top.png', True)
-    sm = np.asarray(Image.fromarray(mask(sp, False).astype(np.uint8) * 255).resize(
-        (tm.shape[1], tm.shape[0]), Image.NEAREST)) > 0
+    # sprite pixel steps rounded off (blur about one sprite pixel), so a smooth outline that
+    # follows the sprite's overall shape passes and copying the stair steps is not needed
+    sraw = mask(sp, False)
+    from PIL import ImageFilter
+    sm = Image.fromarray(sraw.astype(np.uint8) * 255).resize((tm.shape[1], tm.shape[0]), Image.NEAREST)
+    sm = np.asarray(sm.filter(ImageFilter.GaussianBlur(tm.shape[0] / sraw.shape[0] * 0.6))) > 127
     iou = (tm & sm).sum() / (tm | sm).sum()
     print(f'top outline vs sprite outline overlap {iou:.2f} (want 0.85 or more)')
     ok = ok and iou >= 0.85
