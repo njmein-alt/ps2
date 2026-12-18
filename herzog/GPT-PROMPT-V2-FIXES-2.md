@@ -55,7 +55,9 @@ same width; left and right the same length.
  FIVE VIEWS, in two steps. Do not start step 2 until step 1 passes.
  STEP 1 - TOP.png must MATCH THE SPRITE (size and features).
    Looking straight down, front of the vehicle at the TOP of the image, 3072 x 3072, the vehicle
-   filling about 84% of the image height. It is an HD redraw of the sprite, not a new design:
+   filling about 84% of the image height. It is an HD RENDER of the sprite in the same clean 3D
+   game-art style as the other views (smooth and detailed, NOT the sprite enlarged into pixel
+   blocks), and not a new design:
    - Same outline: scale the sprite up (nearest neighbour) to the same length, lay it over top.png -
      the outlines must line up all round (same width, same corners, same bumps and notches).
    - Same features in the same places: every part the sprite shows (turret, gun barrels, wheels or
