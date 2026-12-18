@@ -1,7 +1,7 @@
-# Herzog Zwei: four views for Tripo from the original sprites (handoff for ChatGPT)
+# Four views for Tripo from the original sprites (handoff for ChatGPT)
 
 ## Goal
-For each Herzog Zwei object below, make four studio renders (front, left side, right side, back) of a
+For each object below, make four studio renders (front, left side, right side, back) of a
 **high-quality 3D model of that object**. The model must match the original game sprite's **shape and
 colours**: the same design and colour scheme, with real detail added (armour panels, bolts, vents,
 hatches, tracks, tyres, glass, wear). The four views go into Tripo's multiview image-to-3D, so they must
