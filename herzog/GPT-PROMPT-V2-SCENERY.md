@@ -62,3 +62,32 @@ CHECK each folder and redo any view it flags:
 Then look at all four side by side (the checker cannot see a top view or a grid of small views).
 Do not touch views_v2\commander, units or bases.
 ```
+
+# Part 2: the 8 maps at maximum resolution (paste after the scenery, or on its own)
+
+```
+Remake the 8 game maps at the highest resolution you can, to get rid of the pixelation, keeping
+everything exactly where it is. Everything is in C:\Users\njmei\Documents\ps2-fresh\herzog\.
+
+The maps: maps\map0_abgrund.png ... maps\map7_oase.png, 2048 x 2048 each, seen straight down from
+above. Target: 8192 x 8192 per map (4x), crisp and detailed, no visible pixels.
+
+Because one image cannot hold that much detail, each map is already cut into 16 overlapping
+pieces: maps\pieces\<map>\r0c0.png ... r3c3.png (576 x 576 each; row r, column c). For each piece:
+- Repaint it at 4x: output exactly 2304 x 2304, the whole piece, nothing cropped or added.
+- Keep EVERY shape exactly in place: coastlines, rivers, cliffs, roads, lava, trees, rocks,
+  buildings, bases and their lights. Same layout, same colours; only the detail improves.
+  Pixel steps become smooth curves and real texture: grass blades and clumps, sand grains,
+  snow drifts, rock cracks, lava glow pattern, water ripples, metal panels and pipes, wood planks.
+- Seen straight down, flat even light, no shadows added, no perspective, no vignette, no border,
+  no text. Keep the edges of the piece matching its neighbours (the pieces overlap by 32 px at 1x).
+- Same style for all 16 pieces of one map (do them in order r0c0, r0c1, ... r3c3, and attach the
+  previous finished piece as the style guide for the next).
+Save each to maps_hd\pieces\<map>\r<r>c<c>.png (make the folders).
+
+When all 16 pieces of a map are saved, join them (it blends the overlaps):
+  python -I C:\Users\njmei\Documents\ps2-fresh\herzog\tools\hz_map_pieces.py stitch C:\Users\njmei\Documents\ps2-fresh\herzog\maps_hd\pieces C:\Users\njmei\Documents\ps2-fresh\herzog\maps_hd
+That writes maps_hd\<map>.png at 8192 x 8192. Look at it: no seams, nothing moved compared with
+maps\<map>.png. Redo any piece with a seam or a moved shape, then stitch again.
+Start with map0_abgrund; show it before doing the other 7.
+```
