@@ -4,6 +4,16 @@
 Four jobs in C:\Users\njmei\Documents\ps2-fresh\herzog\. Every file you need is listed with its
 full path. Overwrite views in place (same file name). Do not touch anything not listed.
 
+NO SHORTCUTS. These were caught in earlier rounds and the checks now catch them:
+- enlarging the sprite and calling it a render (top.png must be a smooth HD render; check_width
+  counts its colours),
+- stretching, squashing or repainting an old view instead of rendering it new (check_width
+  compares with the old views),
+- filling a map piece with a neighbouring piece or a guess instead of redrawing its own original
+  (check_map_pieces compares every piece with its original),
+- skipping a check or reporting OK without running it. Paste the real check output when done.
+Do the work one object / one piece at a time, properly. If something cannot be done, say so.
+
 GENERAL RULES (all view fixes)
 - Same bright, clean game-art style as the existing views_v2 renders.
 - One view per image, pure white background, no shadow, soft even light, dark parts dark grey.

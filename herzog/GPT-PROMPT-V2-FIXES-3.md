@@ -4,6 +4,16 @@
 Corrections from checking your work so far, in C:\Users\njmei\Documents\ps2-fresh\herzog\.
 Do these first, then carry on with GPT-PROMPT-V2-FIXES-2.md.
 
+NO SHORTCUTS. These were caught in earlier rounds and the checks now catch them:
+- enlarging the sprite and calling it a render (top.png must be a smooth HD render; check_width
+  counts its colours),
+- stretching, squashing or repainting an old view instead of rendering it new (check_width
+  compares with the old views),
+- filling a map piece with a neighbouring piece or a guess instead of redrawing its own original
+  (check_map_pieces compares every piece with its original),
+- skipping a check or reporting OK without running it. Paste the real check output when done.
+Do the work one object / one piece at a time, properly. If something cannot be done, say so.
+
 1. MAPS - 9 pieces show the wrong part of the map (their layout does not match the original piece:
    lava/rock bands in different places, craters and bases moved, blurred rectangles).
    map1_vulkan: r2c0 r3c0 r3c2 r3c3

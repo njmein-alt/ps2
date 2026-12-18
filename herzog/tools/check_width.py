@@ -4,6 +4,7 @@ python -I check_width.py <views folder> <sprite png>
 Prints the sprite's width/length, the views' front-width / side-length, and front vs back widths.
 The views should be within about 0.05 of the sprite, and front and back within 3% of each other.
 """
+import os
 import sys
 import numpy as np
 from PIL import Image
@@ -38,6 +39,11 @@ if os.path.exists(d + '/top.png'):
         if white:
             m &= a[..., :3].min(2) < 240
         ys, xs = np.nonzero(m); return m[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    # shortcut check: an enlarged sprite has only a few dozen colours and big flat blocks
+    ti = Image.open(d + '/top.png').convert('RGB')
+    ncol = len(np.unique(np.asarray(ti).reshape(-1, 3), axis=0))
+    print(f'top.png colours {ncol} (an HD render has thousands; under 1000 = enlarged sprite, redo)')
+    ok = ok and ncol >= 1000
     tm = mask(d + '/top.png', True)
     sm = np.asarray(Image.fromarray(mask(sp, False).astype(np.uint8) * 255).resize(
         (tm.shape[1], tm.shape[0]), Image.NEAREST)) > 0
@@ -45,4 +51,24 @@ if os.path.exists(d + '/top.png'):
     print(f'top outline vs sprite outline overlap {iou:.2f} (want 0.85 or more)')
     ok = ok and iou >= 0.85
 ok = ok and abs(got - want) <= 0.05 and abs(f[0] - b[0]) <= 0.03 * f[0] and abs(l[0] - r[0]) <= 0.03 * l[0]
-print('OK' if ok else 'FIX: width/length or front/back or left/right widths do not match')
+# shortcut check: a view that is the old committed view stretched or squashed is not a new render
+import subprocess
+for v in ('front', 'back', 'left', 'right'):
+    try:
+        old = subprocess.run(['git', 'show', f'HEAD:herzog/{os.path.relpath(d, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))).replace(os.sep, "/")}/{v}.png'],
+                             capture_output=True, check=True, cwd=os.path.dirname(os.path.abspath(__file__))).stdout
+    except Exception:
+        continue
+    import io
+    def norm(im):
+        a = np.asarray(im.convert('L')).astype(float); m = a < 240
+        ys, xs = np.nonzero(m); a = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+        a = np.asarray(Image.fromarray(a.astype(np.uint8)).resize((256, 128))).astype(float); return a - a.mean()
+    a, b = norm(Image.open(io.BytesIO(old))), norm(Image.open(d + f'/{v}.png'))
+    if a.std() and b.std():
+        c = (a * b).sum() / np.sqrt((a * a).sum() * (b * b).sum())
+        same = Image.open(io.BytesIO(old)).tobytes() == Image.open(d + f'/{v}.png').tobytes()
+        if not same and c > 0.97:
+            print(f'{v}.png looks like the old {v}.png stretched (match {c:.2f}): render it new')
+            ok = False
+print('OK' if ok else 'FIX: see the lines above')
