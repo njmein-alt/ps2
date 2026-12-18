@@ -25,5 +25,12 @@ l, r = box(d + '/left.png', True), box(d + '/right.png', True)
 want, got = s[0] / s[1], f[0] / l[0]
 print(f'sprite width/length {want:.2f}   views front/side {got:.2f}   '
       f'front {f[0]} back {b[0]} left {l[0]} right {r[0]} px')
-ok = abs(got - want) <= 0.05 and abs(f[0] - b[0]) <= 0.03 * f[0] and abs(l[0] - r[0]) <= 0.03 * l[0]
+ok = True
+import os
+if os.path.exists(d + '/top.png'):
+    t = box(d + '/top.png', True); tr = t[0] / t[1]
+    print(f'top view width/length {tr:.2f}   front/top width {f[0] / t[0]:.2f}, side/top length {l[0] / t[1]:.2f} '
+          f'(these two should match)')
+    ok = abs(tr - want) <= 0.05 and abs(f[0] / t[0] - l[0] / t[1]) <= 0.05
+ok = ok and abs(got - want) <= 0.05 and abs(f[0] - b[0]) <= 0.03 * f[0] and abs(l[0] - r[0]) <= 0.03 * l[0]
 print('OK' if ok else 'FIX: width/length or front/back or left/right widths do not match')

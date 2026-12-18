@@ -15,7 +15,8 @@ GENERAL RULES (all view fixes)
   #00006D, highlights light blue #006DFF. Yellow #FFFF00 stripes, greys #6D6D48 / #B6B691.
 - Red first. Blue = exact repaint of the accepted red views (red -> blue as above, nothing else
   changes).
-- After each set run BOTH checks and redo anything they flag:
+- After each set run BOTH checks and redo anything they flag (check_width also compares top.png
+  with the sprite when it is there):
     python -I C:\Users\njmei\Documents\ps2-fresh\tripo\tools\check_views.py <views folder>
     python -I C:\Users\njmei\Documents\ps2-fresh\herzog\tools\check_width.py <views folder> <sprite png>
   (check_width only for job 1.)
@@ -49,8 +50,17 @@ same width; left and right the same length.
  C:\Users\njmei\Documents\ps2-fresh\herzog\views_v2\units\11_gmr34a_cannon_red
      sprite C:\Users\njmei\Documents\ps2-fresh\herzog\refs\units\11_gmr34a_cannon_red\heading0.png    0.76 -> 0.86
  For each: attach the sprite's whole folder (all headingN / frameN images, menu_picture.png if
- there), and the current four views as the guide for style and details. Make the FRONT view first
- at the new width, then left/right/back at exactly the same scale.
+ there), and the current four views as the guide for style and details.
+ FIVE VIEWS, in this order:
+  a) TOP.png first - looking straight down from above, front of the vehicle pointing to the TOP of
+     the image, 3072 x 3072, the vehicle filling about 84% of the image height. This is a detailed
+     HD redraw of the sprite: same outline, same width/length, same parts in the same places
+     (lay it over the sprite scaled to the same length - the outlines must match).
+  b) FRONT, then LEFT, RIGHT, BACK, built from top.png: front/back width = top.png's width, left/right
+     length = top.png's length, all at exactly the same scale.
+ top.png is only for checking proportions (Tripo uses the other four), but keep it in the folder.
+ Also make top.png for the motorcycle and cannon (their proportions are already right) so every
+ vehicle has one.
  (The motorcycle is already right: do not change it.)
 
 JOB 2. SNOW TREE - redo LEFT and RIGHT only.
