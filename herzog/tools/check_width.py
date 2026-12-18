@@ -32,5 +32,17 @@ if os.path.exists(d + '/top.png'):
     print(f'top view width/length {tr:.2f}   front/top width {f[0] / t[0]:.2f}, side/top length {l[0] / t[1]:.2f} '
           f'(these two should match)')
     ok = abs(tr - want) <= 0.05 and abs(f[0] / t[0] - l[0] / t[1]) <= 0.05
+    # outline match: sprite silhouette scaled to top.png's box, overlap (IoU) of the two masks
+    def mask(p, white):
+        a = np.asarray(Image.open(p).convert('RGBA')).astype(int); m = a[..., 3] > 0
+        if white:
+            m &= a[..., :3].min(2) < 240
+        ys, xs = np.nonzero(m); return m[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    tm = mask(d + '/top.png', True)
+    sm = np.asarray(Image.fromarray(mask(sp, False).astype(np.uint8) * 255).resize(
+        (tm.shape[1], tm.shape[0]), Image.NEAREST)) > 0
+    iou = (tm & sm).sum() / (tm | sm).sum()
+    print(f'top outline vs sprite outline overlap {iou:.2f} (want 0.85 or more)')
+    ok = ok and iou >= 0.85
 ok = ok and abs(got - want) <= 0.05 and abs(f[0] - b[0]) <= 0.03 * f[0] and abs(l[0] - r[0]) <= 0.03 * l[0]
 print('OK' if ok else 'FIX: width/length or front/back or left/right widths do not match')

@@ -51,16 +51,28 @@ same width; left and right the same length.
      sprite C:\Users\njmei\Documents\ps2-fresh\herzog\refs\units\11_gmr34a_cannon_red\heading0.png    0.76 -> 0.86
  For each: attach the sprite's whole folder (all headingN / frameN images, menu_picture.png if
  there), and the current four views as the guide for style and details.
- FIVE VIEWS, in this order:
-  a) TOP.png first - looking straight down from above, front of the vehicle pointing to the TOP of
-     the image, 3072 x 3072, the vehicle filling about 84% of the image height. This is a detailed
-     HD redraw of the sprite: same outline, same width/length, same parts in the same places
-     (lay it over the sprite scaled to the same length - the outlines must match).
-  b) FRONT, then LEFT, RIGHT, BACK, built from top.png: front/back width = top.png's width, left/right
-     length = top.png's length, all at exactly the same scale.
- top.png is only for checking proportions (Tripo uses the other four), but keep it in the folder.
- Also make top.png for the motorcycle and cannon (their proportions are already right) so every
- vehicle has one.
+ FIVE VIEWS, in two steps. Do not start step 2 until step 1 passes.
+ STEP 1 - TOP.png must MATCH THE SPRITE (size and features).
+   Looking straight down, front of the vehicle at the TOP of the image, 3072 x 3072, the vehicle
+   filling about 84% of the image height. It is an HD redraw of the sprite, not a new design:
+   - Same outline: scale the sprite up (nearest neighbour) to the same length, lay it over top.png -
+     the outlines must line up all round (same width, same corners, same bumps and notches).
+   - Same features in the same places: every part the sprite shows (turret, gun barrels, wheels or
+     tracks, pontoons, cab, canopy, wings, fins, missile pods, lights, yellow and blue marks) at the
+     same position, same size and same colour as in the sprite. Nothing added that changes the
+     outline, nothing left out.
+   - Save the overlay too, as top_overlay.png (sprite at 50% over top.png), so it can be checked.
+ STEP 2 - FRONT, LEFT, RIGHT, BACK must be CONSISTENT WITH TOP.png and with each other.
+   All four at exactly the same scale as each other:
+   - Front and back width = top.png's width; left and right length = top.png's length (same ratio).
+   - Every feature sits where top.png puts it: e.g. if the turret is 40% back from the nose in
+     top.png it is 40% back in the side views; wheels, pods, fins, pontoons at the same spots along
+     the length and across the width.
+   - Front and back show the same parts left-right; left and right are mirror images in shape (only
+     markings may differ); same height, same ground line in all four.
+ top.png is for proportions only (Tripo uses the other four), but keep it and top_overlay.png in the
+ folder. Also make top.png for the motorcycle and cannon (their proportions are already right) so
+ every vehicle has one.
  (The motorcycle is already right: do not change it.)
 
 JOB 2. SNOW TREE - redo LEFT and RIGHT only.
