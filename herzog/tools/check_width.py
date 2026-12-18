@@ -1,0 +1,29 @@
+"""Compare a four-view set's width/length with its sprite's (seen from above).
+
+python -I check_width.py <views folder> <sprite png>
+Prints the sprite's width/length, the views' front-width / side-length, and front vs back widths.
+The views should be within about 0.05 of the sprite, and front and back within 3% of each other.
+"""
+import sys
+import numpy as np
+from PIL import Image
+
+
+def box(p, white):
+    a = np.asarray(Image.open(p).convert('RGBA')).astype(int)
+    m = a[..., 3] > 0
+    if white:
+        m &= a[..., :3].min(2) < 240
+    ys, xs = np.nonzero(m)
+    return xs.max() - xs.min() + 1, ys.max() - ys.min() + 1
+
+
+d, sp = sys.argv[1].rstrip('\\/'), sys.argv[2]
+s = box(sp, False)
+f, b = box(d + '/front.png', True), box(d + '/back.png', True)
+l, r = box(d + '/left.png', True), box(d + '/right.png', True)
+want, got = s[0] / s[1], f[0] / l[0]
+print(f'sprite width/length {want:.2f}   views front/side {got:.2f}   '
+      f'front {f[0]} back {b[0]} left {l[0]} right {r[0]} px')
+ok = abs(got - want) <= 0.05 and abs(f[0] - b[0]) <= 0.03 * f[0] and abs(l[0] - r[0]) <= 0.03 * l[0]
+print('OK' if ok else 'FIX: width/length or front/back or left/right widths do not match')
