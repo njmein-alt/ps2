@@ -24,9 +24,10 @@ black, white unchanged).
                                  for the two parts and menu_picture.png for the side profile.
  3. 08_sam42                     tracked launcher, two pairs of big grey/white missile tubes lying
                                  along its length (NOT raised), team-colour hull, small cab at front.
- 4. 09_st57u_boat                twin-hull boat/hovercraft, curved grey bow skirt, low hull, small
-                                 turret on top; see menu_picture.png. White/silver hull with
-                                 team-colour stripes as in the sprites.
+ 4. 09_st57u_boat                armed catamaran gunboat, NOT a hovercraft: two long narrow grey/
+                                 white hulls (pontoons) side by side, a team-colour deck and cabin
+                                 between them, a curved grey rail at the bow, a turret with one long
+                                 barrel. Sits low in the water; no skirt, no air cushion.
  5. 10_supply_truck              white and light-grey cargo body, team-colour cab at the front with
                                  lights, big wheels. Futuristic and clean, not a real army truck.
  6. 11_gmr34a_cannon             round team-colour base on a low mount, two long light-grey barrels

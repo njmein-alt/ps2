@@ -125,7 +125,9 @@ What the sprites show (check against them):
 - **06 armoured car:** boxy, almost square from above, four big wheels at the corners, small gun on top.
 - **07 tank:** tracked hull, grey tracks, round turret in the middle with one long barrel.
 - **08 SAM-42:** tracked launcher with two pairs of big grey/white missile tubes along its length.
-- **09 boat:** twin-hull boat/hovercraft with a curved grey bow skirt and a turret.
+- **09 boat:** armed catamaran gunboat (NOT a hovercraft): two long narrow grey/white hulls
+  (pontoons) side by side, a team-colour deck and cabin between them, a curved grey rail at the bow,
+  a turret with one long barrel. Sits low in the water; no skirt, no air cushion.
 - **10 supply truck:** white and grey cargo body, team-colour cab at the front and lights.
 - **11 GMR-34A cannon:** round team-colour base with two long grey barrels pointing forward.
 Bases (`refs\bases\`): 12_home_base, 13_minor_base, each `_red` and `_blue`.
