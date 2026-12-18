@@ -13,15 +13,16 @@ GENERAL RULES (all view fixes)
 - Team colours, exactly: RED team main #FF0000, shading #B60000 / #6D0000, highlights orange
   #FF6D00. BLUE team main #0000FF (pure, deep blue: not sky blue, not violet), shading #0000B6 /
   #00006D, highlights light blue #006DFF. Yellow #FFFF00 stripes, greys #6D6D48 / #B6B691.
-- Red first. Blue = exact repaint of the accepted red views (red -> blue as above, nothing else
-  changes).
+- RED: render every view as a NEW image from scratch (do not edit, stretch or paint over the old
+  views - use them only as a style and detail guide). BLUE: a colour-only edit of the accepted
+  red images (red -> blue as above; no shape, part or detail changes), including top.png.
 - After each set run BOTH checks and redo anything they flag (check_width also compares top.png
   with the sprite when it is there):
     python -I C:\Users\njmei\Documents\ps2-fresh\tripo\tools\check_views.py <views folder>
     python -I C:\Users\njmei\Documents\ps2-fresh\herzog\tools\check_width.py <views folder> <sprite png>
   (check_width only for job 1.)
 
-JOB 1. VEHICLES TOO NARROW - redo ALL FOUR views, red then blue.
+JOB 1. VEHICLES TOO NARROW - render all views NEW (red), then colour-edit to blue.
 Measured: the views are much narrower than the sprites (and the 3D models copied that). Seen from
 above, each must have the sprite's width/length. Keep each vehicle's length, height, parts and
 details; make the body, wheels/tracks spacing and wings WIDER to match. Front and back must show the
