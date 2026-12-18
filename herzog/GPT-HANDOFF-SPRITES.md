@@ -10,7 +10,9 @@ agree with each other exactly.
 ## Folders
 Everything is in `C:\Users\njmei\Documents\ps2-fresh\herzog\`.
 - Sprites for each object (the references): `C:\Users\njmei\Documents\ps2-fresh\herzog\refs\<group>\<id>\`
-  (groups `commander`, `units`). These are the game's own sprites, 8x enlarged, transparent background.
+  (groups `commander`, `units`, `bases`, `scenery`). These are the game's own sprites (8x enlarged,
+  transparent background) and pieces cut from its map art (4x enlarged).
+- Whole maps, for context: `C:\Users\njmei\Documents\ps2-fresh\herzog\maps\`.
 - Object names and descriptions: `C:\Users\njmei\Documents\ps2-fresh\herzog\objects.csv`.
 - Save the new views to `C:\Users\njmei\Documents\ps2-fresh\herzog\views_v2\<group>\<id>\` as
   `front.png`, `left.png`, `right.png`, `back.png` (make the folder if it is missing).
@@ -30,6 +32,10 @@ front and back so they agree with that top view.
   camera). `all_frames.png` is every frame. The black blob under the feet is a shadow: leave it out.
 - Commander jet and transport (`frame48-62`): the same commander as a jet. 48 points up, 52 right.
   The transport is the jet carrying a unit slung beneath it (use the tank).
+- Bases and scenery (`refs\bases`, `refs\scenery`): cut from the map art, seen **straight down** from
+  above, with some ground round them. Model only the object, not the ground. The same base appears in
+  three maps' colour schemes: use them together for the shape; for colour, use the grey-brown metal of
+  the `map0_abgrund` picture, with the team lights described below.
 
 ## Colours (exact, from the game's palettes)
 Each object comes in a red team and a blue team version. Same sculpt, only the team colours change.
@@ -121,4 +127,24 @@ What the sprites show (check against them):
 - **09 boat:** twin-hull boat/hovercraft with a curved grey bow skirt and a turret.
 - **10 supply truck:** white and grey cargo body, team-colour cab at the front and lights.
 - **11 GMR-34A cannon:** round team-colour base with two long grey barrels pointing forward.
-Bases (12, 13) have no sprites (they are part of the map art): leave them out of this pass.
+Bases (`refs\bases\`): 12_home_base, 13_minor_base, each `_red` and `_blue`.
+- **12 home base (HQ):** a big square fortress, 5 x 5 map blocks: four round armoured domes with
+  slit windows at the corners, a central core with a glowing gem, pipe-covered machinery between them,
+  ramps on all four sides. Low and wide (about a third as tall as it is wide). Grey-brown metal; red
+  team: red/orange lights and a yellow core; blue team: cyan/blue lights and a green core.
+- **13 minor base (outpost):** a smaller square bunker, 3 x 3 blocks: a central dome with a glass
+  window, two dark slots either side, machinery round it, a coloured light bar at each corner. Red team:
+  red/orange corner lights; blue team: cyan-blue corner lights.
+
+Scenery (`refs\scenery\`), one colour only (no team versions), optional, after the rest:
+- **14 tree:** a round leafy tree, bright green crown (oasis map).
+- **15 snow tree:** a round bush or small tree covered in snow, dark branches showing.
+- **16 crater:** a volcanic crater: a raised ring of dark red rock round a pool of glowing orange lava.
+  Square base, about 4 x 4 blocks.
+- **17 bridge:** a wooden plank bridge with two grey rails, spanning a chasm (model the bridge only).
+- **18 boulders:** a cluster of round brown boulders (model about 8 of them on a flat patch).
+- **19 coil building:** a city building: two big rounded blocks with nested ribbed rings on top,
+  joined by a flat grey bridge section (city map).
+- **20 pipe hall:** a long city building: rows of ribbed pipes and domes either side of a long grey
+  central walkway (city map).
+For scenery and bases use the folder name as the id, e.g. `views_v2\scenery\14_tree_oase\`.
