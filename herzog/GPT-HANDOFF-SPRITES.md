@@ -60,8 +60,8 @@ For each object, one view per request, in this order: front, left, right, back.
 ## Prompt (one per view)
 
 ```
-The attached images are the original sprites for [NAME] from the Sega Mega Drive game Herzog Zwei
-(1989): [DESCRIPTION]. The sprites are top-down views from the game, enlarged. heading0 points up
+The attached images are the original sprites for [NAME]: [DESCRIPTION]. The sprites are
+top-down views from a video game, enlarged. heading0 points up
 (front at the top), heading4 points right. [If a menu_picture is attached: it is a 3/4 side view.]
 (If a render is attached first: it is the accepted front view of the same model; match it exactly.)
 
