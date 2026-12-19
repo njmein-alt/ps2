@@ -1,4 +1,4 @@
-# Herzog Zwei sprites (from the disassembly)
+# Sprites (from the disassembly)
 
 Made by `herzog/tools/hz_sprites.py` from the disassembly's `asm/data/SpriteTiles.bin` and
 `asm/data/MechFrames.bin`, with the game's own team palettes (GamePalettes line 2 = red, line 3 = blue).

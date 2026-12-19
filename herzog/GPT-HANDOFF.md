@@ -1,4 +1,4 @@
-# Herzog Zwei: fix the remaining four-view sets for Tripo (handoff for ChatGPT)
+# Fix the remaining four-view sets for Tripo (handoff for ChatGPT)
 
 ## Folder
 Everything is in `C:\Users\njmei\Documents\ps2-fresh\herzog\`.
@@ -44,7 +44,7 @@ For each view to fix, one request:
 ## Prompt (one per view)
 
 ```
-The attached images are four-view studio renders of [NAME] from Herzog Zwei: [DESCRIPTION from objects.csv].
+The attached images are four-view studio renders of [NAME] from a 16-bit strategy game: [DESCRIPTION from objects.csv].
 The first images are accepted views of the same object; match their design, colours and details exactly.
 
 Make a new [FRONT / LEFT SIDE / RIGHT SIDE / BACK] view of exactly the same object.

@@ -1,8 +1,10 @@
-# Fixes, round 4 (paste into ChatGPT): smooth vehicles, not pixel art
+# Fixes, round 4 (paste into ChatGPT): smooth vehicles and maps, not pixel art
 
 ```
-One job in C:\Users\njmei\Documents\ps2-fresh\herzog\. Every file you need is listed with its full
+Two jobs in C:\Users\njmei\Documents\ps2-fresh\herzog\. Every file you need is listed with its full
 path. Overwrite views in place (same file name). Do not touch anything not listed.
+
+JOB 1. VEHICLES
 
 WHAT IS WRONG
 The vehicle views have the right sizes now, but they copy the sprite's PIXELS as if they were the
@@ -74,6 +76,36 @@ BLUE main #0000FF (pure deep blue: not sky blue, not violet), shading #0000B6 / 
 highlights light blue #006DFF. Yellow #FFFF00 stripes, greys #6D6D48 / #B6B691. Dark parts dark
 grey, never black (the blue jet back.png was 41% near-black last time).
 
-When done, add a line per vehicle to C:\Users\njmei\Documents\ps2-fresh\herzog\progress.md with the
+JOB 2. MAPS 1 TO 7: REPAINT THEM (after job 1)
+ map1_vulkan, map2_loch, map3_strand, map4_stadt, map5_eisfrei, map6_waldung, map7_oase.
+ WRONG NOW: nearly all pieces are the old pixels enlarged and filtered. Up close they are noisy
+ speckle, not terrain. map0_abgrund was really repainted: leave it alone and use it as the guide.
+ WANTED: smooth, high-definition painted terrain, as if the place were painted or photographed from
+ straight above and the original were a tiny, low-resolution picture of it.
+ - The speckle in the original only stands for a material. Do not copy or sharpen the dots. Paint
+   the material: lava = glowing molten flow with dark crust; volcanic rock = ridges and cracks;
+   water = soft ripples and shallows; sand = fine grain and gentle ripples; snow and ice = smooth
+   drifts and facets; grass and forest = clumps, leaves and tree crowns; dirt = earth and stones;
+   city = clean metal panels, pipes, roads and lights with crisp straight edges.
+ - Coastlines, cliffs, riverbanks and tree edges: smooth natural curves, no pixel steps.
+ - KEEP every shape where it is: coasts, rivers, cliffs, roads, rocks, trees, buildings, bases.
+   Same size, same place, same average colours. Nothing added, nothing left out.
+ - Straight down, flat even light, no perspective, no border, no text.
+ - No filters, upscalers or sharpening: every piece is a NEW image made from its own original.
+ Paths, for each piece r0c0 ... r3c3:
+   Original (576 x 576):   C:\Users\njmei\Documents\ps2-fresh\herzog\maps\pieces\<map>\r<r>c<c>.png
+   Output (2304 x 2304):   C:\Users\njmei\Documents\ps2-fresh\herzog\maps_hd\pieces\<map>\r<r>c<c>.png
+   Quality guide:          C:\Users\njmei\Documents\ps2-fresh\herzog\maps_hd\pieces\map0_abgrund\r1c1.png
+ Attach the original, the quality guide and the finished neighbour pieces. Pieces overlap their
+ neighbours by 32 px in the original (128 px in the output): the overlap must match.
+ FIRST make only map1_vulkan r0c0 and show it. Wait for the user's OK before making the rest.
+ After each map, run and fix until ALL OK, then stitch:
+   python -I C:\Users\njmei\Documents\ps2-fresh\herzog\tools\check_map_pieces.py <map>
+   python -I C:\Users\njmei\Documents\ps2-fresh\herzog\tools\hz_map_pieces.py stitch C:\Users\njmei\Documents\ps2-fresh\herzog\maps_hd\pieces C:\Users\njmei\Documents\ps2-fresh\herzog\maps_hd
+ The check now also measures "enlargement": above 0.90 means the old pixels were only enlarged. If
+ a properly repainted piece still fails, say so; do not move shapes or add noise to pass.
+ Then look at maps_hd\<map>.png next to maps\<map>.png: no seams, nothing moved.
+
+When done, add a line per vehicle and per map to C:\Users\njmei\Documents\ps2-fresh\herzog\progress.md with the
 pasted check results.
 ```

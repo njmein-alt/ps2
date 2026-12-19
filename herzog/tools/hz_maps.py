@@ -1,4 +1,4 @@
-"""Herzog Zwei map decoder: LZW (Unix compress 4.0, 9-12 bits, CLEAR 256) + ARC RLE90, as LZW_Unpack in hz.asm.
+"""Map decoder: LZW (Unix compress 4.0, 9-12 bits, CLEAR 256) + ARC RLE90, as LZW_Unpack in hz.asm.
 Renders each map (64 x 64 blocks of 4 x 4 tiles) with its MapPalettes line, plus each map's block catalogue.
 usage: hz_maps.py <asm dir> <out dir>"""
 import os, sys

@@ -1,4 +1,4 @@
-"""Herzog Zwei sprite extractor: reads SpriteTiles.bin / MechFrames.bin from the disassembly,
+"""Sprite extractor: reads SpriteTiles.bin / MechFrames.bin from the disassembly,
 uses GamePalettes lines 2 (P1, red) and 3 (P2, blue) and UnitDirTable layout from hz.asm.
 usage: hz_sprites.py <asm dir> <out dir>"""
 import os, sys
