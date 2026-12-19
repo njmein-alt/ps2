@@ -1,7 +1,7 @@
 """Cut the 8 decoded maps into overlapping pieces for an HD repaint, and stitch repainted pieces back.
 
-cut:    python -I hz_map_pieces.py cut    <herzog/maps> <herzog/maps/pieces>
-stitch: python -I hz_map_pieces.py stitch <herzog/maps_hd/pieces> <herzog/maps_hd>
+cut:    python -I hz_map_pieces.py cut    <mecha/maps> <mecha/maps/pieces>
+stitch: python -I hz_map_pieces.py stitch <mecha/maps_hd/pieces> <mecha/maps_hd>
 
 Each map is 2048 x 2048 (64 x 64 blocks of 32 px). It is cut into a 4 x 4 grid of 512 px cells;
 each piece is its cell plus OV px of the neighbours on every side (filled with edge pixels at the

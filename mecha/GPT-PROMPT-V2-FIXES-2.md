@@ -1,7 +1,7 @@
 # Fixes, round 2 (paste into ChatGPT)
 
 ```
-Four jobs in C:\Users\njmei\Documents\ps2-fresh\herzog\. Every file you need is listed with its
+Four jobs in C:\Users\njmei\Documents\ps2-fresh\mecha\. Every file you need is listed with its
 full path. Overwrite views in place (same file name). Do not touch anything not listed.
 
 NO SHORTCUTS. These were caught in earlier rounds and the checks now catch them:
@@ -29,7 +29,7 @@ GENERAL RULES (all view fixes)
 - After each set run BOTH checks and redo anything they flag (check_width also compares top.png
   with the sprite when it is there):
     python -I C:\Users\njmei\Documents\ps2-fresh\tripo\tools\check_views.py <views folder>
-    python -I C:\Users\njmei\Documents\ps2-fresh\herzog\tools\check_width.py <views folder> <sprite png>
+    python -I C:\Users\njmei\Documents\ps2-fresh\mecha\tools\check_width.py <views folder> <sprite png>
   (check_width only for job 1.)
 
 JOB 1. VEHICLES TOO NARROW - render all views NEW (red), then colour-edit to blue.
@@ -39,27 +39,27 @@ details; make the body, wheels/tracks spacing and wings WIDER to match. Front an
 same width; left and right the same length.
 
  object (views folder = views_v2\...\<id>_red, then _blue)        sprite (top view)          width/length now -> must be
- C:\Users\njmei\Documents\ps2-fresh\herzog\views_v2\commander\02_commander_jet_red
-     sprite C:\Users\njmei\Documents\ps2-fresh\herzog\refs\commander\02_commander_jet_red\frame48.png   0.47 -> 0.94
+ C:\Users\njmei\Documents\ps2-fresh\mecha\views_v2\commander\02_commander_jet_red
+     sprite C:\Users\njmei\Documents\ps2-fresh\mecha\refs\commander\02_commander_jet_red\frame48.png   0.47 -> 0.94
      Broad delta wing, tips reaching out to 0.94 x the length, swept back to the tail; two small
      canted tail fins near the wing roots; flatter: height about 0.25 x length (now 0.42), lower
      smaller fin. Keep the long nose and blue/cyan canopy, the two grey gun pods, the belly mount.
      Also see frame49-57 in the same folder (other angles).
- C:\Users\njmei\Documents\ps2-fresh\herzog\views_v2\units\09_st57u_boat_red
-     sprite C:\Users\njmei\Documents\ps2-fresh\herzog\refs\units\09_st57u_boat_red\heading0_hull.png  0.40 -> 0.76
+ C:\Users\njmei\Documents\ps2-fresh\mecha\views_v2\units\09_st57u_boat_red
+     sprite C:\Users\njmei\Documents\ps2-fresh\mecha\refs\units\09_st57u_boat_red\heading0_hull.png  0.40 -> 0.76
      The two pontoon hulls further apart, the deck between them wider.
- C:\Users\njmei\Documents\ps2-fresh\herzog\views_v2\units\10_supply_truck_red
-     sprite C:\Users\njmei\Documents\ps2-fresh\herzog\refs\units\10_supply_truck_red\heading0.png     0.48 -> 0.78
- C:\Users\njmei\Documents\ps2-fresh\herzog\views_v2\units\07_tax52_tank_red
-     sprite C:\Users\njmei\Documents\ps2-fresh\herzog\refs\units\07_tax52_tank_red\heading0_hull.png  0.57 -> 0.90
+ C:\Users\njmei\Documents\ps2-fresh\mecha\views_v2\units\10_supply_truck_red
+     sprite C:\Users\njmei\Documents\ps2-fresh\mecha\refs\units\10_supply_truck_red\heading0.png     0.48 -> 0.78
+ C:\Users\njmei\Documents\ps2-fresh\mecha\views_v2\units\07_tax52_tank_red
+     sprite C:\Users\njmei\Documents\ps2-fresh\mecha\refs\units\07_tax52_tank_red\heading0_hull.png  0.57 -> 0.90
      A wide, squat hull; tracks far apart; turret stays round in the middle.
- C:\Users\njmei\Documents\ps2-fresh\herzog\views_v2\units\08_sam42_red
-     sprite C:\Users\njmei\Documents\ps2-fresh\herzog\refs\units\08_sam42_red\heading0.png           0.65 -> 0.84
- C:\Users\njmei\Documents\ps2-fresh\herzog\views_v2\units\06_amr51d_armored_car_red
-     sprite C:\Users\njmei\Documents\ps2-fresh\herzog\refs\units\06_amr51d_armored_car_red\heading0.png 0.84 -> 1.00
+ C:\Users\njmei\Documents\ps2-fresh\mecha\views_v2\units\08_sam42_red
+     sprite C:\Users\njmei\Documents\ps2-fresh\mecha\refs\units\08_sam42_red\heading0.png           0.65 -> 0.84
+ C:\Users\njmei\Documents\ps2-fresh\mecha\views_v2\units\06_amr51d_armored_car_red
+     sprite C:\Users\njmei\Documents\ps2-fresh\mecha\refs\units\06_amr51d_armored_car_red\heading0.png 0.84 -> 1.00
      Almost square from above.
- C:\Users\njmei\Documents\ps2-fresh\herzog\views_v2\units\11_gmr34a_cannon_red
-     sprite C:\Users\njmei\Documents\ps2-fresh\herzog\refs\units\11_gmr34a_cannon_red\heading0.png    0.76 -> 0.86
+ C:\Users\njmei\Documents\ps2-fresh\mecha\views_v2\units\11_gmr34a_cannon_red
+     sprite C:\Users\njmei\Documents\ps2-fresh\mecha\refs\units\11_gmr34a_cannon_red\heading0.png    0.76 -> 0.86
  For each: attach the sprite's whole folder (all headingN / frameN images, menu_picture.png if
  there), and the current four views as the guide for style and details.
  FIVE VIEWS, in two steps. Do not start step 2 until step 1 passes.
@@ -89,22 +89,22 @@ same width; left and right the same length.
  (The motorcycle is already right: do not change it.)
 
 JOB 2. SNOW TREE - redo LEFT and RIGHT only.
- C:\Users\njmei\Documents\ps2-fresh\herzog\views_v2\scenery\15_snow_tree_eisfrei\left.png and right.png
+ C:\Users\njmei\Documents\ps2-fresh\mecha\views_v2\scenery\15_snow_tree_eisfrei\left.png and right.png
  Guide (attach): front.png and back.png in the same folder, and the top view
- C:\Users\njmei\Documents\ps2-fresh\herzog\refs\scenery\15_snow_tree_eisfrei\snow_tree_eisfrei.png
+ C:\Users\njmei\Documents\ps2-fresh\mecha\refs\scenery\15_snow_tree_eisfrei\snow_tree_eisfrei.png
  The bush is round, so it looks the same from every side: left and right as wide, as tall and as
  round as front.png (now they are narrow and tall). Same snow caps and dark brown branches.
  2560 x 3072.
 
 JOB 3. HD MAPS - the other 7 maps. map0_abgrund is accepted
- (C:\Users\njmei\Documents\ps2-fresh\herzog\maps_hd\map0_abgrund.png - no seams, nothing moved).
+ (C:\Users\njmei\Documents\ps2-fresh\mecha\maps_hd\map0_abgrund.png - no seams, nothing moved).
  Do map1_vulkan, map2_loch, map3_strand, map4_stadt, map5_eisfrei, map6_waldung, map7_oase the same
- way as before (instructions: C:\Users\njmei\Documents\ps2-fresh\herzog\GPT-PROMPT-V2-SCENERY.md,
+ way as before (instructions: C:\Users\njmei\Documents\ps2-fresh\mecha\GPT-PROMPT-V2-SCENERY.md,
  part 2).
- Inputs:  C:\Users\njmei\Documents\ps2-fresh\herzog\maps\pieces\<map>\r0c0.png ... r3c3.png (576 x 576)
- Whole original for comparison: C:\Users\njmei\Documents\ps2-fresh\herzog\maps\<map>.png
- Style guide: the finished map0 pieces, C:\Users\njmei\Documents\ps2-fresh\herzog\maps_hd\pieces\map0_abgrund\
- Output:  C:\Users\njmei\Documents\ps2-fresh\herzog\maps_hd\pieces\<map>\r<r>c<c>.png (2304 x 2304)
+ Inputs:  C:\Users\njmei\Documents\ps2-fresh\mecha\maps\pieces\<map>\r0c0.png ... r3c3.png (576 x 576)
+ Whole original for comparison: C:\Users\njmei\Documents\ps2-fresh\mecha\maps\<map>.png
+ Style guide: the finished map0 pieces, C:\Users\njmei\Documents\ps2-fresh\mecha\maps_hd\pieces\map0_abgrund\
+ Output:  C:\Users\njmei\Documents\ps2-fresh\mecha\maps_hd\pieces\<map>\r<r>c<c>.png (2304 x 2304)
  Three notes from checking map0:
  - Colours: map0 came out more orange and the water brighter cyan than the original. Keep the
    original colours: match the average colour of each area to the original piece.
@@ -112,7 +112,7 @@ JOB 3. HD MAPS - the other 7 maps. map0_abgrund is accepted
    Do not move the edges, just smooth them.
  - Same ground texture in every piece of a map (attach the previous finished piece as the guide).
  Stitch each map when its 16 pieces are done:
-   python -I C:\Users\njmei\Documents\ps2-fresh\herzog\tools\hz_map_pieces.py stitch C:\Users\njmei\Documents\ps2-fresh\herzog\maps_hd\pieces C:\Users\njmei\Documents\ps2-fresh\herzog\maps_hd
+   python -I C:\Users\njmei\Documents\ps2-fresh\mecha\tools\hz_map_pieces.py stitch C:\Users\njmei\Documents\ps2-fresh\mecha\maps_hd\pieces C:\Users\njmei\Documents\ps2-fresh\mecha\maps_hd
  and look at maps_hd\<map>.png next to maps\<map>.png.
 
 ORDER: job 1 (red, then blue, one vehicle at a time), job 2, then job 3.

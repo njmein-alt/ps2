@@ -1,8 +1,8 @@
 # Prompt for the v2 fixes (paste into ChatGPT)
 
 ```
-Fix the views below in C:\Users\njmei\Documents\ps2-fresh\herzog\views_v2\. Read
-GPT-HANDOFF-SPRITES.md in herzog\ first if you need the colours or the rules.
+Fix the views below in C:\Users\njmei\Documents\ps2-fresh\mecha\views_v2\. Read
+GPT-HANDOFF-SPRITES.md in mecha\ first if you need the colours or the rules.
 
 RULES FOR EVERY FIX
 - Redo only the views named. Use the object's other, accepted views of the same object as the guide

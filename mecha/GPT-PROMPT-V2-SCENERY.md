@@ -2,7 +2,7 @@
 
 ```
 Make four views (front, left, right, back) of 7 scenery objects for 3D reconstruction in Tripo.
-Everything is in C:\Users\njmei\Documents\ps2-fresh\herzog\.
+Everything is in C:\Users\njmei\Documents\ps2-fresh\mecha\.
 
 REFERENCES: refs\scenery\<id>\<name>.png. Each is a piece cut from a video game's map, 4x enlarged,
 seen STRAIGHT DOWN from above, with some ground round it. Use it for the outline seen from above,
@@ -67,7 +67,7 @@ Do not touch views_v2\commander, units or bases.
 
 ```
 Remake the 8 game maps at the highest resolution you can, to get rid of the pixelation, keeping
-everything exactly where it is. Everything is in C:\Users\njmei\Documents\ps2-fresh\herzog\.
+everything exactly where it is. Everything is in C:\Users\njmei\Documents\ps2-fresh\mecha\.
 
 The maps: maps\map0_abgrund.png ... maps\map7_oase.png, 2048 x 2048 each, seen straight down from
 above. Target: 8192 x 8192 per map (4x), crisp and detailed, no visible pixels.
@@ -86,7 +86,7 @@ pieces: maps\pieces\<map>\r0c0.png ... r3c3.png (576 x 576 each; row r, column c
 Save each to maps_hd\pieces\<map>\r<r>c<c>.png (make the folders).
 
 When all 16 pieces of a map are saved, join them (it blends the overlaps):
-  python -I C:\Users\njmei\Documents\ps2-fresh\herzog\tools\hz_map_pieces.py stitch C:\Users\njmei\Documents\ps2-fresh\herzog\maps_hd\pieces C:\Users\njmei\Documents\ps2-fresh\herzog\maps_hd
+  python -I C:\Users\njmei\Documents\ps2-fresh\mecha\tools\hz_map_pieces.py stitch C:\Users\njmei\Documents\ps2-fresh\mecha\maps_hd\pieces C:\Users\njmei\Documents\ps2-fresh\mecha\maps_hd
 That writes maps_hd\<map>.png at 8192 x 8192. Look at it: no seams, nothing moved compared with
 maps\<map>.png. Redo any piece with a seam or a moved shape, then stitch again.
 Start with map0_abgrund; show it before doing the other 7.

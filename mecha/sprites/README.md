@@ -1,6 +1,6 @@
 # Sprites (from the disassembly)
 
-Made by `herzog/tools/hz_sprites.py` from the disassembly's `asm/data/SpriteTiles.bin` and
+Made by `mecha/tools/hz_sprites.py` from the disassembly's `asm/data/SpriteTiles.bin` and
 `asm/data/MechFrames.bin`, with the game's own team palettes (GamePalettes line 2 = red, line 3 = blue).
 Shown 8x larger, no smoothing, transparent background.
 
@@ -14,10 +14,10 @@ Shown 8x larger, no smoothing, transparent background.
 - `units_overview.png`: everything on one page.
 
 Not here: the bases (they are drawn into the map tiles, LZW-packed) and the title/winner tank photos (RLE).
-To run again: `python -I herzog\tools\hz_sprites.py <disassembly>\asm <output folder>` (needs Pillow).
+To run again: `python -I mecha\tools\hz_sprites.py <disassembly>\asm <output folder>` (needs Pillow).
 
 ## From the map art (added 2026-12-17)
-Decoded with `herzog/tools/hz_maps.py` (the game's LZW + RLE packing) and cut out with `hz_bases.py`.
+Decoded with `mecha/tools/hz_maps.py` (the game's LZW + RLE packing) and cut out with `hz_bases.py`.
 - `../maps/map0_abgrund.png` ... `map7_oase.png`: the 8 battle maps, whole (2048 x 2048, 1:1).
 - `bases/<map>_hq_red|blue.png`: each map's two HQs (5 x 5 blocks), 4x. Player 1 = red, 2 = blue.
 - `bases/<map>_outpost_neutral|red|blue.png`: an outpost (3 x 3 blocks) with each owner's corner lights, 4x.

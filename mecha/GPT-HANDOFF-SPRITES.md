@@ -8,15 +8,15 @@ hatches, tracks, tyres, glass, wear). The four views go into Tripo's multiview i
 agree with each other exactly.
 
 ## Folders
-Everything is in `C:\Users\njmei\Documents\ps2-fresh\herzog\`.
-- Sprites for each object (the references): `C:\Users\njmei\Documents\ps2-fresh\herzog\refs\<group>\<id>\`
+Everything is in `C:\Users\njmei\Documents\ps2-fresh\mecha\`.
+- Sprites for each object (the references): `C:\Users\njmei\Documents\ps2-fresh\mecha\refs\<group>\<id>\`
   (groups `commander`, `units`, `bases`, `scenery`). These are the game's own sprites (8x enlarged,
   transparent background) and pieces cut from its map art (4x enlarged).
-- Whole maps, for context: `C:\Users\njmei\Documents\ps2-fresh\herzog\maps\`.
-- Object names and descriptions: `C:\Users\njmei\Documents\ps2-fresh\herzog\objects.csv`.
-- Save the new views to `C:\Users\njmei\Documents\ps2-fresh\herzog\views_v2\<group>\<id>\` as
+- Whole maps, for context: `C:\Users\njmei\Documents\ps2-fresh\mecha\maps\`.
+- Object names and descriptions: `C:\Users\njmei\Documents\ps2-fresh\mecha\objects.csv`.
+- Save the new views to `C:\Users\njmei\Documents\ps2-fresh\mecha\views_v2\<group>\<id>\` as
   `front.png`, `left.png`, `right.png`, `back.png` (make the folder if it is missing).
-  Do not overwrite `herzog\views\` (the older set).
+  Do not overwrite `mecha\views\` (the older set).
 
 ## Reading the sprites
 The game is seen from above, so every sprite is a **top-down view** (a little tilted, so some of the sides
@@ -108,7 +108,7 @@ Tripo combines the four views, so:
 By eye: same shape and colours as the sprites; left view faces left; red and blue match.
 Then run the checker on the folder (Python with Pillow and numpy):
 ```
-python -I C:\Users\njmei\Documents\ps2-fresh\tripo\tools\check_views.py C:\Users\njmei\Documents\ps2-fresh\herzog\views_v2\<group>\<id>
+python -I C:\Users\njmei\Documents\ps2-fresh\tripo\tools\check_views.py C:\Users\njmei\Documents\ps2-fresh\mecha\views_v2\<group>\<id>
 ```
 `feet` (bottom of the model) must be the same in all four views, and `top` too (within about 0.02).
 Nothing may touch an edge (top 0.000 or feet 0.999). Redo any view it flags.

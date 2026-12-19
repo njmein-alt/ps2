@@ -1,7 +1,7 @@
 # Prompt for the remaining v2 views (paste into ChatGPT)
 
 ```
-Continue the four-view job in C:\Users\njmei\Documents\ps2-fresh\herzog\. Read GPT-HANDOFF-SPRITES.md
+Continue the four-view job in C:\Users\njmei\Documents\ps2-fresh\mecha\. Read GPT-HANDOFF-SPRITES.md
 in that folder first (it was updated: no transport model, bases and scenery added).
 
 STYLE: match the accepted v2 views exactly. Use these as the style reference and look at them

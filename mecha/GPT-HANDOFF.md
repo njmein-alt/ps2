@@ -1,12 +1,12 @@
 # Fix the remaining four-view sets for Tripo (handoff for ChatGPT)
 
 ## Folder
-Everything is in `C:\Users\njmei\Documents\ps2-fresh\herzog\`.
-- Current views: `C:\Users\njmei\Documents\ps2-fresh\herzog\views\<group>\<id>\front.png`, `left.png`, `right.png`, `back.png`
+Everything is in `C:\Users\njmei\Documents\ps2-fresh\mecha\`.
+- Current views: `C:\Users\njmei\Documents\ps2-fresh\mecha\views\<group>\<id>\front.png`, `left.png`, `right.png`, `back.png`
   (groups: `commander`, `units`, `bases`). The object list with descriptions is `objects.csv`.
 - Overwrite the fixed view in the same place with the same file name.
 - Already made into 3D models (do NOT redo): mech, infantry, motorcycle and cannon, red and blue.
-  They are in `C:\Users\njmei\Documents\ps2-fresh\herzog\models\`.
+  They are in `C:\Users\njmei\Documents\ps2-fresh\mecha\models\`.
 
 ## What is wrong
 The 18 remaining sets were checked with `check_views.py`. Tripo needs the four views of one object to show it
@@ -68,7 +68,7 @@ view as the reference and match the others to it.
 ## Checking a result
 Run the checker on the object's folder (needs Python with Pillow and numpy):
 ```
-python -I C:\Users\njmei\Documents\ps2-fresh\tripo\tools\check_views.py C:\Users\njmei\Documents\ps2-fresh\herzog\views\<group>\<id>
+python -I C:\Users\njmei\Documents\ps2-fresh\tripo\tools\check_views.py C:\Users\njmei\Documents\ps2-fresh\mecha\views\<group>\<id>
 ```
 It prints for each view `top` and `feet` (top and bottom of the object, as a fraction of the image height).
 For a matched set, `feet` is the same in all four views, and `top` too (within about 0.02).

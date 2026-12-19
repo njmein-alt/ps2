@@ -1,7 +1,7 @@
 # Fixes, round 4 (paste into ChatGPT): smooth vehicles and maps, not pixel art
 
 ```
-Two jobs in C:\Users\njmei\Documents\ps2-fresh\herzog\. Every file you need is listed with its full
+Two jobs in C:\Users\njmei\Documents\ps2-fresh\mecha\. Every file you need is listed with its full
 path. Overwrite views in place (same file name). Do not touch anything not listed.
 
 USE YOUR IMAGE GENERATOR FOR EVERY PICTURE (most important rule, both jobs)
@@ -12,11 +12,14 @@ USE YOUR IMAGE GENERATOR FOR EVERY PICTURE (most important rule, both jobs)
   the original map, no stretching, warping or flipping one view into another, no pasting parts together.
 - Code is allowed ONLY for: moving / evenly scaling a finished generated picture onto the required
   canvas and cleaning its white background, top_overlay.png, the check scripts, and the map stitch.
-- Blue versions: the image generator's EDIT on the finished red picture, colours only.
+- EXCEPTION, recolouring: each vehicle needs to be generated in ONE team colour only. The other team's
+  version may be a recolour of those finished pictures (red to blue or blue to red), with the image
+  generator's edit or with code. Change only the team colour; greys, yellow, glass, white and the
+  shapes stay as they are.
 - If a result is wrong, generate it again with a better prompt. Do not repair it with code.
 - If the image generator is unavailable, limited or refuses, STOP and say so, and say which pictures
   are left. Do not switch to another method. An unfinished job is fine; a faked one is not.
-- For every picture, log in progress.md: file name, "imagegen", and the references you attached.
+- For every picture, log in progress.md: file name, "imagegen" or "recolour of <file>", and the references you attached.
 
 JOB 1. VEHICLES
 
@@ -39,7 +42,7 @@ a low-resolution picture:
   stepped. No block is the size of a sprite pixel. No flat squares of colour.
 - Nothing new that changes the outline, nothing left out.
 QUALITY GUIDE: the OLD views you made in the first round, saved here:
-  C:\Users\njmei\Documents\ps2-fresh\herzog\refs_style\<vehicle>_red\front.png, left.png, right.png, back.png
+  C:\Users\njmei\Documents\ps2-fresh\mecha\refs_style\<vehicle>_red\front.png, left.png, right.png, back.png
 Match THAT rendering quality and finish (smooth HD render, clean shading, sharp detail). Attach the
 vehicle's refs_style folder every time. Only their proportions were wrong (too narrow): keep their
 look, use the new widths. Stripes are smooth painted bands that follow the body, not blocks.
@@ -50,25 +53,25 @@ where parts go, but every view is rendered NEW. One vehicle at a time. Paste the
 
 THE 8 VEHICLES (views folder, then sprite; attach the sprite's whole folder, all headingN / frameN
 images and menu_picture.png if there)
- 1 C:\Users\njmei\Documents\ps2-fresh\herzog\views_v2\commander\02_commander_jet_red
-   C:\Users\njmei\Documents\ps2-fresh\herzog\refs\commander\02_commander_jet_red\frame48.png
- 2 C:\Users\njmei\Documents\ps2-fresh\herzog\views_v2\units\05_fwa_motorcycle_red
-   C:\Users\njmei\Documents\ps2-fresh\herzog\refs\units\05_fwa_motorcycle_red\heading0.png
+ 1 C:\Users\njmei\Documents\ps2-fresh\mecha\views_v2\commander\02_commander_jet_red
+   C:\Users\njmei\Documents\ps2-fresh\mecha\refs\commander\02_commander_jet_red\frame48.png
+ 2 C:\Users\njmei\Documents\ps2-fresh\mecha\views_v2\units\05_fwa_motorcycle_red
+   C:\Users\njmei\Documents\ps2-fresh\mecha\refs\units\05_fwa_motorcycle_red\heading0.png
    (its four side views are fine; redo top.png only)
- 3 C:\Users\njmei\Documents\ps2-fresh\herzog\views_v2\units\06_amr51d_armored_car_red
-   C:\Users\njmei\Documents\ps2-fresh\herzog\refs\units\06_amr51d_armored_car_red\heading0.png
- 4 C:\Users\njmei\Documents\ps2-fresh\herzog\views_v2\units\07_tax52_tank_red
-   C:\Users\njmei\Documents\ps2-fresh\herzog\refs\units\07_tax52_tank_red\heading0_hull.png
- 5 C:\Users\njmei\Documents\ps2-fresh\herzog\views_v2\units\08_sam42_red
-   C:\Users\njmei\Documents\ps2-fresh\herzog\refs\units\08_sam42_red\heading0.png
- 6 C:\Users\njmei\Documents\ps2-fresh\herzog\views_v2\units\09_st57u_boat_red
-   C:\Users\njmei\Documents\ps2-fresh\herzog\refs\units\09_st57u_boat_red\heading0_hull.png
- 7 C:\Users\njmei\Documents\ps2-fresh\herzog\views_v2\units\10_supply_truck_red
-   C:\Users\njmei\Documents\ps2-fresh\herzog\refs\units\10_supply_truck_red\heading0.png
- 8 C:\Users\njmei\Documents\ps2-fresh\herzog\views_v2\units\11_gmr34a_cannon_red
-   C:\Users\njmei\Documents\ps2-fresh\herzog\refs\units\11_gmr34a_cannon_red\heading0.png
+ 3 C:\Users\njmei\Documents\ps2-fresh\mecha\views_v2\units\06_amr51d_armored_car_red
+   C:\Users\njmei\Documents\ps2-fresh\mecha\refs\units\06_amr51d_armored_car_red\heading0.png
+ 4 C:\Users\njmei\Documents\ps2-fresh\mecha\views_v2\units\07_tax52_tank_red
+   C:\Users\njmei\Documents\ps2-fresh\mecha\refs\units\07_tax52_tank_red\heading0_hull.png
+ 5 C:\Users\njmei\Documents\ps2-fresh\mecha\views_v2\units\08_sam42_red
+   C:\Users\njmei\Documents\ps2-fresh\mecha\refs\units\08_sam42_red\heading0.png
+ 6 C:\Users\njmei\Documents\ps2-fresh\mecha\views_v2\units\09_st57u_boat_red
+   C:\Users\njmei\Documents\ps2-fresh\mecha\refs\units\09_st57u_boat_red\heading0_hull.png
+ 7 C:\Users\njmei\Documents\ps2-fresh\mecha\views_v2\units\10_supply_truck_red
+   C:\Users\njmei\Documents\ps2-fresh\mecha\refs\units\10_supply_truck_red\heading0.png
+ 8 C:\Users\njmei\Documents\ps2-fresh\mecha\views_v2\units\11_gmr34a_cannon_red
+   C:\Users\njmei\Documents\ps2-fresh\mecha\refs\units\11_gmr34a_cannon_red\heading0.png
 
-FOR EACH VEHICLE (red first)
+FOR EACH VEHICLE (red first; or blue first, then recolour to red)
  STEP 1  top.png, 3072 x 3072, looking straight down, front at the TOP, vehicle about 84% of the
    image height. Smooth render as above. Save top_overlay.png (sprite at 50% over it).
  STEP 2  front.png, left.png, right.png, back.png rendered new, consistent with top.png: same width
@@ -77,11 +80,11 @@ FOR EACH VEHICLE (red first)
    vehicle's height looking straight at it, pure white background, no shadow, soft even light,
    same image size as now.
  STEP 3  run, and fix until it ends with OK:
-   python -I C:\Users\njmei\Documents\ps2-fresh\herzog\tools\check_width.py <views folder> <sprite png>
+   python -I C:\Users\njmei\Documents\ps2-fresh\mecha\tools\check_width.py <views folder> <sprite png>
    python -I C:\Users\njmei\Documents\ps2-fresh\tripo\tools\check_views.py <views folder>
    check_width now also measures "pixel-grid fit": under 0.95 means the picture is made of giant
    sprite pixels.
- STEP 4  BLUE: a COLOUR-ONLY edit of the accepted red images (all five, including top.png) into the
+ STEP 4  BLUE: a COLOUR-ONLY recolour (edit or code) of the accepted red images (all five, including top.png) into the
    matching _blue folder (same names with _red -> _blue). Change only colours, nothing else; shapes
    stay the same. Run both checks on the blue folder too (same sprite png).
 
@@ -107,19 +110,19 @@ JOB 2. MAPS 1 TO 7: REPAINT THEM (after job 1)
  - Straight down, flat even light, no perspective, no border, no text.
  - No filters, upscalers or sharpening: every piece is a NEW image made from its own original.
  Paths, for each piece r0c0 ... r3c3:
-   Original (576 x 576):   C:\Users\njmei\Documents\ps2-fresh\herzog\maps\pieces\<map>\r<r>c<c>.png
-   Output (2304 x 2304):   C:\Users\njmei\Documents\ps2-fresh\herzog\maps_hd\pieces\<map>\r<r>c<c>.png
-   Quality guide:          C:\Users\njmei\Documents\ps2-fresh\herzog\maps_hd\pieces\map0_abgrund\r1c1.png
+   Original (576 x 576):   C:\Users\njmei\Documents\ps2-fresh\mecha\maps\pieces\<map>\r<r>c<c>.png
+   Output (2304 x 2304):   C:\Users\njmei\Documents\ps2-fresh\mecha\maps_hd\pieces\<map>\r<r>c<c>.png
+   Quality guide:          C:\Users\njmei\Documents\ps2-fresh\mecha\maps_hd\pieces\map0_abgrund\r1c1.png
  Attach the original, the quality guide and the finished neighbour pieces. Pieces overlap their
  neighbours by 32 px in the original (128 px in the output): the overlap must match.
  FIRST make only map1_vulkan r0c0 and show it. Wait for the user's OK before making the rest.
  After each map, run and fix until ALL OK, then stitch:
-   python -I C:\Users\njmei\Documents\ps2-fresh\herzog\tools\check_map_pieces.py <map>
-   python -I C:\Users\njmei\Documents\ps2-fresh\herzog\tools\hz_map_pieces.py stitch C:\Users\njmei\Documents\ps2-fresh\herzog\maps_hd\pieces C:\Users\njmei\Documents\ps2-fresh\herzog\maps_hd
+   python -I C:\Users\njmei\Documents\ps2-fresh\mecha\tools\check_map_pieces.py <map>
+   python -I C:\Users\njmei\Documents\ps2-fresh\mecha\tools\hz_map_pieces.py stitch C:\Users\njmei\Documents\ps2-fresh\mecha\maps_hd\pieces C:\Users\njmei\Documents\ps2-fresh\mecha\maps_hd
  The check now also measures "enlargement": above 0.90 means the old pixels were only enlarged. If
  a properly repainted piece still fails, say so; do not move shapes or add noise to pass.
  Then look at maps_hd\<map>.png next to maps\<map>.png: no seams, nothing moved.
 
-When done, add a line per vehicle and per map to C:\Users\njmei\Documents\ps2-fresh\herzog\progress.md with the
+When done, add a line per vehicle and per map to C:\Users\njmei\Documents\ps2-fresh\mecha\progress.md with the
 pasted check results.
 ```

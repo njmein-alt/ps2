@@ -70,7 +70,7 @@ ok = ok and abs(got - want) <= 0.05 and abs(f[0] - b[0]) <= 0.03 * f[0] and abs(
 import subprocess
 for v in ('front', 'back', 'left', 'right'):
     try:
-        old = subprocess.run(['git', 'show', f'HEAD:herzog/{os.path.relpath(d, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))).replace(os.sep, "/")}/{v}.png'],
+        old = subprocess.run(['git', 'show', f'HEAD:mecha/{os.path.relpath(d, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))).replace(os.sep, "/")}/{v}.png'],
                              capture_output=True, check=True, cwd=os.path.dirname(os.path.abspath(__file__))).stdout
     except Exception:
         continue
