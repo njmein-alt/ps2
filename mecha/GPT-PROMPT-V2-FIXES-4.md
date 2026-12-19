@@ -7,6 +7,8 @@ path. Overwrite views in place (same file name). Do not touch anything not liste
 USE YOUR IMAGE GENERATOR FOR EVERY PICTURE (most important rule, both jobs)
 - Every view, every top.png and every map piece must come out of your built-in image generation tool
   (imagegen), one generation per picture, with the listed reference images attached to that call.
+- REFERENCES: at most 5 files per call. Attach exactly the 2 to 4 files listed for that picture below,
+  no others. Never stop because of the number of references; nothing else is required.
 - NEVER make a picture with code: no Python / PIL / OpenCV / numpy drawing, no SVG, canvas or HTML, no
   3D script, no upscaler, resize, filter, blur, sharpen or vectorise of the sprite, the old views or
   the original map, no stretching, warping or flipping one view into another, no pasting parts together.
@@ -41,18 +43,16 @@ a low-resolution picture:
   tyres, track links, glass, metal with smooth shading and highlights. Corners are bevelled, not
   stepped. No block is the size of a sprite pixel. No flat squares of colour.
 - Nothing new that changes the outline, nothing left out.
-QUALITY GUIDE: the OLD views you made in the first round, saved here:
-  C:\Users\njmei\Documents\ps2-fresh\mecha\refs_style\<vehicle>_red\front.png, left.png, right.png, back.png
-Match THAT rendering quality and finish (smooth HD render, clean shading, sharp detail). Attach the
-vehicle's refs_style folder every time. Only their proportions were wrong (too narrow): keep their
+QUALITY GUIDE: the OLD views you made in the first round, all four on one sheet:
+  C:\Users\njmei\Documents\ps2-fresh\mecha\refs_sheets\<vehicle>_red\style.png
+Match THAT rendering quality and finish (smooth HD render, clean shading, sharp detail). Only their proportions were wrong (too narrow): keep their
 look, use the new widths. Stripes are smooth painted bands that follow the body, not blocks.
 
 NO SHORTCUTS (caught before, and the checks catch them): enlarging the sprite, stretching or
 repainting the old views, reporting OK without running the check. The old views are a guide for
 where parts go, but every view is rendered NEW. One vehicle at a time. Paste the real check output.
 
-THE 8 VEHICLES (views folder, then sprite; attach the sprite's whole folder, all headingN / frameN
-images and menu_picture.png if there)
+THE 8 VEHICLES (views folder, then the sprite file to give to check_width; do not attach that one)
  1 C:\Users\njmei\Documents\ps2-fresh\mecha\views_v2\commander\02_commander_jet_red
    C:\Users\njmei\Documents\ps2-fresh\mecha\refs\commander\02_commander_jet_red\frame48.png
  2 C:\Users\njmei\Documents\ps2-fresh\mecha\views_v2\units\05_fwa_motorcycle_red
@@ -72,6 +72,11 @@ images and menu_picture.png if there)
    C:\Users\njmei\Documents\ps2-fresh\mecha\refs\units\11_gmr34a_cannon_red\heading0.png
 
 FOR EACH VEHICLE (red first; or blue first, then recolour to red)
+ ATTACH (sheets folder: C:\Users\njmei\Documents\ps2-fresh\mecha\refs_sheets\<vehicle>_red\)
+   for top.png:            sprite_top.png (shape, parts, colours) + style.png (finish)   = 2 files
+   for front.png:          the finished top.png + style.png                              = 2 files
+   for left, right, back:  the finished top.png + the finished front.png + style.png     = 3 files
+   sprite_top.png is a tiny sprite blown up, so it is blurry: use it for shape, never for finish.
  STEP 1  top.png, 3072 x 3072, looking straight down, front at the TOP, vehicle about 84% of the
    image height. Smooth render as above. Save top_overlay.png (sprite at 50% over it).
  STEP 2  front.png, left.png, right.png, back.png rendered new, consistent with top.png: same width
@@ -113,7 +118,8 @@ JOB 2. MAPS 1 TO 7: REPAINT THEM (after job 1)
    Original (576 x 576):   C:\Users\njmei\Documents\ps2-fresh\mecha\maps\pieces\<map>\r<r>c<c>.png
    Output (2304 x 2304):   C:\Users\njmei\Documents\ps2-fresh\mecha\maps_hd\pieces\<map>\r<r>c<c>.png
    Quality guide:          C:\Users\njmei\Documents\ps2-fresh\mecha\maps_hd\pieces\map0_abgrund\r1c1.png
- Attach the original, the quality guide and the finished neighbour pieces. Pieces overlap their
+ ATTACH: the original, the quality guide, and the finished left and upper neighbour pieces = 2 to 4
+ files. Pieces overlap their
  neighbours by 32 px in the original (128 px in the output): the overlap must match.
  FIRST make only map1_vulkan r0c0 and show it. Wait for the user's OK before making the rest.
  After each map, run and fix until ALL OK, then stitch:
