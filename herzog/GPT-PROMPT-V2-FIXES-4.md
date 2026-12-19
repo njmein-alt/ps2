@@ -4,6 +4,20 @@
 Two jobs in C:\Users\njmei\Documents\ps2-fresh\herzog\. Every file you need is listed with its full
 path. Overwrite views in place (same file name). Do not touch anything not listed.
 
+USE YOUR IMAGE GENERATOR FOR EVERY PICTURE (most important rule, both jobs)
+- Every view, every top.png and every map piece must come out of your built-in image generation tool
+  (imagegen), one generation per picture, with the listed reference images attached to that call.
+- NEVER make a picture with code: no Python / PIL / OpenCV / numpy drawing, no SVG, canvas or HTML, no
+  3D script, no upscaler, resize, filter, blur, sharpen or vectorise of the sprite, the old views or
+  the original map, no stretching, warping or flipping one view into another, no pasting parts together.
+- Code is allowed ONLY for: moving / evenly scaling a finished generated picture onto the required
+  canvas and cleaning its white background, top_overlay.png, the check scripts, and the map stitch.
+- Blue versions: the image generator's EDIT on the finished red picture, colours only.
+- If a result is wrong, generate it again with a better prompt. Do not repair it with code.
+- If the image generator is unavailable, limited or refuses, STOP and say so, and say which pictures
+  are left. Do not switch to another method. An unfinished job is fine; a faked one is not.
+- For every picture, log in progress.md: file name, "imagegen", and the references you attached.
+
 JOB 1. VEHICLES
 
 WHAT IS WRONG
@@ -69,7 +83,7 @@ FOR EACH VEHICLE (red first)
    sprite pixels.
  STEP 4  BLUE: a COLOUR-ONLY edit of the accepted red images (all five, including top.png) into the
    matching _blue folder (same names with _red -> _blue). Change only colours, nothing else; shapes
-   stay pixel-identical. Run both checks on the blue folder too (same sprite png).
+   stay the same. Run both checks on the blue folder too (same sprite png).
 
 TEAM COLOURS, exactly: RED main #FF0000, shading #B60000 / #6D0000, highlights orange #FF6D00.
 BLUE main #0000FF (pure deep blue: not sky blue, not violet), shading #0000B6 / #00006D,
