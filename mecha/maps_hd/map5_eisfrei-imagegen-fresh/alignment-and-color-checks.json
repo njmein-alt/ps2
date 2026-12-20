@@ -1,0 +1,482 @@
+[
+  {
+    "tile": "r0c0",
+    "native_size": [
+      1254,
+      1254
+    ],
+    "raw_layout": 0.9527484774589539,
+    "registered_layout": 0.9540761113166809,
+    "final_layout": 0.9768655300140381,
+    "raw_edge_correlation": 0.8715727925300598,
+    "registered_edge_correlation": 0.8766492009162903,
+    "final_edge_correlation": 0.8787447810173035,
+    "raw_water_iou": 0.9740076195157921,
+    "registered_water_iou": 0.9730210859089653,
+    "final_water_iou": 0.985322013869453,
+    "mean_channel_shift_before": 9.36492919921875,
+    "mean_channel_shift_after": 1.7300872802734375,
+    "matrix": [
+      [
+        0.99762362241745,
+        0.0009684764663688838,
+        0.7225328683853149
+      ],
+      [
+        -0.0004935179022140801,
+        0.9999578595161438,
+        0.48389124870300293
+      ]
+    ]
+  },
+  {
+    "tile": "r0c1",
+    "native_size": [
+      1254,
+      1254
+    ],
+    "raw_layout": 0.9959231019020081,
+    "registered_layout": 0.9961040616035461,
+    "final_layout": 0.9990482926368713,
+    "raw_edge_correlation": 0.8933436870574951,
+    "registered_edge_correlation": 0.9214035272598267,
+    "final_edge_correlation": 0.9237192273139954,
+    "raw_water_iou": 0.9920313319705494,
+    "registered_water_iou": 0.9953741077016571,
+    "final_water_iou": 0.99412768429269,
+    "mean_channel_shift_before": 9.935562133789062,
+    "mean_channel_shift_after": 1.7974090576171875,
+    "matrix": [
+      [
+        0.999640166759491,
+        0.0004890874261036515,
+        -0.1735108345746994
+      ],
+      [
+        0.0003991946578025818,
+        0.996480405330658,
+        0.461718887090683
+      ]
+    ]
+  },
+  {
+    "tile": "r0c2",
+    "native_size": [
+      1254,
+      1254
+    ],
+    "raw_layout": 0.9961174130439758,
+    "registered_layout": 0.996146559715271,
+    "final_layout": 0.9981687664985657,
+    "raw_edge_correlation": 0.8408544063568115,
+    "registered_edge_correlation": 0.8461660742759705,
+    "final_edge_correlation": 0.848630428314209,
+    "raw_water_iou": 0.9958239306928125,
+    "registered_water_iou": 0.9955282802554379,
+    "final_water_iou": 0.99536023084668,
+    "mean_channel_shift_before": 5.8959503173828125,
+    "mean_channel_shift_after": 1.6342239379882812,
+    "matrix": [
+      [
+        1.0008342266082764,
+        -0.00034395369584672153,
+        -0.003760985564440489
+      ],
+      [
+        -0.0012090038508176804,
+        0.999531090259552,
+        0.09473196417093277
+      ]
+    ]
+  },
+  {
+    "tile": "r0c3",
+    "native_size": [
+      1254,
+      1254
+    ],
+    "raw_layout": 0.9757643342018127,
+    "registered_layout": 0.9765156507492065,
+    "final_layout": 0.9846625924110413,
+    "raw_edge_correlation": 0.5827887058258057,
+    "registered_edge_correlation": 0.776670515537262,
+    "final_edge_correlation": 0.7774730920791626,
+    "raw_water_iou": 0.997840841943881,
+    "registered_water_iou": 0.9985147328914796,
+    "final_water_iou": 0.9984476265615567,
+    "mean_channel_shift_before": 6.643866539001465,
+    "mean_channel_shift_after": 4.665467262268066,
+    "matrix": [
+      [
+        1.0010781288146973,
+        0.0002971001958940178,
+        -0.3014804720878601
+      ],
+      [
+        0.0007695357198826969,
+        1.0030345916748047,
+        -2.5232696533203125
+      ]
+    ]
+  },
+  {
+    "tile": "r1c0",
+    "native_size": [
+      1254,
+      1254
+    ],
+    "raw_layout": 0.9729029536247253,
+    "registered_layout": 0.9729029536247253,
+    "final_layout": 0.9892284870147705,
+    "raw_edge_correlation": 0.8719603419303894,
+    "registered_edge_correlation": 0.8719603419303894,
+    "final_edge_correlation": 0.878836452960968,
+    "raw_water_iou": 0.9641337733941279,
+    "registered_water_iou": 0.9641337733941279,
+    "final_water_iou": 0.9931129748396645,
+    "mean_channel_shift_before": 25.831710815429688,
+    "mean_channel_shift_after": 4.2390289306640625,
+    "matrix": [
+      [
+        1.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        1.0,
+        0.0
+      ]
+    ]
+  },
+  {
+    "tile": "r1c1",
+    "native_size": [
+      1254,
+      1254
+    ],
+    "raw_layout": 0.9742979407310486,
+    "registered_layout": 0.9747433662414551,
+    "final_layout": 0.9881817698478699,
+    "raw_edge_correlation": 0.7814086079597473,
+    "registered_edge_correlation": 0.7851651310920715,
+    "final_edge_correlation": 0.7877041697502136,
+    "raw_water_iou": 0.99848472038864,
+    "registered_water_iou": 0.9984065610661083,
+    "final_water_iou": 0.9983578143647343,
+    "mean_channel_shift_before": 6.401775360107422,
+    "mean_channel_shift_after": 4.636817932128906,
+    "matrix": [
+      [
+        1.00014066696167,
+        0.00023256713757291436,
+        -0.17528875172138214
+      ],
+      [
+        0.0001353165862383321,
+        1.0003689527511597,
+        -0.4493960440158844
+      ]
+    ]
+  },
+  {
+    "tile": "r1c2",
+    "native_size": [
+      1254,
+      1254
+    ],
+    "raw_layout": 0.9934598803520203,
+    "registered_layout": 0.9950118064880371,
+    "final_layout": 0.9980517625808716,
+    "raw_edge_correlation": 0.5775924324989319,
+    "registered_edge_correlation": 0.8241597414016724,
+    "final_edge_correlation": 0.8259894251823425,
+    "raw_water_iou": 0.9944204419207505,
+    "registered_water_iou": 0.9984699592578066,
+    "final_water_iou": 0.9981940655084183,
+    "mean_channel_shift_before": 4.37431526184082,
+    "mean_channel_shift_after": 3.351785659790039,
+    "matrix": [
+      [
+        0.9997844099998474,
+        0.0002823433023877442,
+        0.057715777307748795
+      ],
+      [
+        0.0009448375785723329,
+        0.9965028762817383,
+        -0.9398542046546936
+      ]
+    ]
+  },
+  {
+    "tile": "r1c3",
+    "native_size": [
+      1254,
+      1254
+    ],
+    "raw_layout": 0.975001335144043,
+    "registered_layout": 0.9752472639083862,
+    "final_layout": 0.988230288028717,
+    "raw_edge_correlation": 0.8628982305526733,
+    "registered_edge_correlation": 0.8640123605728149,
+    "final_edge_correlation": 0.8681820631027222,
+    "raw_water_iou": 0.973507399217554,
+    "registered_water_iou": 0.9728493976756366,
+    "final_water_iou": 0.9769787045885693,
+    "mean_channel_shift_before": 10.119308471679688,
+    "mean_channel_shift_after": 2.40106201171875,
+    "matrix": [
+      [
+        0.9990973472595215,
+        0.0006683641695417464,
+        -0.0265249814838171
+      ],
+      [
+        0.0007039994234219193,
+        1.001366376876831,
+        -0.5363975167274475
+      ]
+    ]
+  },
+  {
+    "tile": "r2c0",
+    "native_size": [
+      1254,
+      1254
+    ],
+    "raw_layout": 0.97914057970047,
+    "registered_layout": 0.9786239266395569,
+    "final_layout": 0.9904599189758301,
+    "raw_edge_correlation": 0.7396471500396729,
+    "registered_edge_correlation": 0.7897276282310486,
+    "final_edge_correlation": 0.795776903629303,
+    "raw_water_iou": 0.9813268892794376,
+    "registered_water_iou": 0.9818278995189738,
+    "final_water_iou": 0.9844625854636749,
+    "mean_channel_shift_before": 19.270797729492188,
+    "mean_channel_shift_after": 2.70703125,
+    "matrix": [
+      [
+        1.0039424896240234,
+        0.0032419180497527122,
+        -3.0156545639038086
+      ],
+      [
+        -0.0003905330377165228,
+        0.9997484683990479,
+        0.2407129853963852
+      ]
+    ]
+  },
+  {
+    "tile": "r2c1",
+    "native_size": [
+      1254,
+      1254
+    ],
+    "raw_layout": 0.9696544408798218,
+    "registered_layout": 0.9938673973083496,
+    "final_layout": 0.9972991943359375,
+    "raw_edge_correlation": 0.03618084266781807,
+    "registered_edge_correlation": 0.7638491988182068,
+    "final_edge_correlation": 0.7661808133125305,
+    "raw_water_iou": 0.9728343986842775,
+    "registered_water_iou": 0.996005979032247,
+    "final_water_iou": 0.9968770613456465,
+    "mean_channel_shift_before": 4.530494689941406,
+    "mean_channel_shift_after": 3.3457489013671875,
+    "matrix": [
+      [
+        1.0016510486602783,
+        0.0013213650090619922,
+        -1.148828148841858
+      ],
+      [
+        0.0026915417984128,
+        0.991993248462677,
+        -3.392848014831543
+      ]
+    ]
+  },
+  {
+    "tile": "r2c2",
+    "native_size": [
+      1254,
+      1254
+    ],
+    "raw_layout": 0.967221736907959,
+    "registered_layout": 0.9783361554145813,
+    "final_layout": 0.9917331337928772,
+    "raw_edge_correlation": 0.19528567790985107,
+    "registered_edge_correlation": 0.7920899987220764,
+    "final_edge_correlation": 0.7947733998298645,
+    "raw_water_iou": 0.9859929385888754,
+    "registered_water_iou": 0.997701180834748,
+    "final_water_iou": 0.9981679785899588,
+    "mean_channel_shift_before": 5.833532333374023,
+    "mean_channel_shift_after": 4.290090560913086,
+    "matrix": [
+      [
+        1.0005497932434082,
+        3.567436579032801e-05,
+        -0.45452362298965454
+      ],
+      [
+        -0.0001700709981378168,
+        0.9915650486946106,
+        -1.4031695127487183
+      ]
+    ]
+  },
+  {
+    "tile": "r2c3",
+    "native_size": [
+      1254,
+      1254
+    ],
+    "raw_layout": 0.9956079721450806,
+    "registered_layout": 0.9958731532096863,
+    "final_layout": 0.9981057047843933,
+    "raw_edge_correlation": 0.8906075358390808,
+    "registered_edge_correlation": 0.9117147326469421,
+    "final_edge_correlation": 0.9137015342712402,
+    "raw_water_iou": 0.993255772104559,
+    "registered_water_iou": 0.996147992405818,
+    "final_water_iou": 0.9971424758405752,
+    "mean_channel_shift_before": 5.680229187011719,
+    "mean_channel_shift_after": 1.14752197265625,
+    "matrix": [
+      [
+        1.0004397630691528,
+        -8.097539830487221e-05,
+        0.24838007986545563
+      ],
+      [
+        0.0008710521506145597,
+        1.0005738735198975,
+        -0.8795435428619385
+      ]
+    ]
+  },
+  {
+    "tile": "r3c0",
+    "native_size": [
+      1254,
+      1254
+    ],
+    "raw_layout": 0.9632077813148499,
+    "registered_layout": 0.9637110829353333,
+    "final_layout": 0.9844704866409302,
+    "raw_edge_correlation": 0.9051526784896851,
+    "registered_edge_correlation": 0.906859278678894,
+    "final_edge_correlation": 0.912998616695404,
+    "raw_water_iou": 0.3998493975903614,
+    "registered_water_iou": 0.4012305699481865,
+    "final_water_iou": 0.9701960784313726,
+    "mean_channel_shift_before": 22.755630493164062,
+    "mean_channel_shift_after": 3.60888671875,
+    "matrix": [
+      [
+        1.0004289150238037,
+        0.0008241608738899231,
+        -0.3424997925758362
+      ],
+      [
+        0.00044957714271731675,
+        0.9997559189796448,
+        0.2811432182788849
+      ]
+    ]
+  },
+  {
+    "tile": "r3c1",
+    "native_size": [
+      1254,
+      1254
+    ],
+    "raw_layout": 0.9939966797828674,
+    "registered_layout": 0.9939966797828674,
+    "final_layout": 0.9961007237434387,
+    "raw_edge_correlation": 0.9106093049049377,
+    "registered_edge_correlation": 0.9106093049049377,
+    "final_edge_correlation": 0.9134076833724976,
+    "raw_water_iou": 0.9836361000062142,
+    "registered_water_iou": 0.9836361000062142,
+    "final_water_iou": 0.9884323060218826,
+    "mean_channel_shift_before": 9.43365478515625,
+    "mean_channel_shift_after": 1.9920654296875,
+    "matrix": [
+      [
+        1.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        1.0,
+        0.0
+      ]
+    ]
+  },
+  {
+    "tile": "r3c2",
+    "native_size": [
+      1254,
+      1254
+    ],
+    "raw_layout": 0.992918074131012,
+    "registered_layout": 0.9929131269454956,
+    "final_layout": 0.9973641633987427,
+    "raw_edge_correlation": 0.9228902459144592,
+    "registered_edge_correlation": 0.9252802133560181,
+    "final_edge_correlation": 0.9281443357467651,
+    "raw_water_iou": 0.9865022602347249,
+    "registered_water_iou": 0.98881017720765,
+    "final_water_iou": 0.9931981519507187,
+    "mean_channel_shift_before": 9.53704833984375,
+    "mean_channel_shift_after": 2.093719482421875,
+    "matrix": [
+      [
+        0.9999452829360962,
+        0.00016663629503455013,
+        -0.18726664781570435
+      ],
+      [
+        -0.000532225938513875,
+        1.0000061988830566,
+        0.23328347504138947
+      ]
+    ]
+  },
+  {
+    "tile": "r3c3",
+    "native_size": [
+      1254,
+      1254
+    ],
+    "raw_layout": 0.997038722038269,
+    "registered_layout": 0.9971082806587219,
+    "final_layout": 0.9984820485115051,
+    "raw_edge_correlation": 0.929132878780365,
+    "registered_edge_correlation": 0.9331700801849365,
+    "final_edge_correlation": 0.9344338178634644,
+    "raw_water_iou": 0.9932770961145194,
+    "registered_water_iou": 0.9929107909258124,
+    "final_water_iou": 0.9926731964299415,
+    "mean_channel_shift_before": 6.111236572265625,
+    "mean_channel_shift_after": 1.211639404296875,
+    "matrix": [
+      [
+        0.9998881220817566,
+        0.00036037969402968884,
+        -0.242284893989563
+      ],
+      [
+        0.0005508275935426354,
+        1.0006693601608276,
+        -0.18664617836475372
+      ]
+    ]
+  }
+]
