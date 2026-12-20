@@ -1,3 +1,4 @@
 /map3-imagegen-fresh/map3.png filter=lfs diff=lfs merge=lfs -text
 /map4_stadt-imagegen-fresh/map4.png filter=lfs diff=lfs merge=lfs -text
 /map5_eisfrei-imagegen-fresh/map5.png filter=lfs diff=lfs merge=lfs -text
+/map6_waldung-imagegen-fresh/map6.png filter=lfs diff=lfs merge=lfs -text
