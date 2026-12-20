@@ -1,4 +1,4 @@
-# Herzog Zwei Tripo progress
+# Tripo progress
 
 - 2026-12-15 Phase 1: ROM run in Mednafen/BlastEm headless, screenshots captured. 13 sculpts x red/blue = 26 objects. Commander mech red proof in progress.
 - Commander Mech red: front/left/right/back done 1920x2304, checked visually.
@@ -23,3 +23,5 @@
 
 - 2026-12-17 Four-view repair pass: regenerated the clipped/high-camera views for commander jets/transports, armored cars, boats, SAM launcher and supply truck; repainted the new views in blue from the accepted red geometry. Normalized all 18 red/blue variants (72 PNGs) to 2304x1920, a shared subject height and ground line per vehicle/base, pure white exterior background, and readable dark-metal tones.
 - Validation: official `tripo/tools/check_views.py` passed all 18 folders for size, white background, lighting threshold and matched top/feet bounds. Red/blue silhouettes were also compared after alignment. Visual review is still needed for view orientation and fine component details; the checker does not verify those.
+
+- 2026-12-18 Remaining v2 handoff: generated and normalized 52 views for 06_amr51d_armored_car_blue, 07_tax52_tank (red/blue), 08_sam42 (red/blue), 10_supply_truck (red/blue), 11_gmr34a_cannon (red/blue), 12_home_base (red/blue), and 13_minor_base (red/blue). All 13 folders pass `tripo/tools/check_views.py` at 3072x2560 with white backgrounds, lighting threshold, and matched top/feet. Red/blue silhouette IoU ranges 0.914-0.995. The 09_st57u_boat draft views were left unnormalized after the user asked to skip the hovercraft. Facing directions and small internal details still need human visual review; the checker does not verify them.
