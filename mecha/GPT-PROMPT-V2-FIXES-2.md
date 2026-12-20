@@ -96,14 +96,14 @@ JOB 2. SNOW TREE - redo LEFT and RIGHT only.
  round as front.png (now they are narrow and tall). Same snow caps and dark brown branches.
  2560 x 3072.
 
-JOB 3. HD MAPS - the other 7 maps. map0_abgrund is accepted
- (C:\Users\njmei\Documents\ps2-fresh\mecha\maps_hd\map0_abgrund.png - no seams, nothing moved).
- Do map1_vulkan, map2_loch, map3_strand, map4_stadt, map5_eisfrei, map6_waldung, map7_oase the same
+JOB 3. HD MAPS - the other 7 maps. map0 is accepted
+ (C:\Users\njmei\Documents\ps2-fresh\mecha\maps_hd\map0.png - no seams, nothing moved).
+ Do map1, map2, map3, map4, map5, map6, map7 the same
  way as before (instructions: C:\Users\njmei\Documents\ps2-fresh\mecha\GPT-PROMPT-V2-SCENERY.md,
  part 2).
  Inputs:  C:\Users\njmei\Documents\ps2-fresh\mecha\maps\pieces\<map>\r0c0.png ... r3c3.png (576 x 576)
  Whole original for comparison: C:\Users\njmei\Documents\ps2-fresh\mecha\maps\<map>.png
- Style guide: the finished map0 pieces, C:\Users\njmei\Documents\ps2-fresh\mecha\maps_hd\pieces\map0_abgrund\
+ Style guide: the finished map0 pieces, C:\Users\njmei\Documents\ps2-fresh\mecha\maps_hd\pieces\map0\
  Output:  C:\Users\njmei\Documents\ps2-fresh\mecha\maps_hd\pieces\<map>\r<r>c<c>.png (2304 x 2304)
  Three notes from checking map0:
  - Colours: map0 came out more orange and the water brighter cyan than the original. Keep the

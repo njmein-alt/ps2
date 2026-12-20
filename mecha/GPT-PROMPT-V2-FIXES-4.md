@@ -99,9 +99,9 @@ highlights light blue #006DFF. Yellow #FFFF00 stripes, greys #6D6D48 / #B6B691. 
 grey, never black (the blue jet back.png was 41% near-black last time).
 
 JOB 2. MAPS 1 TO 7: REPAINT THEM (after job 1)
- map1_vulkan, map2_loch, map3_strand, map4_stadt, map5_eisfrei, map6_waldung, map7_oase.
+ map1, map2, map3, map4, map5, map6, map7.
  WRONG NOW: nearly all pieces are the old pixels enlarged and filtered. Up close they are noisy
- speckle, not terrain. map0_abgrund was really repainted: leave it alone and use it as the guide.
+ speckle, not terrain. map0 was really repainted: leave it alone and use it as the guide.
  WANTED: smooth, high-definition painted terrain, as if the place were painted or photographed from
  straight above and the original were a tiny, low-resolution picture of it.
  - The speckle in the original only stands for a material. Do not copy or sharpen the dots. Paint
@@ -117,11 +117,11 @@ JOB 2. MAPS 1 TO 7: REPAINT THEM (after job 1)
  Paths, for each piece r0c0 ... r3c3:
    Original (576 x 576):   C:\Users\njmei\Documents\ps2-fresh\mecha\maps\pieces\<map>\r<r>c<c>.png
    Output (2304 x 2304):   C:\Users\njmei\Documents\ps2-fresh\mecha\maps_hd\pieces\<map>\r<r>c<c>.png
-   Quality guide:          C:\Users\njmei\Documents\ps2-fresh\mecha\maps_hd\pieces\map0_abgrund\r1c1.png
+   Quality guide:          C:\Users\njmei\Documents\ps2-fresh\mecha\maps_hd\pieces\map0\r1c1.png
  ATTACH: the original, the quality guide, and the finished left and upper neighbour pieces = 2 to 4
  files. Pieces overlap their
  neighbours by 32 px in the original (128 px in the output): the overlap must match.
- FIRST make only map1_vulkan r0c0 and show it. Wait for the user's OK before making the rest.
+ FIRST make only map1 r0c0 and show it. Wait for the user's OK before making the rest.
  After each map, run and fix until ALL OK, then stitch:
    python -I C:\Users\njmei\Documents\ps2-fresh\mecha\tools\check_map_pieces.py <map>
    python -I C:\Users\njmei\Documents\ps2-fresh\mecha\tools\hz_map_pieces.py stitch C:\Users\njmei\Documents\ps2-fresh\mecha\maps_hd\pieces C:\Users\njmei\Documents\ps2-fresh\mecha\maps_hd

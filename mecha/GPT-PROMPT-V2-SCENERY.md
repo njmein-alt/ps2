@@ -69,7 +69,7 @@ Do not touch views_v2\commander, units or bases.
 Remake the 8 game maps at the highest resolution you can, to get rid of the pixelation, keeping
 everything exactly where it is. Everything is in C:\Users\njmei\Documents\ps2-fresh\mecha\.
 
-The maps: maps\map0_abgrund.png ... maps\map7_oase.png, 2048 x 2048 each, seen straight down from
+The maps: maps\map0.png ... maps\map7.png, 2048 x 2048 each, seen straight down from
 above. Target: 8192 x 8192 per map (4x), crisp and detailed, no visible pixels.
 
 Because one image cannot hold that much detail, each map is already cut into 16 overlapping
@@ -89,5 +89,5 @@ When all 16 pieces of a map are saved, join them (it blends the overlaps):
   python -I C:\Users\njmei\Documents\ps2-fresh\mecha\tools\hz_map_pieces.py stitch C:\Users\njmei\Documents\ps2-fresh\mecha\maps_hd\pieces C:\Users\njmei\Documents\ps2-fresh\mecha\maps_hd
 That writes maps_hd\<map>.png at 8192 x 8192. Look at it: no seams, nothing moved compared with
 maps\<map>.png. Redo any piece with a seam or a moved shape, then stitch again.
-Start with map0_abgrund; show it before doing the other 7.
+Start with map0; show it before doing the other 7.
 ```

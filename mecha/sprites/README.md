@@ -18,7 +18,7 @@ To run again: `python -I mecha\tools\hz_sprites.py <disassembly>\asm <output fol
 
 ## From the map art (added 2026-12-17)
 Decoded with `mecha/tools/hz_maps.py` (the game's LZW + RLE packing) and cut out with `hz_bases.py`.
-- `../maps/map0_abgrund.png` ... `map7_oase.png`: the 8 battle maps, whole (2048 x 2048, 1:1).
+- `../maps/map0.png` ... `map7.png`: the 8 battle maps, whole (2048 x 2048, 1:1).
 - `bases/<map>_hq_red|blue.png`: each map's two HQs (5 x 5 blocks), 4x. Player 1 = red, 2 = blue.
 - `bases/<map>_outpost_neutral|red|blue.png`: an outpost (3 x 3 blocks) with each owner's corner lights, 4x.
 - `map_objects/`: tree, snow tree, volcano crater, bridge, boulders and two city buildings, 4x.

@@ -37,7 +37,7 @@ front and back so they agree with that top view.
 - Bases and scenery (`refs\bases`, `refs\scenery`): cut from the map art, seen **straight down** from
   above, with some ground round them. Model only the object, not the ground. The same base appears in
   three maps' colour schemes: use them together for the shape; for colour, use the grey-brown metal of
-  the `map0_abgrund` picture, with the team lights described below.
+  the `map0` picture, with the team lights described below.
 
 ## Colours (exact, from the game's palettes)
 Each object comes in a red team and a blue team version. Same sculpt, only the team colours change.

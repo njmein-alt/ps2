@@ -16,16 +16,16 @@ Do the work one object / one piece at a time, properly. If something cannot be d
 
 1. MAPS - 9 pieces show the wrong part of the map (their layout does not match the original piece:
    lava/rock bands in different places, craters and bases moved, blurred rectangles).
-   map1_vulkan: r2c0 r3c0 r3c2 r3c3
-   map2_loch:   r1c2 r2c0 r2c2 r2c3 r3c0
+   map1: r2c0 r3c0 r3c2 r3c3
+   map2: r1c2 r2c0 r2c2 r2c3 r3c0
    For each, open the ORIGINAL piece with the SAME name and redraw exactly that:
      original  C:\Users\njmei\Documents\ps2-fresh\mecha\maps\pieces\<map>\r<r>c<c>.png
      output    C:\Users\njmei\Documents\ps2-fresh\mecha\maps_hd\pieces\<map>\r<r>c<c>.png
    Every edge, crater, base and road stays exactly where it is in the original - only sharper.
-   Also in map2_loch: no darker rectangular patches and no straight seams.
+   Also in map2: no darker rectangular patches and no straight seams.
    Check every piece (all must say OK):
-     python -I C:\Users\njmei\Documents\ps2-fresh\mecha\tools\check_map_pieces.py map1_vulkan
-     python -I C:\Users\njmei\Documents\ps2-fresh\mecha\tools\check_map_pieces.py map2_loch
+     python -I C:\Users\njmei\Documents\ps2-fresh\mecha\tools\check_map_pieces.py map1
+     python -I C:\Users\njmei\Documents\ps2-fresh\mecha\tools\check_map_pieces.py map2
    Then stitch again:
      python -I C:\Users\njmei\Documents\ps2-fresh\mecha\tools\hz_map_pieces.py stitch C:\Users\njmei\Documents\ps2-fresh\mecha\maps_hd\pieces C:\Users\njmei\Documents\ps2-fresh\mecha\maps_hd
    From now on run check_map_pieces.py on every map before moving to the next one.
